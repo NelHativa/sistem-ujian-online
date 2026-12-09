@@ -23,7 +23,7 @@ _Terakhir diperbarui: 2026-12-08 (Jo)_
   - Migrasi awal sudah diterapkan (`db:deploy`) dan data contoh sudah diisi (`npx tsx prisma/seed.ts`). `npm run dev:reset` ditolak Prisma bila dijalankan oleh AI tanpa persetujuan eksplisit; jalankan sendiri bila perlu.
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
   - Migrasi konsep Jo `20261207193801_konsep_jo_gelombang2` sudah diterapkan di DB lokal. Jadwal sesi 1 di DB lokal sempat diubah untuk pengujian; jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
-- Laptop Raka (WSL, catatan 7 Des): `origin` = fork, `upstream` = repo `NelHativa`. Docker Desktop ada di Windows, tetapi integrasi WSL belum aktif.
+- Laptop Raka (WSL): `origin` = fork, `upstream` = repo `NelHativa`. Sejak 9 Des PostgreSQL berjalan lewat Docker (`PORT_DB=5433 npm run db:up`), karena port 5432 dipakai container proyek lain. Migrasi + data contoh sudah diterapkan. `.env` masih SQLite; perintah dijalankan dengan `DATABASE_URL="postgresql://ujian:ujian@localhost:5433/ujian?schema=public"` inline. Port 3100 juga dipakai aplikasi lain; server uji Claude memakai 3917. Raka bekerja di branch `like-a-dragon` tanpa commit (Raka sendiri yang commit dan push).
 - `data/ujian.db*` dan `.next/` lama adalah sisa demo 26 Nov dan tidak dipakai lagi.
 
 ## Status per bagian
@@ -40,19 +40,19 @@ Dianalisis 7 Des 2026 dari kode di branch `god-is-good`.
 | 3 | Transaksi penutupan sesi | Kode selesai dan ditinjau (`tutupSesi`, `kumpulkanPeserta` di `src/lib/penutupan.ts`; kumpul siswa dan paksa kumpul bersyarat). Balapan nyata belum diuji di DB |
 | 4 | Penjadwal terpisah | Kode selesai dan ditinjau (`scripts/penjadwal.ts`, `PENJADWAL_TERPISAH`, detak di `StatusLayanan`) |
 | 5 | WIB | Selesai dan ditinjau (zona eksplisit, `TZ=Asia/Jakarta` di script, `tests/waktuWib.test.ts`) |
-| 6 | Hapus jalur demo | **Dikerjakan subagen yang dihentikan, belum ditinjau**: `dev:reset`/`seed:dev` + penjaga produksi (`scripts/reset-dev.ts`, `scripts/penjaga-dev.ts`), `scripts/setup-produksi.ts` (`npm run setup`), README ditulis ulang |
-| 7 | Reverse proxy + Let's Encrypt | **Belum ditinjau**: `deploy/Caddyfile`, `deploy/systemd/`, `docs/DEPLOY-VPS.md`; `scripts/https-server.ts` dihapus |
-| 8 | CI | **Belum ditinjau**: `.github/workflows/`. Kerangka test integrasi belum dibuat |
-| 9 | Data master (CRUD, import Excel) | Belum (halaman hanya-lihat) |
+| 6 | Hapus jalur demo | Selesai dan ditinjau (9 Des): `dev:reset`/`seed:dev` + penjaga produksi (`scripts/penjaga-dev.ts`), `npm run setup` (`scripts/setup-produksi.ts`) |
+| 7 | Reverse proxy + Let's Encrypt | Selesai dan ditinjau (9 Des): `deploy/Caddyfile`, `deploy/systemd/`, `docs/DEPLOY-VPS.md`. Aplikasi produksi lewat `npm run start:produksi` (hanya 127.0.0.1) |
+| 8 | CI | Selesai dan ditinjau (9 Des): `.github/workflows/cek.yml`. Kerangka test integrasi belum dibuat |
+| 9 | Data master (CRUD, import Excel) | **Sebagian, belum di-commit, diuji lewat API di PostgreSQL (9 Des)**. Selesai: CRUD siswa/kelas/grup (`api/admin/{siswa,kelas,grup}`), CRUD guru/mapel/penugasan (`api/admin/{guru,mapel,penugasan}`), impor Excel siswa/guru dengan templat, pratinjau, dan simpan semua-atau-tidak (`api/admin/impor`, `src/lib/imporDataMaster.ts`, `src/lib/excelImpor.ts`), kartu peserta per kelas (`/admin/data/kartu`). Validasi murni di `src/lib/dataMaster.ts`; log `MASTER_*` dan `IMPOR_DATA_MASTER`. Siswa/guru yang sudah punya riwayat tidak dihapus, cukup status/nonaktif. Guru dan mapel hanya Admin Utama; penugasan juga Admin Grup untuk kelasnya. **Belum:** kelola akun admin per orang (agen ke-4); kenaikan kelas/tahun ajaran (ditunda, keputusan Raka 9 Des) |
 | 10 | Atur jam / perpanjang waktu | Belum |
 | 11 | Edit/hapus sesi, jadwal massal | Belum (`api/admin/sesi` hanya `POST`) |
 | 12 | Ruang & pengawas | Sebagian: penugasan pengawas dan baca berita acara sudah ada. Ruang yang ditetapkan admin belum ada (sekarang diisi pengawas di berita acara) |
 | 13–14 | Backup, halaman kesehatan | Belum |
 | 15 | Pengaturan baru (sirine, jendela unggah) | Belum |
-| 16 | Keamanan login | Belum (hanya captcha, cookie tanpa `secure`) |
+| 16 | Keamanan login | **Selesai, belum di-commit, diuji lewat API di PostgreSQL (9 Des)**: batas percobaan per akun 5/15 mnt (kunci per id akun, NISN/NIS berbagi) dan per IP 100/15 mnt (`src/lib/batasLogin.ts`, tabel `PercobaanLogin`), akun nonaktif ditolak dan sesinya berakhir, cookie `secure` di produksi (`COOKIE_SECURE=0` untuk uji HTTP) + SameSite strict untuk staf, header keamanan di `next.config.ts`, panjang password siswa 8/guru 10/admin 12, wajib ganti password (`harusGantiPassword`, halaman `/ganti-password/[peran]`, API staf menolak 403). Reset password guru memasang wajib ganti; siswa tidak (password awal siswa tetap tanggal lahir, keputusan Raka 9 Des) |
 | 17 | Pantau lebih ringan | Belum |
-| 18 | Log admin mengikuti log minimal | Belum |
-| 19 | Hapus teks "demo" | **Belum ditinjau**: teks di `data/page.tsx`, `FormPengaturan.tsx`, `LoginShell.tsx`, `app/layout.tsx` sudah diganti oleh subagen yang dihentikan |
+| 18 | Log admin mengikuti log minimal | **Selesai, belum di-commit (9 Des)**: `KODE_PELANGGARAN` = hanya `KELUAR_TAB`; PrintScreen/layar penuh tampil sebagai catatan lama; sheet Pelanggaran Excel tanpa kolom Tangkapan Layar/Sirine, ditambah kolom Kunci Layar |
+| 19 | Hapus teks "demo" | Selesai dan ditinjau (9 Des) |
 | 20 | Test hak akses admin, penutupan sesi | Belum |
 
 **Catatan ketergantungan dari Jo (8 Des), mohon ditinjau Raka setelah pull:**
@@ -69,13 +69,15 @@ Dianalisis 7 Des 2026 dari kode di branch `god-is-good`.
 - Log minimal (Jo #5) mulai berlaku: route `jawaban` tidak lagi mencatat `JAWABAN_DISIMPAN`/`JAWABAN_DITOLAK_WAKTU`. `LABEL_LOG` sengaja tidak diubah supaya log lama tetap tampil (Raka #18).
 - Sirine diganti kunci layar (Jo #4/#7). Flag `PesertaSesi.sirine` tetap diisi server pada pelanggaran ke-3, jadi notifikasi Pantau masih jalan. Teks "sirine" di Pantau dan sheet Pelanggaran Excel perlu disesuaikan (Raka #18). `KODE_PELANGGARAN` masih memuat PrintScreen dan keluar layar penuh untuk log lama.
 
-Temuan terbuka di kode admin:
-1. `ATUR_PENGAWAS` tidak memeriksa status berita acara (`src/app/api/admin/sesi/[id]/aksi/route.ts`). Cetakan berita acara membaca daftar pengawas secara langsung (`src/lib/pengawas.ts`), jadi berita acara yang sudah Final bisa berubah nama pengawasnya.
-2. `POST /api/admin/sesi` menerima jam mulai di masa lalu. Penjadwal langsung menutup sesi itu dan menandai semua siswa `TIDAK_HADIR`, padahal belum ada edit/hapus sesi.
-3. ~~Paksa kumpul semua dan `tutupSesi()` menimpa kumpul `MANUAL`.~~ Sudah diperbaiki bersama tugas #3, tetapi belum diuji di DB.
-4. `kelasIds` yang tidak ada dan tanggal mustahil (mis. `2026-02-31`) lolos validasi di `POST /api/admin/sesi`, lalu gagal sebagai galat 500.
-5. Reset password tidak menonaktifkan `SesiLogin` yang masih aktif.
-6. Sesi yang mencakup kelas lintas grup memberi Admin Grup akses ke seluruh pesertanya (`aksesSesiAdmin()` memakai `.some()`).
+**Tinjauan Raka atas konsep skema dan file admin dari Jo (9 Des):** diterima tanpa perubahan. Migrasi `20261207193801_konsep_jo_gelombang2` hanya menambah kolom/tabel; perubahan Jo di route pengaturan, aksi `ATUR_DURASI_UNGGAH`, `pantau.ts`, `Pantau.tsx`, dan `FormPengaturan.tsx` konsisten dengan pola admin.
+
+Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat API):
+1. ~~`ATUR_PENGAWAS` mengubah pengawas setelah berita acara Final.~~ Sekarang 409, dan tombol Atur nonaktif.
+2. ~~`POST /api/admin/sesi` menerima sesi yang sudah lewat.~~ Sekarang 400 bila jam selesai sudah lewat (`src/lib/validasiSesi.ts`).
+3. ~~Paksa kumpul semua dan `tutupSesi()` menimpa kumpul `MANUAL`.~~ Diperbaiki bersama #3 dan **terbukti di PostgreSQL** (tiga `tutupSesi()` bersamaan: tepat satu menutup, log tidak ganda).
+4. ~~Kelas tidak ada / tanggal mustahil menjadi galat 500.~~ Sekarang 400.
+5. ~~Reset password tidak mengakhiri sesi login.~~ Sekarang sesi aktif dinonaktifkan dalam satu transaksi.
+6. Sesi yang mencakup kelas lintas grup memberi Admin Grup akses ke seluruh pesertanya (`aksesSesiAdmin()` memakai `.some()`). Masih terbuka, menunggu keputusan.
 
 ### Jo: murid
 
@@ -148,6 +150,25 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-09: Fitur admin P0 lewat subagen (Raka)
+
+- **Cara kerja:** Claude sebagai orkestrator, subagen Haiku effort xhigh berurutan, langsung di branch `like-a-dragon` tanpa commit (Raka yang commit dan push sendiri). Setiap hasil agen ditinjau Claude, lalu diuji ulang (`typecheck`, test, build) dan diuji lewat API ke PostgreSQL Docker (port 5433, server uji `next start` di 127.0.0.1:3917).
+- **Dikerjakan (semua belum di-commit):**
+  - Tinjauan: hasil agen lama #6/#7/#8/#19 dan konsep skema Jo diterima.
+  - Perbaikan temuan 1, 2, 4, 5 + log admin #18 + `start:produksi` (127.0.0.1). `tutupSesi()` ganda terbukti aman di PostgreSQL.
+  - Keamanan login #16 (lihat tabel).
+  - Data master #9: siswa/kelas/grup, guru/mapel/penugasan, impor Excel, kartu peserta (lihat tabel).
+  - `docker-compose.yml`: port host bisa diatur lewat `PORT_DB`, dan hanya mengikat 127.0.0.1.
+  - Keputusan Raka: password awal siswa tetap tanggal lahir (tidak wajib ganti); guru baru/reset wajib ganti; kenaikan kelas ditunda.
+- **Hasil uji terakhir:** typecheck lolos, 207/207 test (UTC dan WIB), build lolos.
+- **Catatan:** impor 200 siswa dengan tanggal lahir berbeda butuh ~23 detik (bcrypt cost 10 ~115 ms/hash, cache per tanggal lahir). 1000 siswa diperkirakan ~2 menit dalam satu request. Perlu diukur di VPS; pertimbangkan worker thread bila terlalu lama.
+- **Berikutnya (urutan P0 yang disepakati):**
+  1. Data master agen ke-4: kelola akun admin per orang (Admin Utama: tambah/ubah/nonaktifkan, atur grup, password awal + wajib ganti).
+  2. Edit/hapus sesi + atur jam mulai/selesai dan perpanjangan per sesi/per siswa (#10, #11). Kolom `PesertaSesi.tambahanMenit` sudah ada; perpanjangan per siswa menyentuh `src/lib/ujianSiswa.ts`/`waktu.ts` (Jo).
+  3. Pantau lebih ringan (#17), halaman kesehatan sistem (#14), backup (#13).
+  4. Sisa: ruang sesi oleh admin (#12), temuan 6 (sesi lintas grup), test integrasi (#20).
+  5. Raka meninjau diff, menjalankan `/cek`, lalu commit dan push.
 
 ### 2026-12-08: Setup PostgreSQL lokal & gelombang 1 bagian Jo (Jo)
 

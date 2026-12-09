@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useState } from 'react';
-import { PANJANG_MIN_PASSWORD, validasiPasswordBaru } from '@/lib/password';
+import { panjangMinPassword, validasiPasswordBaru } from '@/lib/password';
 import { Modal } from './Modal';
 
 export function TombolGantiPassword({ peran, terang = false }: { peran: 'SISWA' | 'GURU' | 'ADMIN'; terang?: boolean }) {
@@ -32,7 +32,7 @@ function FormGantiPassword({ peran, onTutup }: { peran: 'SISWA' | 'GURU' | 'ADMI
   async function kirim(e: React.FormEvent) {
     e.preventDefault();
     setGalat(null);
-    const salah = validasiPasswordBaru(baru) ?? (baru !== ulang ? 'Ulangi password baru tidak sama.' : null);
+    const salah = validasiPasswordBaru(baru, peran) ?? (baru !== ulang ? 'Ulangi password baru tidak sama.' : null);
     if (salah) return setGalat(salah);
     setProses(true);
     try {
@@ -72,7 +72,7 @@ function FormGantiPassword({ peran, onTutup }: { peran: 'SISWA' | 'GURU' | 'ADMI
       <form onSubmit={kirim} className="space-y-4" noValidate>
         <div>
           <h2 className="text-lg font-bold">Ganti password</h2>
-          <p className="mt-1 text-sm text-slate-600">Password baru minimal {PANJANG_MIN_PASSWORD} karakter. Lupa password? Minta admin untuk meresetnya.</p>
+          <p className="mt-1 text-sm text-slate-600">Password baru minimal {panjangMinPassword(peran)} karakter. Lupa password? Minta admin untuk meresetnya.</p>
         </div>
         <div>
           <label className="label" htmlFor="pw-lama">

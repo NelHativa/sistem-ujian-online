@@ -2,14 +2,16 @@ import { randomBytes } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
 import { NextResponse } from 'next/server';
 import path from 'path';
-import { guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, guruLogin } from '@/lib/auth';
 import { FOLDER_UNGGAHAN } from '@/lib/unggahan';
 
 const MAKS = 5 * 1024 * 1024;
 
 /** Unggah gambar badan soal (SOAL-03): JPG/PNG, maks. 5 MB. */
 export async function POST(req: Request) {
-  if (!(await guruLogin())) return NextResponse.json({ pesan: 'Harus login sebagai guru.' }, { status: 401 });
+  const g = await guruLogin();
+  if (!g) return NextResponse.json({ pesan: 'Harus login sebagai guru.' }, { status: 401 });
+  if (g.guru.harusGantiPassword) return NextResponse.json({ pesan: PESAN_GANTI_PASSWORD_API }, { status: 403 });
   const form = await req.formData();
   const file = form.get('berkas');
   if (!(file instanceof File)) return NextResponse.json({ pesan: 'Berkas tidak ditemukan.' }, { status: 400 });

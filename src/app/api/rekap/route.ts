@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminLogin, guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, adminLogin, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { buatExcelRekap } from '@/lib/excel';
 
@@ -12,13 +12,12 @@ export async function GET(req: Request) {
   const kelas = await prisma.kelas.findUnique({ where: { id: kelasId } });
   if (!sesi || !kelas) return NextResponse.json({ pesan: 'Data tidak ditemukan.' }, { status: 404 });
 
+  const [g, a] = await Promise.all([guruLogin(), adminLogin()]);
+  if (g?.guru.harusGantiPassword || a?.admin.harusGantiPassword) return NextResponse.json({ pesan: PESAN_GANTI_PASSWORD_API }, { status: 403 });
+
   let pengekspor: string | null = null;
-  const g = await guruLogin();
   if (g && g.guru.penugasan.some((p) => p.kelasId === kelasId && p.mapelId === sesi.paket.mapelId)) pengekspor = g.guru.nama;
-  if (!pengekspor) {
-    const a = await adminLogin();
-    if (a && a.grupIds.includes(kelas.grupId)) pengekspor = a.admin.nama;
-  }
+  if (!pengekspor && a && a.grupIds.includes(kelas.grupId)) pengekspor = a.admin.nama;
   if (!pengekspor) return NextResponse.json({ pesan: 'Tidak berhak mengekspor kelas ini.' }, { status: 403 });
 
   const { nama, buffer } = await buatExcelRekap(sesiId, kelasId, pengekspor);

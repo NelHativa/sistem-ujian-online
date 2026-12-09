@@ -1,4 +1,4 @@
-import { adminLogin, guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, adminLogin, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
 import { bacaLampiran } from '@/lib/penyimpanan';
@@ -28,6 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const [admin, guru] = await Promise.all([adminLogin(), guruLogin()]);
     if (!admin && !guru) throw new GalatApi(401, 'Harus login sebagai admin atau guru.');
+    if (admin?.admin.harusGantiPassword || guru?.guru.harusGantiPassword) throw new GalatApi(403, PESAN_GANTI_PASSWORD_API);
     if (!lampiran) throw new GalatApi(404, 'File tidak ditemukan.');
 
     const sesi = lampiran.peserta.sesi;

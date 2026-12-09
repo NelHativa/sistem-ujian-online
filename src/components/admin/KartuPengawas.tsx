@@ -32,6 +32,7 @@ export function KartuPengawas({
   const [proses, setProses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const nama = guru.filter((g) => pengawasIds.includes(g.id)).map((g) => g.nama);
+  const terkunci = statusBeritaAcara === 'FINAL';
 
   async function simpan() {
     setProses(true);
@@ -62,6 +63,8 @@ export function KartuPengawas({
         </div>
         <button
           className="btn-garis btn-kecil shrink-0"
+          disabled={terkunci}
+          title={terkunci ? 'Berita acara sudah final, jadi pengawas tidak dapat diubah lagi.' : undefined}
           onClick={() => {
             setPilih(pengawasIds);
             setUbah(true);

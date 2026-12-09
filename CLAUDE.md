@@ -29,6 +29,7 @@ npm run seed:dev                          # hanya isi data contoh (khusus pengem
 npm run setup -- --username <u> --nama "<nama>"   # produksi: Admin Utama pertama + Pengaturan awal (password dari SETUP_ADMIN_PASSWORD atau prompt)
 npm run dev                               # http://0.0.0.0:3000, bisa dibuka dari perangkat lain di LAN
 npm run dev:https                         # dev dengan HTTPS, untuk menguji Wake Lock di HP
+npm run start:produksi                    # produksi: next start hanya di 127.0.0.1:3000 (di belakang Caddy, dipakai ujian-app.service)
 npm run penjadwal                         # penjadwal sebagai proses terpisah (produksi: PENJADWAL_TERPISAH=1, hanya satu instance)
 npm run typecheck                         # tsc --noEmit
 npm test                                  # vitest run (semua test di tests/)

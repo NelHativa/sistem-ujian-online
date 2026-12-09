@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
-import { guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
 
 export async function POST(req: Request) {
   const a = await guruLogin();
   if (!a) return NextResponse.json({ pesan: 'Harus login sebagai guru.' }, { status: 401 });
+  if (a.guru.harusGantiPassword) return NextResponse.json({ pesan: PESAN_GANTI_PASSWORD_API }, { status: 403 });
   const b = await req.json();
   const mapelId = Number(b.mapelId);
   const tingkat = String(b.tingkat);
