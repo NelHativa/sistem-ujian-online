@@ -1,0 +1,21 @@
+# Reverse proxy produksi di VPS. Pasang ke /etc/caddy/Caddyfile.
+# Caddy mengurus sertifikat Let's Encrypt otomatis untuk {$DOMAIN_UJIAN}. Isi variabel itu lewat drop-in systemd
+# (lihat docs/DEPLOY-VPS.md), bukan di file ini.
+# Caddy meneruskan permintaan ke aplikasi di 127.0.0.1:3000. Header X-Forwarded-For diisi ulang dengan IP klien
+# asli, supaya konteksDari() di src/lib/log.ts (yang membaca nilai pertama) tidak bisa dipalsukan klien.
+{$DOMAIN_UJIAN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Forwarded-For {remote_host}
+	}
+}

@@ -4,6 +4,7 @@ import { aksesAdmin, aksesSesiAdmin } from '@/lib/adminApi';
 import { prisma } from '@/lib/db';
 import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
+import { validasiPengawas } from '@/lib/pengawas';
 import { tokenUnik } from '@/lib/token';
 
 function waktuWIB(tanggal: string, jam: string) {
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
       siswaIds = (await prisma.siswa.findMany({ where: { kelasId: { in: kelasIds } }, select: { id: true } })).map((s) => s.id);
     }
 
+    const pengawasIds = await validasiPengawas(b.pengawasIds);
     const token = await tokenUnik(mulai, selesai);
     const sesi = await prisma.sesiUjian.create({
       data: {
@@ -70,9 +72,10 @@ export async function POST(req: Request) {
         sesiIndukId,
         kelas: { create: kelasIds.map((kelasId) => ({ kelasId })) },
         peserta: { create: siswaIds.map((siswaId) => ({ siswaId, seed: seedAcak() })) },
+        pengawas: { create: pengawasIds.map((guruId) => ({ guruId })) },
       },
     });
-    await catatLog({ kode: 'SESI_DIBUAT', aktorTipe: 'ADMIN', aktorId: a.admin.id, sesiId: sesi.id, data: { tipe, peserta: siswaIds.length }, ctx: konteksDari(req) });
+    await catatLog({ kode: 'SESI_DIBUAT', aktorTipe: 'ADMIN', aktorId: a.admin.id, sesiId: sesi.id, data: { tipe, peserta: siswaIds.length, pengawas: pengawasIds.length }, ctx: konteksDari(req) });
     return NextResponse.json({ id: sesi.id });
   } catch (e) {
     return jawabGalatApi(e);

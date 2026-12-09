@@ -1,0 +1,20 @@
+# Aplikasi Next.js (production). Dipasang ke /etc/systemd/system/ujian-app.service.
+# Path /opt/ujian, user ujian, dan lokasi npm disesuaikan dengan VPS (lihat docs/DEPLOY-VPS.md).
+[Unit]
+Description=Sistem Ujian Online SMAS Bina Taruna (aplikasi)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ujian
+Group=ujian
+WorkingDirectory=/opt/ujian
+EnvironmentFile=/opt/ujian/.env
+Environment=NODE_ENV=production TZ=Asia/Jakarta PENJADWAL_TERPISAH=1
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

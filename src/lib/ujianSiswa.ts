@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { acakDeterministik } from './acak';
+import { acakDeterministik, acakPerTipe } from './acak';
 import { siswaLogin } from './auth';
 import { prisma } from './db';
+import { daftarTeks } from './kolomJson';
 import { parseIsi } from './penilaian';
 import { getPengaturan } from './settings';
 import { batasEdit, batasKumpul, faseSesi } from './waktu';
@@ -60,23 +61,33 @@ export function waktuSesi(sesi: { mulai: Date; selesai: Date }, t: Awaited<Retur
   };
 }
 
-/** Soal untuk perangkat siswa: tanpa kunci, opsi PG/PGK diacak per siswa (SOAL-10). */
+/**
+ * Soal untuk perangkat siswa, tanpa kunci jawaban. Pengacakan per siswa mengikuti sakelar paket:
+ * opsi PG/PGK (`acakOpsi`, SOAL-10) dan urutan soal di dalam kelompok tipe yang sama (`acakSoal`, Jo #1).
+ * `nomor` adalah nomor tampil di perangkat siswa (urutan setelah diacak), sedangkan `nomorAsli` nomor di paket.
+ * Log, koreksi, dan rekap tetap memakai nomor asli dari database.
+ */
 export async function soalUntukSiswa(paketId: number, seed: number) {
-  const soal = await prisma.soal.findMany({
-    where: { paketId },
-    orderBy: { nomor: 'asc' },
-    include: { opsi: { orderBy: { urutan: 'asc' } } },
-  });
-  return soal.map((s) => {
+  const [paket, soal] = await Promise.all([
+    prisma.paketSoal.findUniqueOrThrow({ where: { id: paketId }, select: { acakSoal: true, acakOpsi: true } }),
+    prisma.soal.findMany({
+      where: { paketId },
+      orderBy: { nomor: 'asc' },
+      include: { opsi: { orderBy: { urutan: 'asc' } } },
+    }),
+  ]);
+  const urutan = paket.acakSoal ? acakPerTipe(soal, seed) : soal;
+  return urutan.map((s, i) => {
     const opsi = s.opsi.map((o) => ({ id: o.id, teks: o.teks }));
     return {
       id: s.id,
-      nomor: s.nomor,
+      nomor: i + 1,
+      nomorAsli: s.nomor,
       tipe: s.tipe,
       teks: s.teks,
-      gambar: JSON.parse(s.gambar) as string[],
+      gambar: daftarTeks(s.gambar),
       hitungan: s.hitungan,
-      opsi: s.tipe === 'PG' || s.tipe === 'PGK' ? acakDeterministik(opsi, seed, s.id) : opsi,
+      opsi: paket.acakOpsi && (s.tipe === 'PG' || s.tipe === 'PGK') ? acakDeterministik(opsi, seed, s.id) : opsi,
     };
   });
 }

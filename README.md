@@ -1,105 +1,89 @@
-# Ujian SMAS Bina Taruna: demo fungsional (MVP)
+# Sistem Ujian Online SMAS Bina Taruna
 
-Demo Sistem Ujian Online untuk SMAS Bina Taruna, mengikuti **Dokumen MVP Demo** (demo Sabtu, 28 November 2026). Kebutuhan lengkapnya ada di **PRD Sistem Ujian Online v1.0**, dan kode kebutuhan di bawah (AUTH-01, UJI-09, dst.) merujuk ke PRD tersebut.
+Aplikasi ujian berbasis web untuk SMAS Bina Taruna. Siswa mengerjakan ujian dari laptop atau HP, guru menyusun paket soal dan mengoreksi, serta admin memantau sesi dan mengekspor nilai ke Excel. Aturan waktu, token, satu sesi aktif per siswa, penguncian jawaban, dan paksa kumpul dijalankan di server.
 
-Stack: Next.js 15 (App Router) + Prisma + SQLite + ExcelJS + Tailwind. Seluruh aturan inti dijalankan di server: waktu, token, satu sesi aktif, penguncian jawaban, dan paksa kumpul. Tampilan memakai sistem desain yayasan (navy `#1E3A8A` + emas `#D4A017`, font Plus Jakarta Sans/Inter) yang sama dengan aplikasi SIMKEU. Semua font dipasang lokal, jadi demo tidak butuh internet.
+Stack: Next.js 15 (App Router), Prisma dengan PostgreSQL 17, ExcelJS, dan Tailwind CSS. Font dipasang lokal, tanpa CDN.
 
-## Menjalankan
+Kode kebutuhan di komentar (AUTH-01, UJI-09, dan seterusnya) merujuk ke PRD Sistem Ujian Online v1.0. Dokumen itu belum ada di repo, lihat [docs/README.md](docs/README.md).
+
+## Pengembangan lokal
+
+Butuh Node.js 22 dan PostgreSQL lokal, lewat Docker (`npm run db:up`) atau dipasang langsung.
 
 ```bash
-npm install
 cp .env.example .env
-npm run demo:reset            # buat database + data dummy, jadwal relatif terhadap "sekarang"
-npm run dev                   # http://localhost:3000 (juga bisa dibuka dari perangkat lain di Wi-Fi yang sama)
+npm install
+npm run db:up          # PostgreSQL lokal di port 5432
+npm run db:deploy      # terapkan migrasi
+npm run dev:reset      # hapus seluruh data, lalu isi data contoh
+npm run dev            # http://localhost:3000
 ```
 
-Untuk hari demo, jadwalkan sesi relatif terhadap jam mulai demo (WIB):
+Tanpa Docker (misalnya di WSL), pasang PostgreSQL langsung dan lewati `npm run db:up`:
 
 ```bash
-npm run demo:reset -- --mulai 09:00
+sudo apt install -y postgresql
+sudo service postgresql start          # bila belum menyala, mis. setelah WSL restart
+sudo -u postgres psql -c "CREATE USER ujian WITH PASSWORD 'ujian' CREATEDB;"
+sudo -u postgres psql -c "CREATE DATABASE ujian OWNER ujian;"
 ```
 
-> Matikan server sebelum `demo:reset`, karena perintah ini menghapus `data/ujian.db` lalu membuatnya ulang.
+`CREATEDB` dibutuhkan karena `prisma migrate dev` membuat database bayangan.
 
-### HTTPS di jaringan lokal (wajib untuk Wake Lock di HP)
+`npm run dev:reset` (dan `npm run seed:dev`) menolak berjalan bila `NODE_ENV=production` atau host di `DATABASE_URL` bukan `localhost`, `127.0.0.1`, atau `db`. Argumen `--paksa` melewati penjagaan ini, jadi jangan dipakai sembarangan. Argumen `--mulai HH:MM` mengatur jadwal contoh relatif ke jam tersebut (WIB, hari ini).
 
-`http://192.168.x.x` yang dibuka dari HP tidak dianggap aman oleh browser, sehingga Wake Lock tidak berjalan. Pilih salah satu:
+Opsional: `npm run penjadwal` menjalankan penjadwal sebagai proses terpisah. Pakai bersama `PENJADWAL_TERPISAH=1` di `.env`. Tanpa itu, penjadwal berjalan di dalam aplikasi.
 
-1. **Dev cepat:** `npm run dev:https`. Next.js membuat sertifikat lokal otomatis (mkcert, butuh internet sekali).
-2. **Mode produksi (disarankan untuk demo):**
-   ```bash
-   mkcert -install
-   mkcert -cert-file certs/cert.pem -key-file certs/key.pem localhost 192.168.1.10   # ganti dengan IP laptop server
-   npm run build
-   npm run start:https    # https://<ip-laptop>:3443
-   ```
-   Pasang root CA mkcert (`mkcert -CAROOT`) di setiap HP demo, lalu uji paling lambat H-1.
-
-## Akun demo (semua fiktif)
+Akun contoh, **hanya untuk pengembangan**. Daftar lengkapnya ada di `prisma/seed.ts`.
 
 | Peran | Halaman | ID | Password |
 |---|---|---|---|
-| Siswa: Andi Pratama, XI IPA 1 No. 1 | `/` | `0081230001` (NISN) | `20100315` |
-| Siswa: Siti Rahma, XI IPA 1 No. 2 | `/` | `0081230002` | `20100722` |
-| Siswa tanpa NISN: Oktaviani, XI IPS 1 | `/` | `2324015` (NIS) | `20101104` |
-| Siswa yang masuk terlambat: Rizky Hutapea | `/` | `0081230010` | `20100203` |
-| Guru Biologi | `/guru` | `3456789012345678` (NUPTK) | `19850412` |
-| Guru Matematika | `/guru` | `161234567890` (NRG) | `19880921` |
-| Guru Sejarah | `/guru` | `2019045` (NPK) | `19900517` |
-| Admin Angkatan XI | `/admin` | `admin.xi` | `BinaTaruna2026` (`ADMIN_PASSWORD`) |
-| Admin Angkatan X | `/admin` | `admin.x` | sama |
-| Admin Utama | `/admin` | `admin.utama` | sama |
+| Admin Utama | `/admin` | `admin.utama` | `BinaTaruna2026` |
+| Admin Angkatan XI | `/admin` | `admin.xi` | `BinaTaruna2026` |
+| Guru Biologi | `/guru` | `3456789012345678` | `19850412` |
+| Siswa Andi Pratama (XI IPA 1) | `/` | `0081230001` | `20100315` |
 
-Siswa lain: NISN `0081230003` s.d. `0081230030` dan `0091240001` s.d. `0091240010`. Passwordnya tanggal lahir (lihat Admin → Data master).
+## Produksi
 
-## Data dummy & jadwal (T = jam mulai demo)
+Panduan pemasangan di VPS (Ubuntu 24.04, PostgreSQL 17 lokal, Caddy sebagai reverse proxy, dan dua unit systemd) ada di [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Produksi tidak memakai data contoh. Admin Utama pertama dibuat dengan `npm run setup`.
 
-| Sesi | Waktu | Token | Catatan |
-|---|---|---|---|
-| Sejarah Indonesia, XI IPA 1 | T−5 s.d. T+38 menit | `482915` | Berakhir di tengah demo (segmen 6) |
-| Biologi, XI IPA 1 | T+15 s.d. T+100 menit | `730264` | Paket masih **Draf** (merah di admin) sampai guru memfinalkan di segmen 2 |
-| Matematika, XI IPA 1 + XI IPS 1 | kemarin 07:30–09:00 | `615048` | Sudah ditutup dan berisi jawaban, pelanggaran, 4 siswa Tidak hadir (untuk koreksi, Excel, susulan) |
-| Matematika, X IPA 1 | besok 07:30–09:00 | `159376` | Paket Draf (dashboard Admin Angkatan X) |
+## Pemeriksaan
 
-Toleransi kumpul diambil dari `TOLERANSI_KUMPUL_MENIT` di `.env`. Default demo adalah **3 menit** agar segmen 6 tidak menunggu 15 menit; nilai produksi adalah 15. Admin Utama juga dapat mengubahnya di menu **Pengaturan** (WAKTU-05).
+```bash
+npm run typecheck
+npm test
+npm run build
+```
 
-Gambar contoh untuk diunggah guru saat segmen 2 ada di `contoh-gambar/penampang-daun.png`.
-
-## Pemetaan skenario demo
-
-| Segmen | Yang dibuka |
-|---|---|
-| 2. Menyusun soal | `/guru` (Guru Biologi) → paket Biologi → Tambah soal (Benar/Salah + soal bergambar) → Pratinjau HP/Desktop → Finalkan |
-| 3. Menyiapkan sesi | `/admin` (`admin.xi`) → sesi Biologi kini "Final · siap" → Pantau → token tampil besar / Edit |
-| 4. Mengerjakan | Siswa login sebelum T+15: Biologi menampilkan hitung mundur dan tombol nonaktif. Andi & Siti berdampingan menampilkan urutan opsi berbeda. Rizky masuk belakangan dan tercatat Terlambat. Login Andi di perangkat lain ditolak → admin Reset → Andi melanjutkan dengan jawaban utuh. Wi-Fi dimatikan → indikator Offline → dinyalakan → tersinkron |
-| 5. Anti-kecurangan | Klik kanan/salin mati, watermark nama·NIS·jam, PrintScreen di laptop menutup layar. Keluar tab 3× → 2 peringatan + sirine, baris merah & notifikasi di dashboard |
-| 6. Aturan waktu | Sesi Sejarah: pita "Waktu habis" (1 menit) → "Jawaban terkunci", tombol Kumpulkan tetap aktif → server memaksa kumpul (Otomatis) dan menandai Tidak hadir |
-| 7. Koreksi | `/guru` (Guru Matematika) → Koreksi & Nilai → XI IPA 1 → koreksi siswa (nilai saran, poin esai, 85,5 dan 101 ditolak) → Log → Ekspor Excel |
-| 8. Susulan | Admin → sesi Matematika kemarin → **Buat sesi susulan** dari daftar Tidak hadir |
-
-## Cakupan MVP
-
-Sudah dibangun: AUTH-01..07 dan 09 (captcha gambar buatan server sendiri), satu sesi aktif + reset admin, penyusunan 4 tipe soal + gambar + bobot + soal hitungan, pratinjau, validasi, Draf/Final dan penguncian paket, opsi diacak per siswa (deterministik), sesi + token (otomatis/edit/buat ulang, token lama langsung tidak berlaku), seluruh halaman ujian (UJI-01..15), simpan otomatis + antrean offline + pemulihan setelah reload, aturan waktu dan paksa kumpul di server (berjalan tiap 5 detik, tidak bergantung pada HP siswa), absensi Hadir/Terlambat/Tidak hadir, susulan dengan paket yang sama, anti-kecurangan AMAN-01..10, log + lini masa per siswa, dashboard pemantauan (polling 5 detik, filter, notifikasi pelanggaran ke-3), koreksi + Nilai Akhir + riwayat perubahan, dan ekspor Excel (sheet Rekap Nilai, Ringkasan, Pelanggaran sesuai Lampiran A).
-
-Disederhanakan atau ditunda sesuai dokumen MVP: data master hanya dapat dilihat (diisi lewat seed), tanpa halaman kelola admin, tanpa import Excel/Dapodik, tanpa salin/import paket, tanpa rekap semua mapel, dan tanpa ekspor log. Skala 1.000 pengguna, cloud, dan backup masuk Fase Pilot.
-
-**Ganti password (mati secara default):** Admin Utama dapat menyalakannya di menu **Pengaturan**. Saat aktif, siswa, guru, dan admin dapat mengganti password sendiri lewat tombol di header (aturan satu-satunya: minimal 8 karakter). Bila siswa atau guru lupa password, admin dapat menekan **Reset password** di Data master, dan password kembali ke tanggal lahir (YYYYMMDD). Admin Grup hanya dapat mereset siswa di grupnya, dan password guru hanya dapat direset Admin Utama. Semua perubahan tercatat di log. Setelah `demo:reset`, fitur kembali mati.
-
-Catatan perilaku:
-- Satu sesi aktif berlaku ketat untuk **siswa**. Untuk guru dan admin, login terbaru menggantikan sesi sebelumnya agar presenter mudah berpindah perangkat.
-- Pelanggaran dihitung dari `visibilitychange` dan `blur` jendela. Klik di address bar juga terhitung karena fokus meninggalkan halaman.
-- Di HP, browser dapat menahan suara dari tab yang berada di latar. Sirine diulang saat siswa kembali, dan pelanggaran tetap tercatat.
+Ketiganya juga dijalankan otomatis di GitHub Actions (`.github/workflows/cek.yml`) untuk setiap push dan pull request.
 
 ## Struktur
 
 ```
-prisma/schema.prisma      model data (PRD bagian 7)
-prisma/seed.ts            data dummy + jadwal relatif
-scripts/reset-demo.ts     npm run demo:reset
-scripts/https-server.ts   server HTTPS lokal
-src/lib/                  aturan inti: waktu, penilaian, penutupan sesi, log, captcha, Excel
-src/app/api/ujian/...     API halaman ujian siswa
-src/app/(guru|admin)/...  halaman guru & admin
-src/components/ujian/     layar ujian, simpan otomatis, anti-kecurangan
-tests/                    unit test aturan inti (npm test)
+prisma/schema/      skema Prisma per topik (multi-file) dan migrasi di prisma/schema/migrations/
+prisma/seed.ts      data contoh untuk pengembangan
+scripts/            dev:reset, setup produksi, penjadwal, dan penjagaan data pengembangan
+deploy/             Caddyfile dan unit systemd untuk VPS
+src/app/            halaman (Next.js App Router) dan route handler di api/
+src/components/     komponen klien, termasuk layar ujian
+src/lib/            aturan inti: waktu, penilaian, penutupan sesi, log, captcha, Excel
+tests/              unit test aturan inti
+docs/               dokumen rujukan, rencana, dan arsip
 ```
+
+## Dokumen
+
+- [docs/ROADMAP-VERSI-FULL.md](docs/ROADMAP-VERSI-FULL.md): fitur yang perlu ditambah, dioptimalkan, dan dikurangi untuk versi full.
+- [docs/PEMBAGIAN-TUGAS.md](docs/PEMBAGIAN-TUGAS.md): pembagian tugas dan keputusan yang masih terbuka.
+- [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md): pemasangan dan pembaruan di VPS.
+- [docs/arsip/demo-2026-11.md](docs/arsip/demo-2026-11.md): catatan demo 28 November 2026 (skenario, jadwal contoh, dan HTTPS lokal).
+
+## Cakupan
+
+Sudah ada: login siswa, guru, dan admin dengan captcha; satu sesi aktif per siswa; penyusunan soal (PG, PGK, BS, esai) dengan gambar, draf, dan final; sesi dan token; halaman ujian dengan simpan otomatis dan antrean offline; aturan waktu dan paksa kumpul; absensi; susulan; anti-kecurangan; log dan lini masa; pemantauan; koreksi dan nilai akhir; ekspor Excel; serta berita acara. Toleransi waktu dan fitur ganti password diatur Admin Utama di menu Pengaturan.
+
+Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; dan leger nilai per kelas dengan ekspor Excel (di halaman admin).
+
+Guru pengawas: admin menunjuk guru sebagai pengawas sesi. Pengawas memantau peserta, melihat token, mereset login siswa yang pindah perangkat, dan mengisi berita acara. Pengawas tidak punya akses ke soal.
+
+Belum ada: kelola data master (saat ini hanya lihat), import Excel atau Dapodik, bank soal, backup otomatis, dan halaman kesehatan sistem. Rinciannya ada di `docs/ROADMAP-VERSI-FULL.md`.

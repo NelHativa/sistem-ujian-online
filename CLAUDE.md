@@ -2,33 +2,54 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Demo MVP Sistem Ujian Online SMAS Bina Taruna. Demo dijadwalkan **Sabtu, 28 November 2026**. Akun demo, jadwal sesi dummy, dan pemetaan skenario demo ada di `README.md`. Status kerja terkini, rencana, dan log antar sesi ada di `CONTEXT.md` (dimuat otomatis lewat baris di bawah). Perbarui `CONTEXT.md` di akhir sesi dengan `/handoff`.
+Sistem Ujian Online SMAS Bina Taruna. Demo MVP selesai 28 November 2026, dan tim sekarang mengerjakan **versi full** yang akan berjalan di VPS. Rencananya ada di `docs/ROADMAP-VERSI-FULL.md` (apa yang ditambah, dioptimalkan, dan dikurangi) dan `docs/PEMBAGIAN-TUGAS.md` (siapa mengerjakan apa, keputusan pemilik proyek). Status kerja terkini dan log antar sesi ada di `CONTEXT.md` (dimuat otomatis lewat baris di bawah). Perbarui `CONTEXT.md` di akhir sesi dengan `/handoff`.
 
 @CONTEXT.md
+
+## Kepemilikan kode
+
+Pekerjaan dibagi per sudut pandang pengguna (rinciannya di `docs/PEMBAGIAN-TUGAS.md`):
+
+| Orang | Bagian | Direktori utama |
+|---|---|---|
+| Jo | Murid | `src/app/page.tsx`, `src/app/ujian/`, `src/app/api/ujian/`, `src/components/ujian/`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
+| Gusti | Guru, termasuk guru pengawas | `src/app/guru/`, `src/app/api/guru/`, `src/app/api/{unggah,gambar,rekap}`, `src/components/guru/`, `src/lib/{paket,penilaian,rekap,excel}.ts` |
+| Raka | Admin & server | `src/app/admin/`, `src/app/api/admin/`, `src/app/api/auth/`, `src/lib/{auth,penutupan,pantau,settings,log}.ts`, `prisma/`, `scripts/`, `next.config.ts`, deploy, CI |
+
+Saat mengerjakan satu bagian, jangan membaca utuh direktori bagian lain. Cari dengan `grep`, lalu baca hanya file yang relevan. Kalau tugas menyentuh bagian orang lain, pemilik tugas tetap mengerjakannya, dan pemilik bagian yang tersentuh ikut meninjau PR-nya.
 
 ## Perintah
 
 ```bash
 npm install
 cp .env.example .env                      # wajib sekali; .env tidak di-commit
-npm run demo:reset                        # hapus data/ujian.db, prisma db push, seed. Jadwal relatif ke "sekarang"
-npm run demo:reset -- --mulai 09:00       # jadwal relatif ke jam mulai demo (WIB, hari ini)
+npm run dev:reset                         # khusus pengembangan: hapus seluruh data, migrasi ulang, lalu isi data contoh (ditolak di produksi)
+npm run dev:reset -- --mulai 09:00        # jadwal contoh relatif ke jam tertentu (WIB, hari ini)
+npm run seed:dev                          # hanya isi data contoh (khusus pengembangan, DB harus kosong)
+npm run setup -- --username <u> --nama "<nama>"   # produksi: Admin Utama pertama + Pengaturan awal (password dari SETUP_ADMIN_PASSWORD atau prompt)
 npm run dev                               # http://0.0.0.0:3000, bisa dibuka dari perangkat lain di LAN
+npm run dev:https                         # dev dengan HTTPS, untuk menguji Wake Lock di HP
+npm run penjadwal                         # penjadwal sebagai proses terpisah (produksi: PENJADWAL_TERPISAH=1, hanya satu instance)
 npm run typecheck                         # tsc --noEmit
 npm test                                  # vitest run (semua test di tests/)
 npx vitest run tests/aturan.test.ts -t "PGK"   # satu test berdasarkan nama
-npm run build && npm run start:https      # produksi lewat HTTPS :3443, butuh certs/cert.pem & certs/key.pem (mkcert)
-npm run db:push                           # terapkan perubahan prisma/schema.prisma (juga menjalankan prisma generate)
+npm run build                             # next build (produksi lewat reverse proxy, lihat docs/DEPLOY-VPS.md)
+npm run db:up                             # PostgreSQL lokal lewat docker compose (port 5432)
+npm run db:migrate                        # buat dan terapkan migrasi Prisma (juga menjalankan prisma generate)
+npm run db:deploy                         # terapkan migrasi yang sudah ada, tanpa membuat migrasi baru
+npm run db:generate                       # generate ulang client Prisma
 ```
 
 - Tidak ada ESLint maupun Prettier. Pemeriksaan otomatisnya hanya `typecheck`, `test`, dan `build` (jalankan ketiganya lewat `/cek`). Ikuti gaya yang ada: kutip tunggal, titik koma, indentasi 2 spasi, baris panjang (~150 kolom) diperbolehkan.
-- Matikan server sebelum `demo:reset`, karena perintah itu menghapus file SQLite yang sedang dibuka.
-- Data dummy memakai jadwal relatif. Kalau sesi demo sudah lewat atau berantakan, jalankan `demo:reset` lagi. Semua data di DB ikut hilang.
-- Proyek ini tidak memakai migrasi Prisma. Skema diterapkan dengan `db push` ke SQLite. `demo:reset` memakai `--skip-generate`, jadi setelah mengubah skema jalankan `npm run db:push` atau `npx prisma generate` agar tipe client ikut diperbarui.
+- `dev:reset` dan `seed:dev` khusus pengembangan lokal. Keduanya menolak berjalan bila `NODE_ENV=production` atau host di `DATABASE_URL` bukan `localhost`, `127.0.0.1`, atau `db` (penjagaannya di `scripts/penjaga-dev.ts`, dan argumen `--paksa` melewatinya). `npm run setup` adalah satu-satunya jalur membuat Admin Utama di produksi, dan tidak mengubah apa pun bila Admin Utama sudah ada.
+- Matikan server sebelum `dev:reset`, karena perintah itu menghapus dan membuat ulang database (koneksi yang masih terbuka membuatnya gagal). Semua data di DB ikut hilang.
+- Prisma menolak `prisma migrate reset` (dipakai `dev:reset`) bila dijalankan agen AI tanpa persetujuan eksplisit pengguna. Agen jangan memalsukan persetujuan itu: minta pengguna menjalankan `npm run dev:reset` sendiri. Bila database baru dimigrasi dan masih kosong, cukup `npm run seed:dev`.
+- PostgreSQL lokal boleh lewat Docker (`npm run db:up`) atau dipasang langsung (`sudo apt install postgresql`, lalu buat user dan database `ujian` sesuai `.env.example`, lihat `README.md`). Perintah `sudo` dijalankan pengguna di terminal sendiri, karena awalan `!` tidak bisa meminta password.
+- Migrasi Prisma ada di `prisma/schema/migrations/`. Jangan mengubah migrasi yang sudah dipakai, buat migrasi baru dengan `npm run db:migrate`. `dev:reset` memakai `--skip-generate`, jadi setelah mengubah skema pastikan `npm run db:generate` (atau `db:migrate`) dijalankan agar tipe client ikut diperbarui.
 
 ## Arsitektur
 
-Next.js 15 App Router + Prisma (SQLite, mode WAL) + Tailwind 3. Semua identifier, pesan, dan komentar memakai Bahasa Indonesia. Pertahankan konvensi ini. Komentar seperti `AUTH-06`, `UJI-09`, `WAKTU-02`, `SOAL-10`, `NILAI-05` merujuk ke kode kebutuhan di PRD Sistem Ujian Online v1.0 (lihat `docs/`). Saat menambah atau mengubah aturan, cantumkan kodenya.
+Next.js 15 App Router + Prisma (PostgreSQL, migrasi Prisma) + Tailwind 3. Semua identifier, pesan, dan komentar memakai Bahasa Indonesia. Pertahankan konvensi ini. Komentar seperti `AUTH-06`, `UJI-09`, `WAKTU-02`, `SOAL-10`, `NILAI-05` merujuk ke kode kebutuhan di PRD Sistem Ujian Online v1.0 (lihat `docs/`). Saat menambah atau mengubah aturan, cantumkan kodenya.
 
 ### Pola halaman & API
 
@@ -37,51 +58,81 @@ Next.js 15 App Router + Prisma (SQLite, mode WAL) + Tailwind 3. Semua identifier
 - Otorisasi dan galat per peran:
   - Halaman: `wajibSiswa/wajibGuru/wajibAdmin()` (`src/lib/auth.ts`) melakukan redirect ke halaman login.
   - API guru/admin: `aksesPaket()` (`src/lib/guruApi.ts`), `aksesAdmin()` dan `aksesSesiAdmin()` (`src/lib/adminApi.ts`) melempar `GalatApi(status, pesan)`. Tangkap dengan `jawabGalatApi(e)`.
+  - API guru pengawas: `aksesSesiPengawas()` (`src/lib/pengawas.ts`) hanya meloloskan guru yang tercatat di `PengawasSesi` untuk sesi itu. Route-nya di `src/app/api/guru/mengawas/[sesiId]/`.
   - API ujian siswa: `konteksUjian(sesiId)` (`src/lib/ujianSiswa.ts`) melempar `GalatUjian`. Tangkap dengan `jawabGalat(e)`.
 - Cakupan admin: `adminLogin()` mengembalikan `grupIds`. Admin `UTAMA` mencakup semua grup, sedangkan admin `GRUP` hanya grupnya sendiri. Setiap query admin harus dibatasi oleh `grupIds` (lihat `kelasIdsAdmin`, `aksesSesiAdmin`).
+- `src/components/admin/Pantau.tsx` dipakai admin (`mode="ADMIN"`) dan guru pengawas (`mode="PENGAWAS"`). Aksi khusus admin disembunyikan di mode pengawas dan juga ditolak di server.
 
 ### Login & sesi
 
 - Cookie dibedakan per peran (`sid_siswa`, `sid_guru`, `sid_admin`) dan menunjuk ke tabel `SesiLogin`. Sesi kedaluwarsa setelah 120 menit tidak aktif. Login wajib lolos captcha buatan server (`src/lib/captcha.ts`, tabel `Captcha`).
-- Siswa hanya boleh punya **satu sesi aktif** (login kedua ditolak 409 sampai admin menekan Reset). Untuk guru/admin, login terbaru menonaktifkan sesi sebelumnya.
+- Siswa hanya boleh punya **satu sesi aktif** (login kedua ditolak 409 sampai admin atau pengawas menekan Reset). Untuk guru/admin, login terbaru menonaktifkan sesi sebelumnya.
 - Token ujian terikat ke sesi login: `PesertaSesi.tokenLoginId === sesiLogin.id`. Setelah login ulang, siswa harus memasukkan token lagi.
 
 ### Aturan waktu (inti sistem)
 
 - `src/lib/waktu.ts` menentukan fase sesi dari jam server: `BELUM_MULAI → BERLANGSUNG → TOLERANSI_EDIT → TOLERANSI_KUMPUL → DITUTUP`. `bolehUbahJawaban()` dan `bolehKumpul()` adalah satu-satunya sumber keputusan, dan setiap route wajib memeriksanya di server.
 - `konteksUjian()` menghitung `Langkah` siswa (`BELUM_MULAI | TOKEN | KONFIRMASI | KERJAKAN | SELESAI | TERTUTUP | BELUM_FINAL`). Halaman ujian (`AlurUjian` → `LayarUjian`) hanya menampilkan langkah yang dikirim server.
-- Penjadwal: `src/instrumentation.ts` memanggil `mulaiPenjadwal()` (`src/lib/penutupan.ts`), yang menjalankan `sapuSesi()` setiap 5 detik di runtime Node. Penjadwal ini memaksa kumpul (`OTOMATIS`), menandai `TIDAK_HADIR`, dan menutup sesi setelah batas kumpul. Penjadwal dijaga lewat `globalThis` agar tidak terduplikasi saat HMR, dan diasumsikan hanya ada **satu proses server**.
-- Toleransi disimpan di tabel `Pengaturan` (`getPengaturan()` di `src/lib/settings.ts`). `TOLERANSI_*_MENIT` di `.env` **hanya dibaca oleh seed**. Mengubah `.env` baru berpengaruh setelah `demo:reset`, atau ubah lewat menu Pengaturan Admin Utama.
+- Penjadwal: `src/lib/penutupan.ts` menjalankan `putaranPenjadwal()` setiap 5 detik (`INTERVAL_SAPU_MS`). Ada dua cara jalan. Di dalam aplikasi (dev): `src/instrumentation.ts` memanggil `mulaiPenjadwal()`, selama `PENJADWAL_TERPISAH` bukan `1`. Sebagai proses terpisah (produksi/VPS): isi `PENJADWAL_TERPISAH=1` lalu jalankan `npm run penjadwal` (`scripts/penjadwal.ts`). Penjadwal memaksa kumpul (`OTOMATIS`), menandai `TIDAK_HADIR`, dan menutup sesi setelah batas kumpul (WAKTU-03, ABS-04). `sapuSesi()` hanya mengambil sesi yang sudah lewat batas kumpul. `tutupSesi()` berjalan dalam satu transaksi dan aman bila dijalankan ganda atau bersamaan, karena setiap update memakai syarat status di WHERE. Setiap putaran yang berhasil mencatat detak di `StatusLayanan` (`nama: 'penjadwal'`, dipakai halaman kesehatan sistem, tugas #14). Penjaga `globalThis` mencegah duplikasi saat HMR, dan penjaga `berjalan` mencegah putaran tumpang tindih dalam satu proses.
+- Toleransi disimpan di tabel `Pengaturan` (`getPengaturan()` di `src/lib/settings.ts`). Nilai toleransi tidak lagi dibaca dari `.env`. Atur lewat menu Pengaturan Admin Utama. Nilai awalnya diisi `npm run setup` (produksi) atau seed (pengembangan).
+- Waktu selalu WIB, tidak bergantung zona proses server (VPS sering UTC). Setiap tampilan jam atau tanggal memakai `timeZone: 'Asia/Jakarta'` lewat helper di `src/lib/format.ts` (termasuk `tahunWIB()`). Input jam dari form ditafsirkan dengan offset `+07:00` (`src/app/api/admin/sesi/route.ts`, `prisma/seed.ts`). Sel waktu di Excel (`src/lib/excel.ts`) berupa teks hasil helper WIB, bukan objek `Date` mentah. Script `dev`, `start`, `start:https`, dan `penjadwal` di `package.json` juga memakai `TZ=Asia/Jakarta` sebagai pengaman tambahan, tetapi kode tidak boleh bergantung padanya.
 
 ### Klien ujian
 
 - `src/components/ujian/pengelolaSimpan.ts` (kelas `PengelolaSimpan`): antrean jawaban dan peristiwa anti-kecurangan, disalin ke `localStorage` (`ujian-antrean-<pesertaId>`), dikirim dengan debounce dan dicoba ulang saat offline, plus heartbeat ke `/api/ujian/[sesiId]/detak`.
 - `src/lib/jamServer.ts`: jam di perangkat memakai `performance.now()` yang disinkronkan dari `serverNow` di respons API, jadi mengubah jam HP tidak berpengaruh.
 - Endpoint siswa ada di `src/app/api/ujian/[sesiId]/`: `GET` (state), `token`, `mulai`, `jawaban` (PUT, satu item atau `{items: [...]}` dari antrean offline), `peristiwa`, `detak`, `kumpul`.
-- Kunci jawaban tidak pernah dikirim ke perangkat siswa (`soalUntukSiswa()`). Opsi PG/PGK diacak secara deterministik dengan `acakDeterministik(opsi, peserta.seed, soal.id)`, sehingga urutannya tetap sama setelah reload.
+- Kunci jawaban tidak pernah dikirim ke perangkat siswa (`soalUntukSiswa()`). Pengacakan mengikuti sakelar paket dan deterministik per `peserta.seed`, jadi urutannya tetap sama setelah reload: opsi PG/PGK lewat `acakDeterministik(opsi, seed, soal.id)` bila `PaketSoal.acakOpsi` (default aktif), dan urutan soal lewat `acakPerTipe()` bila `PaketSoal.acakSoal` (default nonaktif; soal hanya bertukar posisi dengan soal bertipe sama, Jo #1). `nomor` yang dikirim ke siswa adalah nomor tampil; nomor di paket ada di `nomorAsli`. Log, koreksi, dan rekap memakai nomor asli dari database.
+- Anti-kecurangan (Jo #4/#7): hanya pindah tab/aplikasi yang dihitung pelanggaran. Setiap pelanggaran mengunci layar 1 menit (ke-1 dan ke-2) atau 5 menit (ke-3 dst.) lewat `PesertaSesi.terkunciSampai` (aturan di `src/lib/kunciLayar.ts`, dipakai server dan klien). Selama terkunci, `jawaban` membalas **423** `TERKUNCI_PELANGGARAN` dan klien menyimpan antrean lalu mengirim ulang setelah kunci habis; **409** tetap berarti terkunci permanen (antrean dibuang). Pindah tab selama terkunci tidak dihitung. Kunci dihitung dari jam kejadian yang dikirim perangkat (`t`, jam server tersinkron, dibatasi ke [jam masuk, sekarang] oleh `waktuKejadian()`), bukan jam tiba, supaya peristiwa yang tertahan saat offline tidak mengunci dua kali. Bunyi sirine hanya bila `Pengaturan.suaraSirine` aktif (default mati). `PesertaSesi.sirine` tetap diisi pada pelanggaran ke-3 sebagai penanda di Pantau.
+- Token ujian tanpa captcha (Jo #6): 5 kali salah mengunci token 5 menit (`percobaanToken`, `tokenTerkunciSampai`, aturan di `src/lib/batasToken.ts`), dibalas 429.
+- Foto lembar hitungan (Jo #2): komponen `UnggahHitungan` di langkah SELESAI, hanya bila paket punya soal `hitungan`. Jendela ditutup `durasi` menit setelah `SesiUjian.selesai`, dengan `durasi = SesiUjian.durasiUnggahMenit ?? Pengaturan.durasiUnggahFotoMenit` (aturan di `src/lib/unggahFoto.ts`). Format diperiksa dari signature file (PNG/JPEG/HEIC/PDF; HEIC tidak bisa ditampilkan Chrome, jadi staf mengunduhnya), maks 5 file × 10 MB. API siswa di `api/ujian/[sesiId]/lampiran/**`, akses staf di `api/lampiran/[id]`.
+- Route `jawaban` (Jo #5, #8): semua item disimpan dalam satu transaksi, tanpa log aktivitas. Daftar soal paket di-cache di memori proses selama 5 menit dan dimuat ulang bila ada `soalId` yang tidak dikenal. Cache ini aman karena siswa baru bisa menjawab setelah paket Final dan terkunci. Kalau suatu saat soal bisa diubah setelah sesi dimulai, cache ini harus dibuang.
+- Tampilan layar ujian (Jo #3): `KontrolTampilan.tsx` (hook `useTampilanUjian()`) mengatur zoom teks 90–150% dan mode gelap, tersimpan per perangkat di `localStorage` (`ujian-tampilan`). Mode gelap memakai kelas `ujian-gelap` di pembungkus layar ujian (`darkMode: ['selector', '.ujian-gelap']`), jadi varian `dark:` hanya berlaku di layar ujian, tidak di halaman guru/admin. Ukuran teks soal dan opsi memakai kelas `teks-soal`/`teks-opsi` dengan variabel CSS `--skala-teks`. `TampilanSoal` dan `PanelNomor` juga dipakai pratinjau guru, jadi perubahan di sana harus tetap benar tanpa `ujian-gelap`.
 
-### Model data (`prisma/schema.prisma`)
+### Fitur guru (Gusti)
 
-- SQLite tidak punya enum atau tipe Json. Status disimpan sebagai `String`, dengan daftar nilainya di komentar skema (mis. `kehadiran: BELUM | HADIR | TERLAMBAT | TIDAK_HADIR`). Kolom JSON disimpan sebagai string: `Soal.gambar`, `Jawaban.isi` (opsiId, array opsiId, atau teks esai), `Nilai.poinEsai`, `LogAktivitas.data`. Baca `Jawaban.isi` dengan `parseIsi()`.
-- `PesertaSesi` adalah pusat ujian per siswa: kehadiran, jam masuk/kumpul, `seed` pengacakan, jumlah pelanggaran, dan status sirine.
+- Teks kaya dan rumus (Gusti #3): teks soal, opsi, dan pedoman boleh memuat `**tebal**`, `_miring_`, tabel berpipa, dan rumus `$...$`/`$$...$$`. Disimpan sebagai teks biasa, tanpa kolom baru. Pengurainya `src/lib/teksKaya.ts` (murni, tidak pernah menghasilkan HTML dari teks guru), rumus dirender KaTeX (dipasang lokal dari npm) di `src/lib/rumus.ts`, dan tampilannya lewat `<TeksKaya>` (`src/components/TeksKaya.tsx`) di editor, layar ujian (`TampilanSoal`), dan halaman koreksi. Editornya `EditorTeksKaya.tsx` dengan palet rumus dari `src/lib/paletRumus.ts`. Rumus yang tidak valid ditolak sebelum disimpan oleh `masalahIsiSoal()` (`src/lib/aturanSoal.ts`).
+- Salin paket dan impor soal (#1): `api/guru/paket/[id]/salin` membuat paket Draf baru milik penyalin, beserta soal, opsi, gambar (hanya nama file, file dipakai bersama), dan pengaturan paket. Sumbernya boleh paket sendiri, atau paket Final guru lain untuk mapel yang juga diajar. Impor hanya dari Excel (.xlsx, templat dari `api/guru/templat-soal`): `src/lib/imporSoal.ts` dan `api/guru/paket/[id]/impor` (pratinjau dulu, lalu `simpan=1`; maks 300 baris).
+- Sakelar paket: `PATCH api/guru/paket/[id]` aksi `ACAK_SOAL` dan `PGK_PARSIAL`. Sakelar acak opsi dan pengingat sebelum finalisasi (Gusti #4) belum dibuat.
+- Skor sebagian PGK (#7): `skorSoal(soal, isi, { pgkParsial })` di `src/lib/penilaian.ts` adalah satu-satunya sumber skor per soal (rekap, Excel, koreksi). Bila `PaketSoal.pgkParsial` aktif, skornya bobot × max(0, (benar − salah) ÷ jumlah kunci).
+- Koreksi per nomor (#5): halaman `koreksi/[sesiId]/nomor/[soalId]` (`KoreksiPerNomor.tsx`) menyimpan poin satu soal esai lewat `PUT api/guru/nilai/[pesertaId]/esai/[soalId]`. Route itu membaca dan menulis `Nilai.poinEsai` dalam satu transaksi dengan `gantiPoinEsai()`, sehingga poin soal lain tidak tertimpa. Form per siswa (`FormKoreksi.tsx`) mengirim `versi` (`Nilai.updatedAt` saat halaman dimuat), dan `PUT api/guru/nilai/[pesertaId]` membalas 409 bila nilai sudah diubah dari tempat lain.
+- Nomor di halaman koreksi mengikuti nomor di layar siswa bila paket diacak: `nomorLayarSiswa()` di `src/lib/acak.ts`, dibangun di atas `acakPerTipe()` dan dijaga `tests/nomorLayar.test.ts`.
+- Foto lembar hitungan di koreksi (#6): `src/lib/lampiranHitungan.ts` dan `src/components/LampiranHitungan.tsx` (`DaftarLampiran`, `TombolLampiran`). File diambil lewat `/api/lampiran/[id]` milik Jo, yang juga mengizinkan guru pengampu (penugasan kelas + mapel paket), sama seperti hak membuka halaman koreksi. HEIC hanya disediakan untuk diunduh.
+- Kunci nilai (#9): `src/lib/kunciNilai.ts`, `api/guru/nilai/kunci`, dan `PanelKunciNilai.tsx`. Kunci disimpan per kelas di `SesiKelas` sesi Reguler (`nilaiDikunciAt`, `nilaiDikunciOleh`) dan berlaku juga untuk susulannya (`idInduk()`). Syarat mengunci ada di `alasanTolakKunci()`, dan membuka kunci wajib beralasan (`validasiAlasanBuka()`); keduanya di `src/lib/aturanNilai.ts` dan dicatat di log (`NILAI_DIKUNCI`, `KUNCI_NILAI_DIBUKA`). Selama terkunci, route nilai membalas 409 `PESAN_NILAI_TERKUNCI`.
+- Analisis butir (#8): `src/lib/analisisButir.ts` (tingkat kesukaran, daya beda kelompok atas/bawah, efektivitas pengecoh) dan halaman `koreksi/[sesiId]/analisis`.
+- Leger nilai (#10): `src/lib/leger.ts` dan `susunLeger()` di `src/lib/aturanNilai.ts`. Halamannya ada di admin (`src/app/admin/(app)/leger`, ekspor Excel di `api/admin/leger`) dan dibatasi `grupIds`, jadi perubahannya ikut ditinjau Raka.
+- Gambar soal (#13): `/api/gambar/[nama]` memakai `bolehLihatGambar()` (`src/lib/aksesGambar.ts`) dan membalas 404 bila tidak berhak. Unggahan guru diberi awalan `g<idGuru>-` (`awalanPengunggah()`), supaya pengunggah tetap bisa melihat gambar yang belum tersimpan di soal.
+- Lapisan layar penuh (modal, pratinjau, pembesar gambar, lampiran, token besar) dirender lewat `<Portal>` (`src/components/Portal.tsx`) ke `document.body`. Animasi `[data-masuk]` memakai `backwards`, karena `transform` yang tertinggal membuat `position: fixed` hanya selebar `main` (Gusti #12).
+
+### Model data (`prisma/schema/`)
+
+- Skema dipecah per topik di `prisma/schema/`: `schema.prisma` (generator dan datasource), `akun.prisma` (Siswa, Guru, Admin, AdminGrup, SesiLogin, Captcha, PercobaanLogin), `master.prisma` (Pengaturan, GrupKelas, Kelas, Mapel, Penugasan, StatusLayanan), `soal.prisma` (PaketSoal, Soal, Opsi), `ujian.prisma` (SesiUjian, SesiKelas, PengawasSesi, BeritaAcara, PesertaSesi, Jawaban, Nilai), dan `log.prisma` (LogAktivitas). Status memakai enum PostgreSQL (mis. `Kehadiran`, `TipeSoal`). Kolom JSON memakai tipe `Json`: `Soal.gambar`, `Jawaban.isi` (opsiId, array opsiId, teks esai, atau null), `Nilai.poinEsai`, `LogAktivitas.data`, `BeritaAcara.rekap`. Nilai JSON dibaca langsung tanpa `JSON.parse`, lewat `objekJson()`, `daftarTeks()`, dan `poinEsaiDariJson()` (`src/lib/kolomJson.ts`). Baca `Jawaban.isi` dengan `parseIsi()` dan `BeritaAcara.rekap` dengan `parseRekap()`. Tulis kolom `Json` sebagai objek atau array langsung, jangan lewat `JSON.stringify`: hasilnya tersimpan sebagai string jsonb, dan typecheck tidak menangkapnya karena string juga nilai Json yang sah.
+- `PesertaSesi` adalah pusat ujian per siswa: kehadiran, jam masuk/kumpul, `seed` pengacakan, jumlah pelanggaran, status sirine, kunci layar (`terkunciSampai`), dan batas percobaan token. `LampiranHitungan` menyimpan metadata foto/PDF lembar hitungan per peserta.
+- Kolom dan tabel bertanda "Konsep Jo 8 Des 2026" dan "Konsep Gusti 8 Des 2026" di skema menunggu tinjauan Raka (lihat `CONTEXT.md`).
 - Paket soal: `DRAF` → `FINAL`. Soal hanya bisa diubah saat Draf (409 bila Final), dan paket terkunci permanen setelah sesi pertama yang memakainya dimulai (`paketTerkunci()`). Validasi sebelum finalisasi ada di `validasiPaket()` (`src/lib/paket.ts`).
+- Pengawas: `PengawasSesi` (guru ↔ sesi, diatur admin). `BeritaAcara` satu per sesi, `DRAF` → `FINAL`. Finalisasi hanya setelah sesi ditutup, lalu terkunci (`alasanTolakFinal()` di `src/lib/beritaAcara.ts`).
 - Penilaian (`src/lib/penilaian.ts`): `hitungNilai()` menghasilkan nilai saran, dan `validasiNilaiAkhir()` hanya menerima bilangan bulat 0–100. Ekspor Excel ada di `src/lib/excel.ts`, dengan sheet sesuai Lampiran A PRD.
 
 ### Log aktivitas
 
 Setiap aksi penting memanggil `catatLog({ kode, aktorTipe, ... })` (`src/lib/log.ts`). Kode log baru **harus** ditambahkan ke `LABEL_LOG` (dipakai lini masa dan Excel). Jika kode itu termasuk pelanggaran, tambahkan juga ke `KODE_PELANGGARAN`.
 
+Versi full memakai **log minimal dari sisi siswa** (Jo #5): hanya login, mulai ujian, kumpul, dan pindah tab. PrintScreen dan keluar layar penuh tidak dicatat dan bukan pelanggaran. Jangan menghapus kode lama dari `LABEL_LOG`, karena log lama di database tetap harus bisa ditampilkan.
+
 ### Berkas & tampilan
 
-- Gambar soal disimpan di `data/uploads/` (di-gitignore) dan disajikan oleh `/api/gambar/[nama]`. Nama file divalidasi dengan `namaAman()`. Seed menyalin aset contoh dari `prisma/aset/`.
-- Demo harus bisa berjalan **tanpa internet**: font dipasang lokal lewat `@fontsource`, tanpa CDN atau layanan eksternal. Warna Tailwind `navy`/`emas`, dan kelas bersama (`kartu`, `btn`, `btn-primer`, `input`, `tabel`, `lencana`, `mode-ujian`) didefinisikan di `src/app/globals.css`.
+- Semua file unggahan lewat folder dasar di `src/lib/penyimpanan.ts`: `UPLOAD_DIR` di `.env`, default `data/uploads/` (di-gitignore). Gambar soal disimpan langsung di folder dasar dan disajikan oleh `/api/gambar/[nama]` (nama divalidasi `namaAman()`). Lampiran hitungan di `lampiran/<sesiId>/` dengan nama acak, tidak pernah disajikan sebagai file publik. Seed menyalin aset contoh dari `prisma/aset/`.
+- Aset dipasang lokal (font lewat `@fontsource`), tanpa CDN. Dengan server di VPS aturan ini tidak lagi wajib secara teknis, tetapi tetap dipertahankan agar halaman ujian tidak bergantung pada layanan pihak ketiga. Pustaka baru (mis. editor rumus) juga harus bisa dipasang lokal.
+- Warna Tailwind `navy`/`emas`, dan kelas bersama (`kartu`, `btn`, `btn-primer`, `input`, `tabel`, `lencana`, `mode-ujian`) didefinisikan di `src/app/globals.css`.
 
-## Batasan sebelum demo
+## Aturan kerja tim
 
-- Jangan menjalankan `npm audit fix --force` atau upgrade versi mayor (Next 16, Prisma 7, Tailwind 4, TypeScript 7) sebelum demo selesai. Celah audit yang ada saat ini berisiko rendah untuk aplikasi ini (rinciannya di `CONTEXT.md`).
-- Jangan menambah dependensi yang butuh internet saat runtime.
+- **Skema database dipegang Raka.** Siapa pun yang butuh tabel atau kolom baru boleh membuat konsepnya langsung di tugasnya (perubahan `prisma/schema/*.prisma` dan migrasinya), lalu Raka meninjau dan menyesuaikannya lewat GitHub (diputuskan 8 Des 2026). Catat setiap konsep skema di bagian Raka di `CONTEXT.md` supaya migrasi tidak bentrok.
+- Satu PR untuk satu tugas kecil, ditinjau minimal satu orang lain. Sebelum PR, jalankan `/cek`.
+- Upgrade versi mayor (Next 16, Prisma 7, Tailwind 4, TypeScript 7) dan perbaikan `npm audit` boleh dikerjakan setelah demo, tetapi satu per satu di PR tersendiri, dengan `/cek` di setiap langkah. Jangan jalankan `npm audit fix --force` sekaligus.
 
 ## Git
 
-- `origin` adalah fork `rakaspecsyai/sistem-ujian-online`. `upstream` adalah repo asli `NelHativa/sistem-ujian-online`. Kerja dilakukan di branch `kolaborasi-natan`, lalu PR ke `upstream/main`. Sinkronkan dengan `git fetch upstream && git rebase upstream/main`.
+- Repo tim adalah `NelHativa/sistem-ujian-online`. Nama remote-nya berbeda per laptop: di laptop Raka `origin` = fork `rakaspecsyai/sistem-ujian-online` dan `upstream` = repo tim, sedangkan di laptop Jo `origin` langsung = repo tim (tanpa `upstream`). Cek dengan `git remote -v` sebelum push.
+- Nama branch mengikuti bagian: `jo/murid-...`, `gusti/guru-...`, `raka/admin-...`, bercabang dari `god-is-good` (diputuskan 8 Des 2026). `god-is-good` → `main` lewat PR.
 - Pesan commit memakai Bahasa Indonesia, kalimat perintah (mis. "Tambah fitur ..."), dengan butir rincian bila perlu.

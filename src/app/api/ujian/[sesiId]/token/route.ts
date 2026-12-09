@@ -1,32 +1,59 @@
 import { NextResponse } from 'next/server';
-import { periksaCaptcha } from '@/lib/captcha';
+import { hasilTokenSalah, pesanTokenSalah, pesanTokenTerkunci, tokenTerkunci } from '@/lib/batasToken';
 import { prisma } from '@/lib/db';
-import { catatLog, konteksDari } from '@/lib/log';
 import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
+/**
+ * Masukkan token ujian. Captcha kedua diganti batas percobaan per peserta (Jo #6),
+ * dan token benar/salah tidak lagi dicatat di log aktivitas (Jo #5).
+ */
 export async function POST(req: Request, { params }: { params: Promise<{ sesiId: string }> }) {
   try {
     const { sesiId } = await params;
-    const ctx = konteksDari(req);
     const k = await konteksUjian(Number(sesiId));
     if (k.langkah !== 'TOKEN') {
       if (k.langkah === 'KONFIRMASI' || k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
       throw new GalatUjian(409, 'Ujian tidak dapat dimasuki saat ini.');
     }
+    const now = k.now.getTime();
+    const ditolak = (terkunciSampai: number) =>
+      NextResponse.json(
+        {
+          pesan: pesanTokenTerkunci(terkunciSampai, now),
+          kode: 'TOKEN_TERKUNCI',
+          tokenTerkunciSampai: new Date(terkunciSampai).toISOString(),
+          serverNow: k.now.toISOString(),
+        },
+        { status: 429 },
+      );
+    // Diperiksa sebelum mencocokkan token: selama terkunci, token benar pun ditolak agar tidak bisa ditebak.
+    const kunciLama = k.peserta.tokenTerkunciSampai?.getTime() ?? null;
+    if (kunciLama != null && tokenTerkunci(kunciLama, now)) return ditolak(kunciLama);
+
     const body = await req.json().catch(() => ({}));
-    if (!(await periksaCaptcha(body.captchaId, body.captcha))) {
-      return NextResponse.json({ pesan: 'Captcha salah. Silakan coba lagi.' }, { status: 400 });
-    }
     const token = String(body.token ?? '').trim();
     // Baca token terbaru dari DB: token lama langsung tidak berlaku setelah diubah admin (SESI-05).
-    const sesi = await prisma.sesiUjian.findUniqueOrThrow({ where: { id: k.sesi.id } });
-    const aktor = { aktorTipe: 'SISWA' as const, aktorId: k.login.siswa.id, pesertaId: k.peserta.id, sesiId: k.sesi.id, ctx };
+    const sesi = await prisma.sesiUjian.findUniqueOrThrow({ where: { id: k.sesi.id }, select: { token: true } });
     if (token !== sesi.token) {
-      await catatLog({ ...aktor, kode: 'TOKEN_SALAH', data: { token } });
-      return NextResponse.json({ pesan: 'Token salah. Tanyakan token kepada pengawas ruang ujian.' }, { status: 400 });
+      // Increment atomik agar permintaan bersamaan tetap terhitung semua.
+      const { percobaanToken } = await prisma.pesertaSesi.update({
+        where: { id: k.peserta.id },
+        data: { percobaanToken: { increment: 1 } },
+        select: { percobaanToken: true },
+      });
+      const hasil = hasilTokenSalah(percobaanToken, now);
+      if (!hasil.terkunci) return NextResponse.json({ pesan: pesanTokenSalah(hasil.sisaPercobaan), sisaPercobaan: hasil.sisaPercobaan }, { status: 400 });
+      // Batas tercapai: kunci token dan mulai hitungan baru setelah kunci berakhir.
+      await prisma.pesertaSesi.update({
+        where: { id: k.peserta.id },
+        data: { percobaanToken: 0, tokenTerkunciSampai: new Date(hasil.terkunciSampai) },
+      });
+      return ditolak(hasil.terkunciSampai);
     }
-    await prisma.pesertaSesi.update({ where: { id: k.peserta.id }, data: { tokenLoginId: k.login.sesiLogin.id } });
-    await catatLog({ ...aktor, kode: 'TOKEN_BENAR' });
+    await prisma.pesertaSesi.update({
+      where: { id: k.peserta.id },
+      data: { tokenLoginId: k.login.sesiLogin.id, percobaanToken: 0, tokenTerkunciSampai: null },
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return jawabGalat(e);

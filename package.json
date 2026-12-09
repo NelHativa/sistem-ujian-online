@@ -2,21 +2,25 @@
   "name": "ujian-smas-bina-taruna",
   "version": "0.1.0",
   "private": true,
-  "description": "Demo fungsional Sistem Ujian Online SMAS Bina Taruna (MVP)",
+  "description": "Sistem Ujian Online SMAS Bina Taruna",
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "dev": "TZ=Asia/Jakarta next dev -H 0.0.0.0 -p 3000",
     "dev:https": "next dev -H 0.0.0.0 -p 3000 --experimental-https",
     "build": "next build",
-    "start": "next start -H 0.0.0.0 -p 3000",
-    "start:https": "NODE_ENV=production tsx scripts/https-server.ts",
-    "db:push": "prisma db push",
-    "seed": "tsx prisma/seed.ts",
-    "demo:reset": "tsx scripts/reset-demo.ts",
+    "start": "TZ=Asia/Jakarta next start -H 0.0.0.0 -p 3000",
+    "penjadwal": "TZ=Asia/Jakarta tsx scripts/penjadwal.ts",
+    "setup": "tsx scripts/setup-produksi.ts",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:up": "docker compose up -d db",
+    "seed:dev": "tsx prisma/seed.ts",
+    "dev:reset": "tsx scripts/reset-dev.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "schema": "prisma/schema"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -25,6 +29,7 @@
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "exceljs": "^4.4.0",
+    "katex": "^0.19.1",
     "lucide-react": "^1.80.0",
     "next": "^15.5.29",
     "react": "^19.1.1",

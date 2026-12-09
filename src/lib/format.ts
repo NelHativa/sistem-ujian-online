@@ -41,6 +41,39 @@ export function isoTanggalWIB(d: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 }
 
+/** Angka dengan paling banyak 2 desimal dan koma desimal (2,67). Untuk skor yang bisa pecahan: skor sebagian PGK, poin esai. */
+export function angkaDesimal(x: number) {
+  return String(Math.round(x * 100) / 100).replace('.', ',');
+}
+
+/** Angka dengan tepat 2 desimal dan koma (0,50; -0,25), untuk indeks analisis butir. */
+export function desimal2(x: number) {
+  return x.toFixed(2).replace('.', ',');
+}
+
+/** Isian angka dari guru: koma atau titik desimal ("1,5" = "1.5" = 1.5). Kosong → null; isian rusak → NaN (jangan dikirim sebagai 0). */
+export function bacaAngkaDesimal(teks: string): number | null {
+  const t = teks.trim().replace(',', '.');
+  if (t === '') return null;
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/** Angka untuk mengisi kolom isian: koma desimal tanpa pembulatan, supaya menyimpan ulang tidak mengubah nilai (1.234 → "1,234"). */
+export function isianAngka(x: number) {
+  return String(x).replace('.', ',');
+}
+
+/** Ukuran berkas untuk tampilan: 420 KB, 1,2 MB. */
+export function ukuranBerkas(byte: number) {
+  if (byte < 1024 * 1024) return `${Math.max(1, Math.round(byte / 1024))} KB`;
+  return `${(byte / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+/** Tahun kalender di WIB (mis. untuk teks hak cipta), tidak bergantung zona proses. */
+export function tahunWIB(d: Date) {
+  return new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric' }).format(d);
+}
+
 export function durasi(detik: number) {
   const s = Math.max(0, Math.round(detik));
   const m = Math.floor(s / 60);

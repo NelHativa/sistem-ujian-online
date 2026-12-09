@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { prisma } from './db';
-import { durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
+import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
+import { objekJson } from './kolomJson';
 import { rekapKelas } from './rekap';
 import { getPengaturan } from './settings';
 
@@ -76,7 +77,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
       b.jamKumpul ? jam(b.jamKumpul) : '',
       b.caraKumpul ? LABEL_CARA_KUMPUL[b.caraKumpul] : '',
       b.jamMasuk ? `${b.dijawab}/${b.totalSoal}` : '',
-      b.jamMasuk ? `${b.skorObjektif}/${b.totalObjektif}` : '',
+      b.jamMasuk ? `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}` : '',
       b.nilaiSaran ?? '',
       b.nilaiAkhir ?? '',
       b.sudahDikoreksi ? 'Sudah' : 'Belum',
@@ -152,10 +153,10 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
     const kejadian = milik
       .filter((l) => l.kode === 'KELUAR_TAB')
       .map((l) => {
-        const urutan = JSON.parse(l.data).urutan;
-        const kembali = milik.find((k) => k.kode === 'KEMBALI_TAB' && JSON.parse(k.data).urutan === urutan);
-        const d = kembali ? JSON.parse(kembali.data).durasiDetik : null;
-        return `${jam(l.waktu, true)}${d != null ? ` (${durasi(d)})` : ''}`;
+        const urutan = objekJson(l.data).urutan;
+        const kembali = milik.find((k) => k.kode === 'KEMBALI_TAB' && objekJson(k.data).urutan === urutan);
+        const d = kembali ? objekJson(kembali.data).durasiDetik : null;
+        return `${jam(l.waktu, true)}${typeof d === 'number' ? ` (${durasi(d)})` : ''}`;
       })
       .join('; ');
     const ss = milik.filter((l) => l.kode === 'PRINTSCREEN_TERDETEKSI').map((l) => jam(l.waktu, true)).join('; ');

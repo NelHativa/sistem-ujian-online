@@ -1,0 +1,52 @@
+// Data master sekolah: pengaturan, grup kelas, kelas, mapel, dan penugasan guru.
+
+model Pengaturan {
+  kunci String @id
+  nilai String
+}
+
+model GrupKelas {
+  id     Int         @id @default(autoincrement())
+  nama   String      @unique
+  kelas  Kelas[]
+  admins AdminGrup[]
+}
+
+model Kelas {
+  id        Int         @id @default(autoincrement())
+  nama      String      @unique // "XI IPA 1"
+  tingkat   String // X | XI | XII
+  jurusan   String // IPA | IPS
+  nomor     Int
+  grupId    Int
+  grup      GrupKelas   @relation(fields: [grupId], references: [id])
+  siswa     Siswa[]
+  penugasan Penugasan[]
+  sesi      SesiKelas[]
+}
+
+model Mapel {
+  id        Int         @id @default(autoincrement())
+  nama      String      @unique
+  penugasan Penugasan[]
+  paket     PaketSoal[]
+}
+
+model Penugasan {
+  id      Int   @id @default(autoincrement())
+  guruId  Int
+  mapelId Int
+  kelasId Int
+  guru    Guru  @relation(fields: [guruId], references: [id])
+  mapel   Mapel @relation(fields: [mapelId], references: [id])
+  kelas   Kelas @relation(fields: [kelasId], references: [id])
+
+  @@unique([guruId, mapelId, kelasId])
+}
+
+// Detak layanan latar, misalnya penjadwal. Dipakai halaman kesehatan sistem (tugas #14).
+model StatusLayanan {
+  nama     String   @id
+  terakhir DateTime @db.Timestamptz(3)
+  info     Json?
+}

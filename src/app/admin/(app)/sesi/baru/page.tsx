@@ -3,6 +3,7 @@ import { FormSesi } from '@/components/admin/FormSesi';
 import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB } from '@/lib/format';
+import { daftarGuruPilihan } from '@/lib/pengawas';
 import { getPengaturan } from '@/lib/settings';
 
 export default async function BuatSesi() {
@@ -17,6 +18,7 @@ export default async function BuatSesi() {
       <FormSesi
         kelas={kelas.map((k) => ({ id: k.id, nama: k.nama, tingkat: k.tingkat, jumlah: k._count.siswa }))}
         paket={paket.map((p) => ({ id: p.id, judul: p.judul, tingkat: p.tingkat, status: p.status, guru: p.guru.nama, soal: p._count.soal }))}
+        guru={await daftarGuruPilihan()}
         tanggalAwal={isoTanggalWIB(new Date())}
         batasDefault={t.batasTerlambatDefault}
       />

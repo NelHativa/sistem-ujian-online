@@ -7,5 +7,9 @@ Tempat dokumen rujukan proyek. Kode kebutuhan di komentar kode (`AUTH-06`, `UJI-
 | `PRD-Sistem-Ujian-Online-v1.0.md` | Kebutuhan lengkap: kode kebutuhan per fitur, aturan waktu (bagian 5.6), model data (bagian 7), Lampiran A (format Excel) | Belum ada |
 | `MVP-Demo.md` | Cakupan demo 28 Nov 2026 dan skenario segmen 1–8 | Belum ada |
 | `ROADMAP-VERSI-FULL.md` | Fitur yang perlu ditambah, dioptimalkan, dan dikurangi untuk versi full (pasca-demo) | Ada (5 Des 2026) |
+| `PEMBAGIAN-TUGAS.md` | Pembagian tugas versi full per orang (Jo, Gusti, Raka), keputusan pemilik proyek, rencana server VPS | Ada (diperbarui 8 Des 2026) |
+| `DEPLOY-VPS.md` | Pemasangan dari VPS kosong (Ubuntu 24.04, PostgreSQL 17, Caddy, systemd) dan cara memperbarui aplikasi | Ada |
+| `arsip/demo-2026-11.md` | Catatan persiapan demo 28 Nov 2026 (mkcert, firewall WSL, checklist). Tidak dipelihara lagi | Arsip |
+| `arsip/aset-demo/` | Aset skenario demo, mis. `penampang-daun.png` untuk diunggah guru di segmen 2 (dulu `contoh-gambar/` di root repo) | Arsip |
 
 Kalau formatnya PDF atau DOCX, simpan file aslinya di sini. Lebih baik lagi kalau ada versi Markdown juga, supaya agen bisa mencari kode kebutuhan dengan `grep`.

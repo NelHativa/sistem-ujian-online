@@ -1,0 +1,20 @@
+# Penjadwal: paksa kumpul dan penutupan sesi (WAKTU-03). Dipasang ke /etc/systemd/system/ujian-penjadwal.service.
+# Hanya boleh ada SATU instance penjadwal. Dua proses akan saling berebut menutup sesi yang sama.
+[Unit]
+Description=Penjadwal Sistem Ujian Online (paksa kumpul dan penutupan sesi)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ujian
+Group=ujian
+WorkingDirectory=/opt/ujian
+EnvironmentFile=/opt/ujian/.env
+Environment=NODE_ENV=production TZ=Asia/Jakarta PENJADWAL_TERPISAH=1
+ExecStart=/usr/bin/npm run penjadwal
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

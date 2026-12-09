@@ -7,6 +7,7 @@ import { aksesSesiAdmin } from '@/lib/adminApi';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB, tanggalJam } from '@/lib/format';
 import { GalatApi } from '@/lib/guruApi';
+import { daftarGuruPilihan } from '@/lib/pengawas';
 
 export default async function Susulan({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -37,6 +38,7 @@ export default async function Susulan({ params }: { params: Promise<{ id: string
       />
       <FormSusulan
         sesiIndukId={id}
+        guru={await daftarGuruPilihan()}
         tanggalAwal={isoTanggalWIB(new Date())}
         siswa={tidakHadir.map((p) => ({ id: p.siswaId, nama: p.siswa.nama, kelas: p.siswa.kelas.nama, noUrut: p.siswa.noUrut, dijadwalkan: dijadwalkan.has(p.siswaId) }))}
       />

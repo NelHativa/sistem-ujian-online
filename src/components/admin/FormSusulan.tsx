@@ -3,10 +3,12 @@
 import { Loader2, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 
 type Siswa = { id: number; nama: string; kelas: string; noUrut: number; dijadwalkan: boolean };
 
-export function FormSusulan({ sesiIndukId, siswa, tanggalAwal }: { sesiIndukId: number; siswa: Siswa[]; tanggalAwal: string }) {
+export function FormSusulan({ sesiIndukId, siswa, guru, tanggalAwal }: { sesiIndukId: number; siswa: Siswa[]; guru: GuruPilihan[]; tanggalAwal: string }) {
+  const [pengawas, setPengawas] = useState<number[]>([]);
   const router = useRouter();
   const sekarang = new Date(Date.now() + 5 * 60_000);
   const hhmm = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
@@ -22,7 +24,7 @@ export function FormSusulan({ sesiIndukId, siswa, tanggalAwal }: { sesiIndukId: 
     const r = await fetch('/api/admin/sesi', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipe: 'SUSULAN', sesiIndukId, tanggal, jamMulai: mulai, jamSelesai: selesai, batasTerlambat: 10, siswaIds: pilih }),
+      body: JSON.stringify({ tipe: 'SUSULAN', sesiIndukId, tanggal, jamMulai: mulai, jamSelesai: selesai, batasTerlambat: 10, siswaIds: pilih, pengawasIds: pengawas }),
     });
     const j = await r.json();
     setProses(false);
@@ -65,6 +67,9 @@ export function FormSusulan({ sesiIndukId, siswa, tanggalAwal }: { sesiIndukId: 
           <label className="label">Jam selesai (WIB)</label>
           <input type="time" className="input" value={selesai} onChange={(e) => setSelesai(e.target.value)} />
         </div>
+      </div>
+      <div className="mt-4">
+        <PilihPengawas guru={guru} pilih={pengawas} onUbah={setPengawas} />
       </div>
       {galat && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{galat}</p>}
       <button className="btn-primer mt-4" onClick={simpan} disabled={proses || !pilih.length}>

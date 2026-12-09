@@ -3,11 +3,25 @@
 import { AlertTriangle, Loader2, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 
 type Kelas = { id: number; nama: string; tingkat: string; jumlah: number };
 type Paket = { id: number; judul: string; tingkat: string; status: string; guru: string; soal: number };
 
-export function FormSesi({ kelas, paket, tanggalAwal, batasDefault }: { kelas: Kelas[]; paket: Paket[]; tanggalAwal: string; batasDefault: number }) {
+export function FormSesi({
+  kelas,
+  paket,
+  guru,
+  tanggalAwal,
+  batasDefault,
+}: {
+  kelas: Kelas[];
+  paket: Paket[];
+  guru: GuruPilihan[];
+  tanggalAwal: string;
+  batasDefault: number;
+}) {
+  const [pengawas, setPengawas] = useState<number[]>([]);
   const router = useRouter();
   const [paketId, setPaketId] = useState(paket[0]?.id ?? 0);
   const [tanggal, setTanggal] = useState(tanggalAwal);
@@ -26,7 +40,7 @@ export function FormSesi({ kelas, paket, tanggalAwal, batasDefault }: { kelas: K
     const r = await fetch('/api/admin/sesi', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipe: 'REGULER', paketId, tanggal, jamMulai: mulai, jamSelesai: selesai, batasTerlambat: Number(batas), kelasIds: pilih }),
+      body: JSON.stringify({ tipe: 'REGULER', paketId, tanggal, jamMulai: mulai, jamSelesai: selesai, batasTerlambat: Number(batas), kelasIds: pilih, pengawasIds: pengawas }),
     });
     const j = await r.json();
     setProses(false);
@@ -95,6 +109,7 @@ export function FormSesi({ kelas, paket, tanggalAwal, batasDefault }: { kelas: K
             {!kelasCocok.length && <p className="text-sm text-slate-500">Tidak ada kelas tingkat ini di grup Anda.</p>}
           </div>
         </div>
+        <PilihPengawas guru={guru} pilih={pengawas} onUbah={setPengawas} />
         {galat && <p className="rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{galat}</p>}
         <button className="btn-primer" onClick={simpan} disabled={proses || !pilih.length}>
           {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Simpan sesi

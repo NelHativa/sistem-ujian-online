@@ -1,3 +1,4 @@
+import { TipeSoal } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { guruLogin } from './auth';
 import { paketMilikGuru } from './paket';
@@ -28,7 +29,7 @@ export async function aksesPaket(paketId: number, ubah: boolean) {
 }
 
 export type InputSoal = {
-  tipe: string;
+  tipe: TipeSoal;
   teks: string;
   bobot: number;
   hitungan: boolean;
@@ -37,9 +38,15 @@ export type InputSoal = {
   opsi: { teks: string; benar: boolean }[];
 };
 
+const DAFTAR_TIPE_SOAL = Object.values(TipeSoal);
+
+function esTipeSoal(nilai: string): nilai is TipeSoal {
+  return DAFTAR_TIPE_SOAL.some((t) => t === nilai);
+}
+
 export function normalSoal(b: Record<string, unknown>): InputSoal {
   const tipe = String(b.tipe);
-  if (!['PG', 'PGK', 'BS', 'ESAI'].includes(tipe)) throw new GalatApi(400, 'Tipe soal tidak valid.');
+  if (!esTipeSoal(tipe)) throw new GalatApi(400, 'Tipe soal tidak valid.');
   const bobot = Math.max(1, Math.min(100, Math.round(Number(b.bobot) || 1)));
   const gambar = Array.isArray(b.gambar) ? (b.gambar as unknown[]).map(String).filter((g) => /^[a-zA-Z0-9._-]+$/.test(g)) : [];
   let opsi = Array.isArray(b.opsi)

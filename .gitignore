@@ -3,6 +3,7 @@ node_modules
 next-env.d.ts
 *.tsbuildinfo
 .env
+# Sisa database SQLite dari masa demo (sebelum pindah ke PostgreSQL)
 data/*.db
 data/*.db-journal
 data/*.db-wal

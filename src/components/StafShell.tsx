@@ -21,7 +21,7 @@ export function StafShell({
 }) {
   return (
     <div className="min-h-dvh">
-      <header className="bg-gradient-to-b from-navy to-navy-dark text-white">
+      <header className="cetak-sembunyi bg-gradient-to-b from-navy to-navy-dark text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <Link href={peran === 'GURU' ? '/guru/beranda' : '/admin/beranda'} className="flex items-center gap-2.5">
             <Lambang className="h-9 w-9" />

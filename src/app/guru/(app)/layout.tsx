@@ -15,6 +15,7 @@ export default async function LayoutGuru({ children }: { children: React.ReactNo
       menu={[
         { href: '/guru/beranda', label: 'Beranda' },
         { href: '/guru/koreksi', label: 'Koreksi & Nilai' },
+        { href: '/guru/mengawas', label: 'Mengawas' },
       ]}
       gantiPassword={gantiPasswordAktif}
     >

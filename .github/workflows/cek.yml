@@ -1,0 +1,63 @@
+# Pemeriksaan otomatis untuk setiap push dan pull request.
+# Menyalakan PostgreSQL 17 sebagai service, menerapkan migrasi, memastikan skema dan migrasi sinkron,
+# lalu menjalankan typecheck, test (dua zona waktu), dan build.
+name: cek
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ujian
+          POSTGRES_PASSWORD: ujian
+          POSTGRES_DB: ujian
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ujian"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ujian:ujian@localhost:5432/ujian?schema=public
+      TZ: Asia/Jakarta
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Terapkan migrasi
+        run: npx prisma migrate deploy
+
+      - name: Pastikan skema dan migrasi sinkron
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema --exit-code
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test dengan zona waktu UTC
+        run: TZ=UTC npm test
+
+      - name: Test dengan zona waktu WIB
+        run: npm test
+
+      - name: Build
+        run: npm run build

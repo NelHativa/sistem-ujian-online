@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { EditorPaket } from '@/components/guru/EditorPaket';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { daftarTeks } from '@/lib/kolomJson';
 import { paketMilikGuru, paketTerkunci, validasiPaket } from '@/lib/paket';
 
 export default async function HalamanPaket({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +23,8 @@ export default async function HalamanPaket({ params }: { params: Promise<{ id: s
         tingkat: paket.tingkat,
         jenisUjian: paket.jenisUjian,
         status: paket.status,
+        acakSoal: paket.acakSoal,
+        pgkParsial: paket.pgkParsial,
         terkunci: await paketTerkunci(id),
         jumlahSesi: paket.sesi.length,
       }}
@@ -33,7 +36,7 @@ export default async function HalamanPaket({ params }: { params: Promise<{ id: s
         bobot: s.bobot,
         hitungan: s.hitungan,
         pedoman: s.pedoman,
-        gambar: JSON.parse(s.gambar) as string[],
+        gambar: daftarTeks(s.gambar),
         opsi: s.opsi.map((o) => ({ id: o.id, teks: o.teks, benar: o.benar })),
       }))}
       validasi={v}

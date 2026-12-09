@@ -9,6 +9,10 @@ export type Pengaturan = {
   batasTerlambatDefault: number;
   /** Fitur ganti password oleh siswa/guru/admin dan reset password oleh admin. */
   gantiPasswordAktif: boolean;
+  /** Bunyi sirine di HP siswa pada pelanggaran ke-3 dst. Default mati: hukuman utamanya kunci layar (Jo #4/#7). */
+  suaraSirine: boolean;
+  /** Default durasi jendela unggah foto hitungan setelah jam selesai sesi, dalam menit (Jo #2). Bisa ditimpa per sesi. */
+  durasiUnggahFotoMenit: number;
 };
 
 const DEFAULTS: Pengaturan = {
@@ -19,6 +23,8 @@ const DEFAULTS: Pengaturan = {
   toleransiKumpulMenit: 15,
   batasTerlambatDefault: 10,
   gantiPasswordAktif: false,
+  suaraSirine: false,
+  durasiUnggahFotoMenit: 15,
 };
 
 export async function getPengaturan(): Promise<Pengaturan> {
@@ -32,6 +38,8 @@ export async function getPengaturan(): Promise<Pengaturan> {
     toleransiKumpulMenit: Number(map.toleransiKumpulMenit ?? DEFAULTS.toleransiKumpulMenit),
     batasTerlambatDefault: Number(map.batasTerlambatDefault ?? DEFAULTS.batasTerlambatDefault),
     gantiPasswordAktif: map.gantiPasswordAktif != null ? map.gantiPasswordAktif === '1' : DEFAULTS.gantiPasswordAktif,
+    suaraSirine: map.suaraSirine != null ? map.suaraSirine === '1' : DEFAULTS.suaraSirine,
+    durasiUnggahFotoMenit: Number(map.durasiUnggahFotoMenit ?? DEFAULTS.durasiUnggahFotoMenit),
   };
 }
 

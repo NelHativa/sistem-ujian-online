@@ -1,0 +1,59 @@
+// Paket soal: kumpulan soal per mapel dan tingkat, beserta opsi jawabannya.
+
+enum StatusPaket {
+  DRAF
+  FINAL
+}
+
+enum TipeSoal {
+  PG
+  PGK
+  BS
+  ESAI
+}
+
+model PaketSoal {
+  id         Int         @id @default(autoincrement())
+  judul      String
+  mapelId    Int
+  tingkat    String
+  jenisUjian String // PTS | PAS | PAT | US
+  guruId     Int
+  status     StatusPaket @default(DRAF)
+  finalAt    DateTime?   @db.Timestamptz(3)
+  // Pengacakan per siswa (Jo #1, sakelar di editor Gusti #4). Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
+  acakSoal   Boolean     @default(false) // acak urutan soal di dalam kelompok tipe yang sama
+  acakOpsi   Boolean     @default(true) // acak urutan opsi PG/PGK
+  // Skor sebagian PGK: bobot × max(0, (benar dipilih − salah dipilih) ÷ jumlah kunci), lihat skorSoal() (Gusti).
+  // Konsep Gusti 8 Des 2026, menunggu tinjauan Raka.
+  pgkParsial Boolean     @default(false)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  mapel      Mapel       @relation(fields: [mapelId], references: [id])
+  guru       Guru        @relation(fields: [guruId], references: [id])
+  soal       Soal[]
+  sesi       SesiUjian[]
+}
+
+model Soal {
+  id       Int       @id @default(autoincrement())
+  paketId  Int
+  nomor    Int
+  tipe     TipeSoal
+  teks     String
+  gambar   Json      @default("[]") // array nama file gambar
+  bobot    Int       @default(1)
+  hitungan Boolean   @default(false)
+  pedoman  String?
+  paket    PaketSoal @relation(fields: [paketId], references: [id], onDelete: Cascade)
+  opsi     Opsi[]
+  jawaban  Jawaban[]
+}
+
+model Opsi {
+  id     Int     @id @default(autoincrement())
+  soalId Int
+  teks   String
+  urutan Int
+  benar  Boolean @default(false)
+  soal   Soal    @relation(fields: [soalId], references: [id], onDelete: Cascade)
+}

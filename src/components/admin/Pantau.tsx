@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bell,
+  Camera,
   ClipboardList,
   Download,
   Expand,
@@ -22,6 +23,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '@/components/Modal';
+import { Portal } from '@/components/Portal';
 import { formatSisa } from '@/lib/jamServer';
 import { LABEL_SINGKAT } from '@/lib/labelAktivitas';
 
@@ -48,6 +50,8 @@ type Baris = {
 type Data = {
   serverNow: string;
   sesi: { id: number; token: string; fase: string; paketFinal: boolean; mulai: string; selesai: string; batasEdit: string; batasKumpul: string; ditutup: boolean };
+  /** Jo #2: jendela unggah foto hitungan; `bawaan` true bila sesi memakai default Pengaturan. */
+  unggahHitungan: { perlu: boolean; menit: number; bawaan: boolean; batas: string };
   baris: Baris[];
   ringkas: { terdaftar: number; belumMasuk: number; mengerjakan: number; sudahKumpul: number; tidakHadir: number; online: number; pelanggar: number };
 };
@@ -71,9 +75,17 @@ const STATUS: Record<Baris['status'], [string, string]> = {
 };
 const CARA: Record<string, string> = { MANUAL: 'manual', OTOMATIS: 'otomatis', PAKSA_ADMIN: 'dipaksa admin' };
 
-type Aksi = { aksi: string; pesertaId?: number; judul: string; isi: string; token?: string };
+type Aksi = { aksi: string; pesertaId?: number; judul: string; isi: string; token?: string; menit?: number | null };
 
-export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
+export type ModePantau = 'ADMIN' | 'PENGAWAS';
+
+/**
+ * Dashboard pemantauan sesi. Mode PENGAWAS (guru pengawas) hanya memantau, melihat token, dan mereset login;
+ * aksi khusus admin (ubah token, paksa kumpul, susulan, ekspor, log) disembunyikan dan juga ditolak di server.
+ */
+export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: number; info: Info; mode?: ModePantau; tambahan?: React.ReactNode }) {
+  const admin = mode === 'ADMIN';
+  const baseApi = admin ? `/api/admin/sesi/${sesiId}` : `/api/guru/mengawas/${sesiId}`;
   const [d, setD] = useState<Data | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [kelas, setKelas] = useState('SEMUA');
@@ -85,6 +97,8 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
   const [tokenBesar, setTokenBesar] = useState(false);
   const [editToken, setEditToken] = useState(false);
   const [tokenBaru, setTokenBaru] = useState('');
+  const [editDurasi, setEditDurasi] = useState(false);
+  const [durasiBaru, setDurasiBaru] = useState('');
   const [notif, setNotif] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
   const sebelumnya = useRef<Map<number, number> | null>(null);
@@ -92,7 +106,7 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
 
   const muat = useCallback(async () => {
     try {
-      const r = await fetch(`/api/admin/sesi/${sesiId}/pantau`, { cache: 'no-store' });
+      const r = await fetch(`${baseApi}/pantau`, { cache: 'no-store' });
       const j = await r.json();
       if (!r.ok) return setGalat(j.pesan);
       offset.current = Date.parse(j.serverNow) - Date.now();
@@ -108,7 +122,15 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
     } catch {
       setGalat('Gagal memuat data. Mencoba lagi…');
     }
-  }, [sesiId]);
+  }, [baseApi]);
+
+  // Layar token besar menutupi seluruh layar: pastikan bisa ditutup dengan Esc, tidak hanya dengan ketukan.
+  useEffect(() => {
+    if (!tokenBesar) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setTokenBesar(false);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [tokenBesar]);
 
   useEffect(() => {
     muat();
@@ -133,16 +155,17 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
   async function jalankan(a: Aksi) {
     setProses(true);
     try {
-      const r = await fetch(`/api/admin/sesi/${sesiId}/aksi`, {
+      const r = await fetch(`${baseApi}/aksi`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi: a.aksi, pesertaId: a.pesertaId, token: a.token }),
+        body: JSON.stringify({ aksi: a.aksi, pesertaId: a.pesertaId, token: a.token, menit: a.menit }),
       });
       const j = await r.json();
       setPesan(j.pesan ?? (r.ok ? 'Berhasil.' : 'Gagal.'));
       if (r.ok) {
         setAksi(null);
         setEditToken(false);
+        setEditDurasi(false);
       }
       await muat();
     } finally {
@@ -169,8 +192,8 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
 
   return (
     <>
-      <Link href="/admin/beranda" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
-        <ArrowLeft className="h-4 w-4" /> Jadwal
+      <Link href={admin ? '/admin/beranda' : '/guru/mengawas'} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
+        <ArrowLeft className="h-4 w-4" /> {admin ? 'Jadwal' : 'Sesi yang saya awasi'}
       </Link>
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
@@ -206,7 +229,7 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
             <button className="btn-garis btn-kecil" onClick={() => setTokenBesar(true)}>
               <Expand className="h-3.5 w-3.5" /> Tampilkan besar
             </button>
-            <div className="flex gap-1">
+            {admin && <div className="flex gap-1">
               <button
                 className="btn-garis btn-kecil flex-1"
                 onClick={() => {
@@ -224,10 +247,48 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Baru
               </button>
-            </div>
+            </div>}
           </div>
         </div>
       </div>
+
+      {tambahan}
+
+      {d.unggahHitungan.perlu && (
+        <div className="kartu mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-3 text-sm">
+          <Camera className="h-4 w-4 shrink-0 text-slate-500" />
+          <span className="text-slate-700">
+            Unggah foto hitungan: <strong className="text-slate-900">{d.unggahHitungan.menit} menit</strong> setelah jam selesai
+            {d.unggahHitungan.bawaan ? ' (default)' : ''} · ditutup <span className="angka">{jam(d.unggahHitungan.batas)}</span> WIB
+          </span>
+          <div className="ml-auto flex gap-1">
+            <button
+              className="btn-garis btn-kecil"
+              onClick={() => {
+                setDurasiBaru(String(d.unggahHitungan.menit));
+                setEditDurasi(true);
+              }}
+            >
+              <Pencil className="h-3.5 w-3.5" /> Ubah
+            </button>
+            {!d.unggahHitungan.bawaan && (
+              <button
+                className="btn-garis btn-kecil"
+                onClick={() =>
+                  setAksi({
+                    aksi: 'ATUR_DURASI_UNGGAH',
+                    menit: null,
+                    judul: 'Kembalikan durasi unggah ke default?',
+                    isi: 'Durasi unggah foto hitungan sesi ini kembali mengikuti default di Pengaturan global.',
+                  })
+                }
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Kembalikan ke default
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {!s.paketFinal && (
         <div className="mb-4 flex items-center gap-2 rounded-xl bg-rose-600 p-3 text-sm font-medium text-white">
@@ -297,7 +358,7 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
             <option value="NO">Urut: No. urut</option>
             <option value="PELANGGARAN">Urut: pelanggaran terbanyak</option>
           </select>
-          <div className="ml-auto flex flex-wrap gap-2">
+          {admin && <div className="ml-auto flex flex-wrap gap-2">
             {R.mengerjakan > 0 && (
               <button
                 className="btn-bahaya btn-kecil"
@@ -316,7 +377,7 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
                 <Download className="h-3.5 w-3.5" /> Excel {k.nama}
               </a>
             ))}
-          </div>
+          </div>}
         </div>
         <div className="overflow-x-auto">
           <table className="tabel">
@@ -413,16 +474,16 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
                       >
                         <RotateCcw className="h-3.5 w-3.5" /> Reset
                       </button>
-                      <button
+                      {admin && <button
                         className="btn-garis btn-kecil"
                         disabled={b.status !== 'MENGERJAKAN'}
                         onClick={() => setAksi({ aksi: 'PAKSA_KUMPUL', pesertaId: b.id, judul: `Paksa kumpul ${b.nama}?`, isi: 'Jawaban terakhir yang tersimpan langsung dikumpulkan dan siswa tidak dapat mengubahnya lagi.' })}
                       >
                         <Send className="h-3.5 w-3.5" /> Kumpul
-                      </button>
-                      <Link href={`/admin/log/${b.id}`} className="btn-garis btn-kecil">
+                      </button>}
+                      {admin && <Link href={`/admin/log/${b.id}`} className="btn-garis btn-kecil">
                         <FileClock className="h-3.5 w-3.5" /> Log
-                      </Link>
+                      </Link>}
                     </div>
                   </td>
                 </tr>
@@ -479,7 +540,41 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
           </div>
         </Modal>
       )}
+      {editDurasi && (
+        <Modal label="Ubah durasi unggah foto hitungan" onTutup={() => !proses && setEditDurasi(false)}>
+          <h3 className="text-lg font-bold">Durasi unggah foto hitungan</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Menit setelah jam selesai sesi, bilangan bulat 1–120. Berlaku untuk siswa yang sudah mengumpulkan, termasuk untuk membuka kembali jendela yang sudah
+            tertutup. Tindakan ini dicatat di log.
+          </p>
+          <input
+            className="input mt-4 text-center text-2xl"
+            type="number"
+            min={1}
+            max={120}
+            step={1}
+            inputMode="numeric"
+            value={durasiBaru}
+            onChange={(e) => setDurasiBaru(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            aria-label="Durasi dalam menit"
+            autoFocus
+          />
+          <div className="mt-5 flex gap-2">
+            <button className="btn-garis flex-1" onClick={() => setEditDurasi(false)} disabled={proses}>
+              Batal
+            </button>
+            <button
+              className="btn-primer flex-1"
+              disabled={proses || !(Number(durasiBaru) >= 1 && Number(durasiBaru) <= 120)}
+              onClick={() => jalankan({ aksi: 'ATUR_DURASI_UNGGAH', menit: Number(durasiBaru), judul: '', isi: '' })}
+            >
+              {proses && <Loader2 className="h-4 w-4 animate-spin" />} Simpan
+            </button>
+          </div>
+        </Modal>
+      )}
       {tokenBesar && (
+        <Portal>
         <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-b from-navy to-navy-dark p-6 text-white" onClick={() => setTokenBesar(false)}>
           <p className="font-heading text-2xl text-emas">
             Token {info.mapel} · {info.kelas.map((k) => k.nama).join(', ')}
@@ -487,6 +582,7 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
           <p className="angka mt-4 font-mono text-[18vw] font-bold leading-none tracking-[0.15em] sm:text-[12vw]">{s.token}</p>
           <p className="mt-6 text-blue-200">Ketuk di mana saja untuk menutup</p>
         </div>
+        </Portal>
       )}
     </>
   );

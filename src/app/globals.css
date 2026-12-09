@@ -83,6 +83,27 @@
   .tabel td {
     @apply border-b border-slate-100 px-3 py-2.5 align-middle;
   }
+  /* Teks kaya soal (TeksKaya): tabel berpipa dan rumus KaTeX. Selektor diawali .teks-kaya agar menang atas CSS bawaan KaTeX. */
+  .teks-kaya-tabel {
+    @apply my-1 border-collapse text-[0.95em];
+    white-space: normal;
+  }
+  .teks-kaya-tabel th,
+  .teks-kaya-tabel td {
+    @apply border border-slate-300 px-2.5 py-1.5 align-top;
+  }
+  .teks-kaya-tabel th {
+    @apply bg-slate-50 text-left font-semibold;
+  }
+  .teks-kaya .katex {
+    font-size: 1.1em;
+  }
+  .teks-kaya .katex-display {
+    margin: 0.5em 0;
+    padding: 2px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
 }
 
 .angka {
@@ -105,6 +126,38 @@
   pointer-events: auto;
 }
 
+/* Zoom teks soal & opsi di layar ujian. --skala-teks dipasang di pembungkus layar ujian;
+   di luar layar ujian (mis. pratinjau guru) nilainya 1 sehingga ukuran tetap seperti semula. */
+.teks-soal {
+  font-size: calc(16px * var(--skala-teks, 1));
+}
+.teks-opsi {
+  font-size: calc(15px * var(--skala-teks, 1));
+}
+
+/* Mode gelap layar ujian siswa: kelas bersama ikut gelap hanya di dalam .ujian-gelap. */
+.ujian-gelap {
+  color-scheme: dark;
+}
+.ujian-gelap .kartu {
+  @apply border-slate-700 bg-slate-900;
+}
+.ujian-gelap .btn-garis {
+  @apply border-slate-600 bg-slate-800 text-slate-100 hover:border-blue-300 hover:text-blue-200;
+}
+.ujian-gelap .input {
+  @apply border-slate-600 bg-slate-800 text-slate-100 placeholder:text-slate-500 focus:border-blue-400 focus:ring-blue-400/25;
+}
+.ujian-gelap .input:disabled {
+  @apply bg-slate-800/60 text-slate-400;
+}
+.ujian-gelap .label {
+  @apply text-slate-300;
+}
+.ujian-gelap :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: #93c5fd;
+}
+
 @media print {
   .mode-ujian {
     display: none !important;
@@ -122,7 +175,8 @@
   to { opacity: 1; transform: none; }
 }
 [data-masuk] {
-  animation: masuk 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* backwards, bukan both: setelah animasi selesai, elemen tidak lagi memotong anak position: fixed. Overlay tetap lewat <Portal>. */
+  animation: masuk 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes kedip-merah {
   0%, 100% { background-color: rgb(185 28 28); }
@@ -137,5 +191,26 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Cetak berita acara: hanya lembar yang tercetak, tanpa header aplikasi dan tombol. */
+@media print {
+  .cetak-sembunyi {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  .lembar-cetak {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    max-width: none;
   }
 }

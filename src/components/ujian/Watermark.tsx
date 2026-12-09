@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { jamServerSekarang } from '@/lib/jamServer';
 
-/** Watermark semi-transparan berulang berisi nama, NIS, dan waktu (AMAN-01). */
-export function Watermark({ nama, nis }: { nama: string; nis: string }) {
+/** Watermark semi-transparan berulang berisi nama, NIS, dan waktu (AMAN-01). Di mode gelap teksnya terang agar tetap terbaca. */
+export function Watermark({ nama, nis, gelap = false }: { nama: string; nis: string; gelap?: boolean }) {
   const [waktu, setWaktu] = useState('');
   useEffect(() => {
     const upd = () =>
@@ -19,7 +19,7 @@ export function Watermark({ nama, nis }: { nama: string; nis: string }) {
   }, []);
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const teks = `${esc(nama)} · ${esc(nis)} · ${waktu}`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='170'><text x='10' y='110' transform='rotate(-22 180 85)' font-family='Inter,Arial' font-size='15' font-weight='600' fill='#0F172A' fill-opacity='0.09'>${teks}</text></svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='170'><text x='10' y='110' transform='rotate(-22 180 85)' font-family='Inter,Arial' font-size='15' font-weight='600' fill='${gelap ? '#F8FAFC' : '#0F172A'}' fill-opacity='${gelap ? '0.10' : '0.09'}'>${teks}</text></svg>`;
   return (
     <div
       aria-hidden="true"
