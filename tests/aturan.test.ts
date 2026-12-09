@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { acakDeterministik } from '../src/lib/acak';
+import { bacaAngkaDesimal, isianAngka } from '../src/lib/format';
 import { validasiPasswordBaru } from '../src/lib/password';
-import { cekBenar, hitungNilai, validasiNilaiAkhir } from '../src/lib/penilaian';
+import { cekBenar, gantiPoinEsai, hitungNilai, skorSoal, validasiNilaiAkhir, validasiPoinEsai } from '../src/lib/penilaian';
 import { batasKumpul, batasSelesaiUntukTutup, faseSesi, statusKehadiran } from '../src/lib/waktu';
 
 const M = 60_000;
@@ -50,7 +51,7 @@ describe('penilaian (NILAI)', () => {
     expect(cekBenar(soal[1], [21, 22, 23])).toBe(false);
   });
   it('nilai saran = pembulatan(poin ÷ total bobot × 100)', () => {
-    const h = hitungNilai(soal, new Map<number, unknown>([[1, 11], [2, [22, 21]], [3, 'x']]), { '3': 1 });
+    const h = hitungNilai(soal, new Map<number, unknown>([[1, 11], [2, [22, 21]], [3, 'x']]), { '3': 1 }, { pgkParsial: false });
     expect(h.skorObjektif).toBe(3);
     expect(h.nilaiSaran).toBe(80);
   });
@@ -59,6 +60,102 @@ describe('penilaian (NILAI)', () => {
     expect(validasiNilaiAkhir('85.5').ok).toBe(false);
     expect(validasiNilaiAkhir('101').ok).toBe(false);
     expect(validasiNilaiAkhir('85')).toEqual({ ok: true, nilai: 85 });
+  });
+});
+
+describe('skor sebagian PGK', () => {
+  // 5 opsi, 3 kunci (31, 32, 33), bobot 3.
+  const pgk = { id: 9, nomor: 1, tipe: 'PGK', bobot: 3, opsi: [31, 32, 33, 34, 35].map((id) => ({ id, benar: id <= 33 })) };
+  const pg = { id: 10, nomor: 2, tipe: 'PG', bobot: 1, opsi: [{ id: 41, benar: true }, { id: 42, benar: false }] };
+  const parsial = { pgkParsial: true };
+  const semuaAtauNol = { pgkParsial: false };
+
+  it('bobot × (benar dipilih − salah dipilih) ÷ jumlah kunci, minimal 0', () => {
+    expect(skorSoal(pgk, [31, 32, 33], parsial)).toBe(3);
+    expect(skorSoal(pgk, [31, 32], parsial)).toBe(2);
+    expect(skorSoal(pgk, [31, 32, 34], parsial)).toBe(1);
+    expect(skorSoal(pgk, [31, 34, 35], parsial)).toBe(0);
+    expect(skorSoal(pgk, [34], parsial)).toBe(0);
+    expect(skorSoal(pgk, [], parsial)).toBe(0);
+    expect(skorSoal(pgk, null, parsial)).toBe(0);
+  });
+
+  it('mencentang semua opsi tidak pernah mendapat poin penuh', () => {
+    expect(skorSoal(pgk, [31, 32, 33, 34, 35], parsial)).toBe(1);
+  });
+
+  it('pilihan kembar dihitung sekali', () => {
+    expect(skorSoal(pgk, [31, 31, 32], parsial)).toBe(2);
+  });
+
+  it('tanpa skor sebagian, PGK tetap semua-atau-nol', () => {
+    expect(skorSoal(pgk, [31, 32], semuaAtauNol)).toBe(0);
+    expect(skorSoal(pgk, [33, 32, 31], semuaAtauNol)).toBe(3);
+  });
+
+  it('PG dan esai tidak terpengaruh', () => {
+    expect(skorSoal(pg, 41, parsial)).toBe(1);
+    expect(skorSoal(pg, 42, parsial)).toBe(0);
+    expect(skorSoal({ id: 11, nomor: 3, tipe: 'ESAI', bobot: 2, opsi: [] }, 'teks', parsial)).toBeNull();
+  });
+
+  it('nilai saran memakai skor sebagian', () => {
+    const jawab = new Map<number, unknown>([[9, [31, 32]], [10, 41]]);
+    expect(hitungNilai([pgk, pg], jawab, {}, parsial)).toMatchObject({ skorObjektif: 3, totalObjektif: 4, nilaiSaran: 75 });
+    expect(hitungNilai([pgk, pg], jawab, {}, semuaAtauNol)).toMatchObject({ skorObjektif: 1, nilaiSaran: 25 });
+  });
+
+  it('skor objektif pecahan dibulatkan 2 desimal', () => {
+    const h = hitungNilai([{ ...pgk, bobot: 1 }], new Map<number, unknown>([[9, [31]]]), {}, parsial);
+    expect(h.skorObjektif).toBe(0.33);
+    expect(h.nilaiSaran).toBe(33);
+  });
+});
+
+describe('koreksi esai per nomor', () => {
+  it('mengganti poin satu soal tanpa menyentuh soal lain', () => {
+    expect(gantiPoinEsai({ '7': 2, '8': 1 }, 8, 3)).toEqual({ poinEsai: { '7': 2, '8': 3 }, lama: 1 });
+  });
+
+  it('null mengosongkan poin (belum dinilai); siswa yang belum punya baris Nilai dianggap {}', () => {
+    expect(gantiPoinEsai({ '7': 2, '8': 1 }, 8, null)).toEqual({ poinEsai: { '7': 2 }, lama: 1 });
+    expect(gantiPoinEsai(undefined, 5, 1.5)).toEqual({ poinEsai: { '5': 1.5 }, lama: null });
+  });
+
+  it('kolom Json yang bukan objek dianggap {}, sama seperti rekap membacanya', () => {
+    expect(gantiPoinEsai('{"7":2}', 5, 1)).toEqual({ poinEsai: { '5': 1 }, lama: null });
+    expect(gantiPoinEsai([4, 2], 5, 1)).toEqual({ poinEsai: { '5': 1 }, lama: null });
+    expect(gantiPoinEsai(null, 5, 1)).toEqual({ poinEsai: { '5': 1 }, lama: null });
+  });
+
+  it('poin harus angka 0..bobot (desimal boleh); null = belum dinilai', () => {
+    expect(validasiPoinEsai(null, 4)).toEqual({ ok: true, poin: null });
+    expect(validasiPoinEsai(2.5, 4)).toEqual({ ok: true, poin: 2.5 });
+    expect(validasiPoinEsai(0, 4).ok).toBe(true);
+    expect(validasiPoinEsai(4.5, 4).ok).toBe(false);
+    expect(validasiPoinEsai(-1, 4).ok).toBe(false);
+    expect(validasiPoinEsai('2', 4).ok).toBe(false);
+    expect(validasiPoinEsai(Number.NaN, 4).ok).toBe(false);
+    expect(validasiPoinEsai(undefined, 4).ok).toBe(false);
+  });
+});
+
+describe('isian angka desimal guru', () => {
+  it('koma dan titik desimal sama-sama diterima', () => {
+    expect(bacaAngkaDesimal('1,5')).toBe(1.5);
+    expect(bacaAngkaDesimal('1.5')).toBe(1.5);
+    expect(bacaAngkaDesimal(' 2 ')).toBe(2);
+    expect(bacaAngkaDesimal('')).toBeNull();
+  });
+
+  it('isian rusak menjadi NaN, bukan 0 atau angka lain', () => {
+    for (const t of ['1,2,3', '1.', ',5', '1..5', '-1', 'abc']) expect(bacaAngkaDesimal(t)).toBeNaN();
+  });
+
+  it('nilai awal kolom tidak dibulatkan, jadi menyimpan ulang tidak mengubah nilai', () => {
+    expect(isianAngka(1.5)).toBe('1,5');
+    expect(isianAngka(2)).toBe('2');
+    expect(bacaAngkaDesimal(isianAngka(1.234))).toBe(1.234);
   });
 });
 

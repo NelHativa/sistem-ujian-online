@@ -37,3 +37,15 @@ export function acakPerTipe<T extends { tipe: string }>(soal: T[], seed: number)
   const teracak = new Map([...perTipe].map(([tipe, daftar], i) => [tipe, acakDeterministik(daftar, seed, -(i + 1))]));
   return soal.map((s) => teracak.get(s.tipe)!.shift()!);
 }
+
+/**
+ * Nomor yang dilihat siswa untuk tiap soal: Map id soal → nomor tampil (posisi 1..n di perangkat siswa).
+ * Dipakai halaman koreksi (Gusti) agar guru bisa mencocokkan nomor yang ditulis siswa di kertas/foto hitungan.
+ * Harus sama persis dengan `nomor` dari soalUntukSiswa() (src/lib/ujianSiswa.ts): `soal` diurutkan menurut nomor paket
+ * (urutan salt tiap tipe bergantung padanya), dan diacak dengan acakPerTipe() hanya bila `PaketSoal.acakSoal` aktif.
+ * Kesamaan keduanya dijaga tests/nomorLayar.test.ts.
+ */
+export function nomorLayarSiswa<T extends { id: number; tipe: string }>(soal: T[], seed: number, acakSoal: boolean) {
+  const urutan = acakSoal ? acakPerTipe(soal, seed) : soal;
+  return new Map(urutan.map((s, i) => [s.id, i + 1]));
+}

@@ -23,6 +23,8 @@ export default async function HalamanPaket({ params }: { params: Promise<{ id: s
         tingkat: paket.tingkat,
         jenisUjian: paket.jenisUjian,
         status: paket.status,
+        acakSoal: paket.acakSoal,
+        pgkParsial: paket.pgkParsial,
         terkunci: await paketTerkunci(id),
         jumlahSesi: paket.sesi.length,
       }}

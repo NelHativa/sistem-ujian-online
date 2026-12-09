@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, ChevronRight, Clock, Lock } from 'lucide-react';
+import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { TombolGantiPassword } from '@/components/GantiPassword';
 import { HitungMundur } from '@/components/HitungMundur';
@@ -8,6 +8,7 @@ import { wajibSiswa } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB, jam, tanggal } from '@/lib/format';
 import { getPengaturan } from '@/lib/settings';
+import { batasUnggahFoto, durasiUnggahEfektif, statusUnggah } from '@/lib/unggahFoto';
 import { faseSesi } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,16 @@ export default async function BerandaSiswa() {
     orderBy: { sesi: { mulai: 'asc' } },
   });
   const ujian = semua.filter((p) => isoTanggalWIB(p.sesi.mulai) === hariIni);
+  // Paket yang berisi soal hitungan: siswa yang sudah kumpul bisa kembali ke panel unggah foto selama jendelanya terbuka.
+  const paketHitungan = new Set(
+    (
+      await prisma.soal.findMany({
+        where: { paketId: { in: [...new Set(ujian.map((p) => p.sesi.paketId))] }, hitungan: true },
+        select: { paketId: true },
+        distinct: ['paketId'],
+      })
+    ).map((s) => s.paketId),
+  );
 
   return (
     <div className="min-h-dvh">
@@ -69,6 +80,11 @@ export default async function BerandaSiswa() {
             const fase = faseSesi(p.sesi, t, now);
             const sudah = !!p.jamKumpul;
             const bisaMasuk = !sudah && (fase === 'BERLANGSUNG' || (!!p.jamMasuk && fase !== 'BELUM_MULAI' && fase !== 'DITUTUP'));
+            // Aturan jendela sama dengan API lampiran (Jo #2): sudah kumpul, sampai N menit setelah jam selesai sesi.
+            const menitFoto = durasiUnggahEfektif(p.sesi.durasiUnggahMenit, t.durasiUnggahFotoMenit).menit;
+            const bisaUnggah =
+              paketHitungan.has(p.sesi.paketId) && statusUnggah({ jamKumpul: p.jamKumpul, selesai: p.sesi.selesai, menit: menitFoto, now }) === 'TERBUKA';
+            const batasFoto = bisaUnggah ? batasUnggahFoto(p.sesi.selesai, menitFoto) : null;
             return (
               <li key={p.id} className="kartu overflow-hidden">
                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -109,6 +125,18 @@ export default async function BerandaSiswa() {
                     <Link href={`/ujian/${p.sesi.id}`} className="btn-primer w-full sm:w-auto">
                       {p.jamMasuk ? 'Lanjutkan ujian' : 'Masuk ujian'} <ChevronRight className="h-4 w-4" />
                     </Link>
+                  ) : bisaUnggah && batasFoto ? (
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <Link href={`/ujian/${p.sesi.id}`} className="btn-primer w-full sm:w-auto">
+                        <Camera className="h-4 w-4" /> Unggah foto hitungan
+                      </Link>
+                      <span className="text-sm text-slate-600">
+                        Sisa waktu unggah{' '}
+                        <strong className="text-slate-900">
+                          <HitungMundur target={batasFoto.toISOString()} serverNow={now.toISOString()} />
+                        </strong>
+                      </span>
+                    </div>
                   ) : (
                     <button className="btn-primer w-full sm:w-auto" disabled>
                       <Lock className="h-4 w-4" /> {sudah ? 'Jawaban telah terkirim' : fase === 'BELUM_MULAI' ? 'Masuk ujian' : 'Ujian telah ditutup'}

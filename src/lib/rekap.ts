@@ -31,7 +31,7 @@ export async function rekapKelas(sesiId: number, kelasId: number) {
       const ss = semuaSesi.find((x) => x.id === p.sesiId)!;
       const jawaban = new Map(p.jawaban.map((j) => [j.soalId, parseIsi(j.isi)]));
       const poinEsai = poinEsaiDariJson(p.nilai?.poinEsai);
-      const h = hitungNilai(ss.paket.soal, jawaban, poinEsai);
+      const h = hitungNilai(ss.paket.soal, jawaban, poinEsai, ss.paket);
       return {
         pesertaId: p.id,
         sesiId: p.sesiId,

@@ -23,6 +23,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '@/components/Modal';
+import { Portal } from '@/components/Portal';
 import { formatSisa } from '@/lib/jamServer';
 import { LABEL_SINGKAT } from '@/lib/labelAktivitas';
 
@@ -573,6 +574,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
         </Modal>
       )}
       {tokenBesar && (
+        <Portal>
         <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-b from-navy to-navy-dark p-6 text-white" onClick={() => setTokenBesar(false)}>
           <p className="font-heading text-2xl text-emas">
             Token {info.mapel} · {info.kelas.map((k) => k.nama).join(', ')}
@@ -580,6 +582,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
           <p className="angka mt-4 font-mono text-[18vw] font-bold leading-none tracking-[0.15em] sm:text-[12vw]">{s.token}</p>
           <p className="mt-6 text-blue-200">Ketuk di mana saja untuk menutup</p>
         </div>
+        </Portal>
       )}
     </>
   );

@@ -48,11 +48,16 @@ model SesiUjian {
   @@index([ditutupAt])
 }
 
+// Kelas peserta sebuah sesi. Pada sesi Reguler (induk), baris ini juga menyimpan kunci nilai kelas tersebut
+// untuk sesi induk beserta susulannya (src/lib/kunciNilai.ts). Selama terkunci, nilai tidak bisa diubah.
 model SesiKelas {
-  sesiId  Int
-  kelasId Int
-  sesi    SesiUjian @relation(fields: [sesiId], references: [id], onDelete: Cascade)
-  kelas   Kelas     @relation(fields: [kelasId], references: [id])
+  sesiId           Int
+  kelasId          Int
+  // Kunci nilai per kelas (Gusti). Konsep Gusti 8 Des 2026, menunggu tinjauan Raka.
+  nilaiDikunciAt   DateTime? @db.Timestamptz(3)
+  nilaiDikunciOleh String?
+  sesi             SesiUjian @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  kelas            Kelas     @relation(fields: [kelasId], references: [id])
 
   @@id([sesiId, kelasId])
 }

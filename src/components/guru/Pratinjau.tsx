@@ -2,13 +2,14 @@
 
 import { ChevronLeft, ChevronRight, Monitor, Smartphone, X } from 'lucide-react';
 import { useState } from 'react';
+import { Portal } from '@/components/Portal';
 import { PanelNomor } from '@/components/ujian/LayarUjian';
 import { TampilanSoal } from '@/components/ujian/TampilanSoal';
 import { IsiJawaban, JawabanSiswa, SoalSiswa } from '@/components/ujian/tipe';
 import type { SoalEdit } from './FormSoal';
 
 /** SOAL-07: pratinjau tampilan siswa dalam mode HP dan desktop. Kunci jawaban tidak ditandai. */
-export function Pratinjau({ soal, onTutup }: { soal: SoalEdit[]; onTutup: () => void }) {
+export function Pratinjau({ soal, acakSoal = false, onTutup }: { soal: SoalEdit[]; acakSoal?: boolean; onTutup: () => void }) {
   const [mode, setMode] = useState<'hp' | 'desktop'>('hp');
   const [idx, setIdx] = useState(0);
   const [jawab, setJawab] = useState<Record<string, JawabanSiswa>>({});
@@ -31,7 +32,7 @@ export function Pratinjau({ soal, onTutup }: { soal: SoalEdit[]; onTutup: () => 
       </div>
       <div className={`flex-1 overflow-auto bg-slate-100 p-3 ${mode === 'desktop' ? 'grid grid-cols-[1fr_240px] gap-3' : ''}`}>
         <div className="kartu p-4">
-          <TampilanSoal soal={s} isi={jawab[s.id]?.isi ?? null} onUbah={(v) => ubah(v)} blokirTempel={false} />
+          <TampilanSoal soal={{ ...s, nomor: idx + 1 }} isi={jawab[s.id]?.isi ?? null} onUbah={(v) => ubah(v)} blokirTempel={false} />
           <div className="mt-4 flex justify-between gap-2 border-t border-slate-100 pt-3">
             <button className="btn-garis btn-kecil" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
               <ChevronLeft className="h-4 w-4" />
@@ -50,6 +51,7 @@ export function Pratinjau({ soal, onTutup }: { soal: SoalEdit[]; onTutup: () => 
     </div>
   );
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex flex-col bg-slate-900/90 p-3" role="dialog" aria-label="Pratinjau">
       <div className="mx-auto mb-3 flex w-full max-w-5xl flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl bg-white/10 p-1">
@@ -60,7 +62,9 @@ export function Pratinjau({ soal, onTutup }: { soal: SoalEdit[]; onTutup: () => 
             <Monitor className="h-4 w-4" /> Desktop
           </button>
         </div>
-        <span className="text-sm text-slate-300">Urutan opsi pilihan ganda akan diacak per siswa saat ujian.</span>
+        <span className="text-sm text-slate-300">
+          {acakSoal ? 'Saat ujian, urutan soal (di dalam jenisnya) dan opsi pilihan ganda diacak per siswa.' : 'Urutan opsi pilihan ganda akan diacak per siswa saat ujian.'}
+        </span>
         <button className="btn btn-kecil bg-white text-slate-900" onClick={onTutup}>
           <X className="h-4 w-4" /> Tutup
         </button>
@@ -73,5 +77,6 @@ export function Pratinjau({ soal, onTutup }: { soal: SoalEdit[]; onTutup: () => 
         )}
       </div>
     </div>
+    </Portal>
   );
 }

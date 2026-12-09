@@ -8,13 +8,14 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-08 (Jo)_
+_Terakhir diperbarui: 2026-12-09 (Gusti)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - Branch kerja `god-is-good` di `4d97f35` (commit kosong catatan rapat 7 Des), di atas `b88b4e9` (fondasi Raka: PostgreSQL, skema banyak file, deploy VPS, CI). Fondasi Raka sudah di-commit dan di-push.
 - `main` di GitHub masih di `477091a` (roadmap versi full), tertinggal 11 commit dari `god-is-good`. Belum ada PR `god-is-good` → `main`. Rencananya lewat PR supaya CI dan tinjauan berjalan.
 - Titik cabang untuk branch tugas: `god-is-good` (diputuskan 8 Des, menggantikan tag `v0.9.1` yang tidak pernah dibuat).
 - **Pekerjaan Jo gelombang 1 dan 2 belum di-commit** (sengaja, di-commit setelah gelombang selesai dan ditinjau Jo). `git mv contoh-gambar/ → docs/arsip/aset-demo/` sudah ter-stage.
+- **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -24,6 +25,11 @@ _Terakhir diperbarui: 2026-12-08 (Jo)_
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
   - Migrasi konsep Jo `20261207193801_konsep_jo_gelombang2` sudah diterapkan di DB lokal. Jadwal sesi 1 di DB lokal sempat diubah untuk pengujian; jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
 - Laptop Raka (WSL): `origin` = fork, `upstream` = repo `NelHativa`. Sejak 9 Des PostgreSQL berjalan lewat Docker (`PORT_DB=5433 npm run db:up`), karena port 5432 dipakai container proyek lain. Migrasi + data contoh sudah diterapkan. `.env` masih SQLite; perintah dijalankan dengan `DATABASE_URL="postgresql://ujian:ujian@localhost:5433/ujian?schema=public"` inline. Port 3100 juga dipakai aplikasi lain; server uji Claude memakai 3917. Raka bekerja di branch `like-a-dragon` tanpa commit (Raka sendiri yang commit dan push).
+- Laptop Gusti (Windows 11, `origin` = fork `Falih16/sistem-ujian-online`, `nelhativa` = repo tim):
+  - PostgreSQL 18 dipasang lewat apt di WSL (distro `Ubuntu-26.04`), user/DB/password `ujian`. Node berjalan di Windows dan menyambung ke `localhost:5432`.
+  - Distro WSL berhenti sendiri bila tidak ada proses yang memakainya, dan `localhost:5432` ikut putus. PostgreSQL menyala lagi tanpa sudo begitu distro dinyalakan (systemd), mis. dengan `wsl -d Ubuntu-26.04 -- true`. Selama bekerja dengan DB, biarkan satu terminal WSL terbuka.
+  - Skrip npm memakai Git Bash (`npm config set script-shell "C:\Program Files\Git\bin\bash.exe"`), karena awalan `TZ=Asia/Jakarta` di `package.json` gagal di cmd.
+  - Ketiga migrasi (sampai `20261208134447_konsep_gusti_gelombang1`) sudah diterapkan, dan data contoh sudah diisi. Cadangan versi SQLite ada di tag lokal `cadangan/sqlite-824065f`.
 - `data/ujian.db*` dan `.next/` lama adalah sisa demo 26 Nov dan tidak dipakai lagi.
 
 ## Status per bagian
@@ -69,6 +75,14 @@ Dianalisis 7 Des 2026 dari kode di branch `god-is-good`.
 - Log minimal (Jo #5) mulai berlaku: route `jawaban` tidak lagi mencatat `JAWABAN_DISIMPAN`/`JAWABAN_DITOLAK_WAKTU`. `LABEL_LOG` sengaja tidak diubah supaya log lama tetap tampil (Raka #18).
 - Sirine diganti kunci layar (Jo #4/#7). Flag `PesertaSesi.sirine` tetap diisi server pada pelanggaran ke-3, jadi notifikasi Pantau masih jalan. Teks "sirine" di Pantau dan sheet Pelanggaran Excel perlu disesuaikan (Raka #18). `KODE_PELANGGARAN` masih memuat PrintScreen dan keluar layar penuh untuk log lama.
 
+**Catatan ketergantungan dari Gusti (8 Des), mohon ditinjau Raka:**
+- Konsep skema di migrasi `prisma/schema/migrations/20261208134447_konsep_gusti_gelombang1/`. Migrasinya hanya menambah kolom, dan setiap kolom diberi komentar "Konsep Gusti 8 Des 2026":
+  - `PaketSoal.pgkParsial Boolean @default(false)`: skor sebagian untuk PGK (`skorSoal()` di `src/lib/penilaian.ts`), diatur lewat sakelar di editor paket.
+  - `SesiKelas.nilaiDikunciAt DateTime? @db.Timestamptz(3)` (null berarti belum dikunci) dan `SesiKelas.nilaiDikunciOleh String?` (nama guru): kunci nilai per kelas pada sesi Reguler. Kuncinya juga berlaku untuk sesi susulannya (`src/lib/kunciNilai.ts`, `api/guru/nilai/kunci`). Membuka kunci wajib disertai alasan dan dicatat di log.
+- Kolom-kolom ini sebelumnya ada di skema SQLite lokal Gusti. Saat `like-a-dragon` digabung ke branch `2` (repo `Falih16/sistem-ujian-online`), kolomnya dipindah ke `prisma/schema/`.
+- Setelan lokal `menitUnggahHitungan` dibuang dan diganti `durasiUnggahFotoMenit` milik Jo, jadi Gusti tidak menambah setelan baru di `Pengaturan`.
+- File Raka yang ikut diubah Gusti (mohon ditinjau): halaman leger `admin/(app)/leger/page.tsx` dan ekspor Excel-nya `api/admin/leger/route.ts` (Gusti #10), menu Leger di `admin/(app)/layout.tsx`, foto lembar hitungan di `admin/(app)/log/[pesertaId]/page.tsx`, token besar di `Pantau.tsx` yang kini dirender lewat `<Portal>` (Gusti #12), dan 7 label baru di `LABEL_LOG` (`src/lib/log.ts`): `POIN_ESAI_DIUBAH`, `PAKET_ACAK_SOAL`, `PAKET_PGK_PARSIAL`, `PAKET_DISALIN`, `SOAL_DIIMPOR`, `NILAI_DIKUNCI`, `KUNCI_NILAI_DIBUKA`.
+
 **Tinjauan Raka atas konsep skema dan file admin dari Jo (9 Des):** diterima tanpa perubahan. Migrasi `20261207193801_konsep_jo_gelombang2` hanya menambah kolom/tabel; perubahan Jo di route pengaturan, aksi `ATUR_DURASI_UNGGAH`, `pantau.ts`, `Pantau.tsx`, dan `FormPengaturan.tsx` konsisten dengan pola admin.
 
 Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat API):
@@ -97,7 +111,31 @@ Daftar tugas disetujui Jo pada 8 Des 2026. Dikerjakan per gelombang, tanpa commi
 
 ### Gusti: guru
 
-Belum dicatat di file ini. Lihat `docs/PEMBAGIAN-TUGAS.md`.
+Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah sudah di-commit.
+
+| # | Tugas | Status |
+|---|---|---|
+| 1 | Salin paket, impor soal | Selesai. Salin paket lewat `api/guru/paket/[id]/salin` dan `SalinPaket.tsx`, termasuk sakelar `acakSoal`/`acakOpsi`/`pgkParsial`. Impor dari Excel dengan templat lewat `src/lib/imporSoal.ts`, `ImporSoal.tsx`, `api/guru/paket/[id]/impor`, dan `api/guru/templat-soal`. Impor dari Word belum didukung |
+| 2 | Bank soal | Belum. Rancangannya sudah disetujui Gusti (8 Des). Karena butuh tabel baru, dikerjakan di PostgreSQL dengan migrasi konsep tersendiri yang ditinjau Raka |
+| 3 | Editor rumus, teks kaya | Selesai. KaTeX 0.19.1 dari npm (tanpa CDN), `src/lib/teksKaya.ts`, `src/lib/rumus.ts`, `<TeksKaya>`, dan `EditorTeksKaya.tsx`, tanpa perubahan skema. Juga tampil di layar ujian siswa (`TampilanSoal.tsx`, file Jo) |
+| 4 | Pengaturan acak per paket | Sebagian. Sakelar acak soal sudah ada di editor paket (`PATCH api/guru/paket/[id]` aksi `ACAK_SOAL`). Yang belum: sakelar acak opsi, pengingat sebelum finalisasi, dan penyesuaian teks "Urutan opsi diacak otomatis" di `FormSoal.tsx` |
+| 5 | Koreksi esai per nomor | Selesai. Halaman `koreksi/[sesiId]/nomor/[soalId]`, `KoreksiPerNomor.tsx`, dan `PUT api/guru/nilai/[pesertaId]/esai/[soalId]` (dalam transaksi). Bug yang menghapus poin esai soal lain di PostgreSQL diperbaiki 9 Des (`1c32629`) |
+| 6 | Foto/PDF lembar hitungan di koreksi | Selesai. `LampiranHitungan.tsx` tampil di koreksi per siswa dan per nomor (soal hitungan), jumlah lampiran tampil di daftar koreksi, dan foto juga tampil di log admin. HEIC disediakan lewat tombol unduh. `/api/lampiran/[id]` ditambah izin guru pengampu (lihat catatan untuk Jo) |
+| 7 | Skor sebagian PGK | Selesai. Kolom `PaketSoal.pgkParsial` (konsep skema), sakelar di editor paket, dan `skorSoal()` di `src/lib/penilaian.ts` |
+| 8 | Analisis butir | Selesai. `src/lib/analisisButir.ts` dan halaman `koreksi/[sesiId]/analisis` |
+| 9 | Kunci nilai | Selesai. Kolom `SesiKelas.nilaiDikunciAt`/`nilaiDikunciOleh` (konsep skema), `src/lib/kunciNilai.ts`, `api/guru/nilai/kunci`, dan `PanelKunciNilai.tsx`. Kunci juga berlaku untuk susulan. Membuka kunci wajib beralasan dan dicatat di log. Riwayat kunci yang crash di PostgreSQL diperbaiki 9 Des |
+| 10 | Leger nilai | Selesai, di halaman admin: `admin/(app)/leger`, ekspor Excel di `api/admin/leger`, dan `src/lib/leger.ts`. Belum ada akses khusus wali kelas, karena sistem belum punya peran wali kelas |
+| 11 | Guru sebagai pengawas | Sudah ada di kode sejak sebelum pembagian tugas: menu Mengawas (`src/app/guru/(app)/mengawas/`), `api/guru/mengawas/[sesiId]/**`, dan `aksesSesiPengawas()`. Tidak diubah |
+| 12 | Lapisan gelap tidak menutup layar | Selesai. `[data-masuk]` memakai `backwards`, dan lapisan layar penuh (Pratinjau, Modal, token besar di Pantau, pembesar gambar, lampiran) dirender lewat `<Portal>` |
+| 13 | Hak akses gambar soal | Selesai. `bolehLihatGambar()` (`src/lib/aksesGambar.ts`) untuk `/api/gambar/[nama]` hanya meloloskan guru pemilik paket, guru pengampu (untuk koreksi), pengunggah, admin sesuai grup, dan siswa yang sedang mengerjakan. Selain itu dijawab 404. Filternya diperbaiki untuk kolom Json PostgreSQL pada 9 Des. Entri `.svg` sengaja dipertahankan karena gambar contoh di seed berformat SVG, dan CSP route itu memblokir skrip |
+| 14 | Hapus "demo" di halaman guru | Selesai. Teks "demo" sudah tidak ada di `src/app/guru`, `src/components/guru`, dan `api/guru` (dicek dengan grep 9 Des) |
+| 15 | Test hak akses guru dan penilaian | Sebagian. Test penilaian sudah ada: `tests/aturan.test.ts` (skor sebagian PGK, koreksi per nomor), `tests/aturanNilai.test.ts` (kunci nilai, leger), `tests/analisisButir.test.ts`, `tests/imporSoal.test.ts`, dan `tests/nomorLayar.test.ts`. Test hak akses guru belum, karena route memakai alias `@/` yang belum dikenali vitest. Sebaiknya digabung dengan kerangka test integrasi Jo #10 |
+
+**Catatan ketergantungan dari Gusti (9 Des), mohon ditinjau Jo:**
+- `src/app/api/lampiran/[id]/route.ts`: ditambah izin untuk guru pengampu, yaitu guru yang mengajar mapel paket itu di kelas siswa. Aturannya sama dengan hak membuka halaman koreksi. Tanpa ini, guru pengampu yang bukan pembuat paket bisa membuka halaman koreksi, tetapi fotonya ditolak 403.
+- `src/app/ujian/page.tsx`: tombol "Unggah foto hitungan" di beranda siswa dipertahankan dari versi Gusti, tetapi sekarang memakai aturan jendela Jo (`statusUnggah()`, `durasiUnggahEfektif()`). Dengan tombol ini, siswa yang sudah kumpul bisa kembali ke panel unggah.
+- `src/lib/acak.ts`: ditambah `nomorLayarSiswa()` untuk menampilkan nomor layar siswa di halaman koreksi. `tests/nomorLayar.test.ts` memastikan hasilnya sama dengan urutan `soalUntukSiswa()`. `urutkanSoal` versi Gusti dibuang, diganti `acakPerTipe()`.
+- `src/components/ujian/TampilanSoal.tsx`: teks soal dan opsi ditampilkan lewat `<TeksKaya>`, dan pembesar gambar dirender lewat `<Portal>`.
 
 ## Keputusan & batasan
 
@@ -154,7 +192,7 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
 ### 2026-12-09: Fitur admin P0 lewat subagen (Raka)
 
 - **Cara kerja:** Claude sebagai orkestrator, subagen Haiku effort xhigh berurutan, langsung di branch `like-a-dragon` tanpa commit (Raka yang commit dan push sendiri). Setiap hasil agen ditinjau Claude, lalu diuji ulang (`typecheck`, test, build) dan diuji lewat API ke PostgreSQL Docker (port 5433, server uji `next start` di 127.0.0.1:3917).
-- **Dikerjakan (semua belum di-commit):**
+- **Dikerjakan** (di-commit Raka sebagai `f4e4bc4` dan di-push ke `like-a-dragon`, lalu `upstream/main` yang berisi fitur guru Gusti, PR #6, digabung ke `like-a-dragon`; konflik di `CONTEXT.md` dan `api/unggah/route.ts` diselesaikan dengan mempertahankan kedua sisi):
   - Tinjauan: hasil agen lama #6/#7/#8/#19 dan konsep skema Jo diterima.
   - Perbaikan temuan 1, 2, 4, 5 + log admin #18 + `start:produksi` (127.0.0.1). `tutupSesi()` ganda terbukti aman di PostgreSQL.
   - Keamanan login #16 (lihat tabel).
@@ -168,7 +206,28 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
   2. Edit/hapus sesi + atur jam mulai/selesai dan perpanjangan per sesi/per siswa (#10, #11). Kolom `PesertaSesi.tambahanMenit` sudah ada; perpanjangan per siswa menyentuh `src/lib/ujianSiswa.ts`/`waktu.ts` (Jo).
   3. Pantau lebih ringan (#17), halaman kesehatan sistem (#14), backup (#13).
   4. Sisa: ruang sesi oleh admin (#12), temuan 6 (sesi lintas grup), test integrasi (#20).
-  5. Raka meninjau diff, menjalankan `/cek`, lalu commit dan push.
+  5. Tinjau catatan ketergantungan dari Gusti (konsep skema `20261208134447_konsep_gusti_gelombang1`, halaman leger admin, label log baru).
+  6. Route guru baru dari Gusti (salin paket, impor soal, kunci nilai, esai per nomor, leger) yang memanggil `guruLogin()`/`adminLogin()` langsung belum menolak akun yang wajib ganti password (Raka #16). Perlu ditambal.
+
+### 2026-12-08 s.d. 09: Penggabungan fitur guru dengan `like-a-dragon` di branch `2` (Gusti)
+
+- **Dikerjakan:**
+  - PostgreSQL 18 dipasang lewat apt di WSL laptop Gusti. Versi SQLite dicadangkan di tag lokal `cadangan/sqlite-824065f`.
+  - `nelhativa/like-a-dragon` digabung ke branch `2` (merge `9d8da6c`). Ke-20 konfliknya diselesaikan dengan aturan "pemilik bagian yang menang".
+  - Konsep skema Gusti dipindah ke `prisma/schema/` dengan migrasi baru (`190bd1b`), lalu dicatat di bagian Raka.
+  - Foto lembar hitungan memakai backend Jo dan penampil Gusti. Route hitungan lama Gusti dihapus (`c3b34bf`).
+  - Acak soal memakai `acakPerTipe()` Jo. `urutkanSoal` dibuang, dan `nomorLayarSiswa()` dibangun ulang (`140b02a`).
+  - Fitur guru disesuaikan dengan kolom Json dan enum PostgreSQL (`1c32629`). Tiga bug ditemukan dan diperbaiki:
+    - koreksi per nomor menghapus poin esai soal lain, karena poin tersimpan sebagai string jsonb;
+    - riwayat kunci nilai crash, karena `JSON.parse` dipanggil pada objek;
+    - gambar soal gagal dimuat, karena filter `contains` tidak berlaku untuk kolom Json.
+  - Dokumen diperbarui: `CLAUDE.md` (subbagian Fitur guru dan aturan menulis kolom Json), Cakupan di `README.md`, dan file ini.
+  - Typecheck lolos, dan test 131/131 lolos.
+- **Belum selesai:**
+  - `npm run build` dan uji manual di browser: rumus dan tabel di layar siswa, nomor saat soal diacak, unggah PNG/PDF/HEIC, foto untuk guru pengampu, PGK, kunci nilai, koreksi per nomor, leger, salin, dan impor.
+  - Commit sesudah `140b02a` belum di-push ke `origin/2`.
+  - Gusti #2 belum, sedangkan #4 dan #15 baru sebagian.
+- **Berikutnya:** verifikasi lengkap dan uji manual, lalu push ke `origin/2`. Setelah itu Jo dan Raka meninjau catatan ketergantungan dari Gusti. PR ke `god-is-good` dibuat setelah Gusti memutuskan waktunya.
 
 ### 2026-12-08: Setup PostgreSQL lokal & gelombang 1 bagian Jo (Jo)
 

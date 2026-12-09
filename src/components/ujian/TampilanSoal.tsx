@@ -2,6 +2,8 @@
 
 import { Calculator, Check, Maximize2, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Portal } from '@/components/Portal';
+import { TeksKaya } from '@/components/TeksKaya';
 import { HURUF, INSTRUKSI_HITUNGAN, IsiJawaban, SoalSiswa } from './tipe';
 
 const LABEL_TIPE: Record<string, string> = {
@@ -46,7 +48,7 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
         </div>
       )}
 
-      <p className="teks-soal whitespace-pre-wrap break-words leading-relaxed text-slate-900 dark:text-slate-100">{soal.teks}</p>
+      <TeksKaya teks={soal.teks} className="teks-soal whitespace-pre-wrap break-words leading-relaxed text-slate-900 dark:text-slate-100" />
 
       {soal.gambar.length > 0 && (
         <div className="mt-4 grid gap-3">
@@ -100,7 +102,7 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
                     >
                       {soal.tipe === 'PGK' && dipilih ? <Check className="h-4 w-4" /> : HURUF[i]}
                     </span>
-                    <span className="min-w-0 flex-1 break-words">{o.teks}</span>
+                    <TeksKaya teks={o.teks} inline className="min-w-0 flex-1 break-words" />
                   </button>
                 </li>
               );
@@ -194,6 +196,7 @@ function KolomEsai({
 function ZoomGambar({ src, onTutup }: { src: string; onTutup: () => void }) {
   const [skala, setSkala] = useState(1);
   return (
+    <Portal>
     <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950/95" role="dialog" aria-label="Gambar diperbesar">
       <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex gap-2">
@@ -220,5 +223,6 @@ function ZoomGambar({ src, onTutup }: { src: string; onTutup: () => void }) {
         />
       </div>
     </div>
+    </Portal>
   );
 }

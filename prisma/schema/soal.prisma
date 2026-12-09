@@ -24,6 +24,9 @@ model PaketSoal {
   // Pengacakan per siswa (Jo #1, sakelar di editor Gusti #4). Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
   acakSoal   Boolean     @default(false) // acak urutan soal di dalam kelompok tipe yang sama
   acakOpsi   Boolean     @default(true) // acak urutan opsi PG/PGK
+  // Skor sebagian PGK: bobot × max(0, (benar dipilih − salah dipilih) ÷ jumlah kunci), lihat skorSoal() (Gusti).
+  // Konsep Gusti 8 Des 2026, menunggu tinjauan Raka.
+  pgkParsial Boolean     @default(false)
   createdAt  DateTime    @default(now()) @db.Timestamptz(3)
   mapel      Mapel       @relation(fields: [mapelId], references: [id])
   guru       Guru        @relation(fields: [guruId], references: [id])

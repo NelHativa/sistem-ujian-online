@@ -1,6 +1,6 @@
 import { AlertTriangle, Clock, Edit3, Lock, LogOut } from 'lucide-react';
 import { prisma } from '@/lib/db';
-import { durasi, jam, LABEL_KEHADIRAN, LABEL_CARA_KUMPUL, tanggalPendek } from '@/lib/format';
+import { angkaDesimal, durasi, jam, LABEL_KEHADIRAN, LABEL_CARA_KUMPUL, tanggalPendek } from '@/lib/format';
 import { objekJson } from '@/lib/kolomJson';
 import { KODE_CATATAN_LAMA, KODE_PELANGGARAN, LABEL_LOG } from '@/lib/log';
 
@@ -37,6 +37,10 @@ function rincian(kode: string, data: Record<string, unknown>) {
   if (data.kehadiran) b.push(LABEL_KEHADIRAN[String(data.kehadiran)] ?? String(data.kehadiran));
   if (data.admin) b.push(`oleh ${data.admin}`);
   if (kode === 'NILAI_DIUBAH') b.push(`${data.lama ?? '—'} → ${data.baru ?? '—'} oleh ${data.guru}`);
+  if (kode === 'POIN_ESAI_DIUBAH') {
+    const poin = (v: unknown) => (typeof v === 'number' ? angkaDesimal(v) : '—');
+    b.push(`poin ${poin(data.lama)} → ${poin(data.baru)} oleh ${data.guru}`);
+  }
   if (data.alasan) b.push(String(data.alasan));
   if (data.jenis) b.push(String(data.jenis));
   return b.join(' · ');

@@ -82,6 +82,8 @@ docs/               dokumen rujukan, rencana, dan arsip
 
 Sudah ada: login siswa, guru, dan admin dengan captcha; satu sesi aktif per siswa; penyusunan soal (PG, PGK, BS, esai) dengan gambar, draf, dan final; sesi dan token; halaman ujian dengan simpan otomatis dan antrean offline; aturan waktu dan paksa kumpul; absensi; susulan; anti-kecurangan; log dan lini masa; pemantauan; koreksi dan nilai akhir; ekspor Excel; serta berita acara. Toleransi waktu dan fitur ganti password diatur Admin Utama di menu Pengaturan.
 
+Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; dan leger nilai per kelas dengan ekspor Excel (di halaman admin).
+
 Guru pengawas: admin menunjuk guru sebagai pengawas sesi. Pengawas memantau peserta, melihat token, mereset login siswa yang pindah perangkat, dan mengisi berita acara. Pengawas tidak punya akses ke soal.
 
 Belum ada: kelola data master (saat ini hanya lihat), import Excel atau Dapodik, bank soal, backup otomatis, dan halaman kesehatan sistem. Rinciannya ada di `docs/ROADMAP-VERSI-FULL.md`.

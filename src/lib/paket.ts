@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { existsSync } from 'fs';
 import path from 'path';
+import { masalahIsiSoal } from './aturanSoal';
 import { prisma } from './db';
 import { daftarTeks } from './kolomJson';
 import { FOLDER_UNGGAHAN } from './unggahan';
@@ -14,29 +15,16 @@ export type SoalValidasi = {
   opsi: { teks: string; benar: boolean }[];
 };
 
-/** SOAL-08: validasi kelengkapan sebelum finalisasi. */
+/** SOAL-08: validasi kelengkapan sebelum finalisasi. Aturan isi per soal ada di masalahIsiSoal() (dipakai juga impor Excel). */
 export function validasiPaket(soal: SoalValidasi[]) {
   const masalah: string[] = [];
   if (soal.length === 0) masalah.push('Paket belum berisi soal.');
   for (const s of soal) {
     const n = `Soal ${s.nomor}`;
-    if (!s.teks.trim()) masalah.push(`${n}: teks soal kosong.`);
-    if (s.bobot < 1) masalah.push(`${n}: bobot minimal 1.`);
+    for (const m of masalahIsiSoal(s)) masalah.push(`${n}: ${m}`);
     for (const g of daftarTeks(s.gambar)) {
       if (!existsSync(path.join(FOLDER_UNGGAHAN, g))) masalah.push(`${n}: gambar "${g}" tidak ditemukan, unggah ulang.`);
     }
-    if (s.tipe === 'ESAI') continue;
-    const benar = s.opsi.filter((o) => o.benar).length;
-    if (s.opsi.some((o) => !o.teks.trim())) masalah.push(`${n}: ada opsi jawaban yang kosong.`);
-    if (s.tipe === 'PG') {
-      if (s.opsi.length < 2 || s.opsi.length > 5) masalah.push(`${n}: pilihan ganda harus 2–5 opsi.`);
-      if (benar !== 1) masalah.push(`${n}: pilih tepat satu kunci jawaban.`);
-    }
-    if (s.tipe === 'PGK') {
-      if (s.opsi.length < 3 || s.opsi.length > 5) masalah.push(`${n}: pilihan ganda kompleks harus 3–5 opsi.`);
-      if (benar < 2) masalah.push(`${n}: pilihan ganda kompleks perlu minimal dua kunci jawaban.`);
-    }
-    if (s.tipe === 'BS' && benar !== 1) masalah.push(`${n}: tentukan kunci Benar atau Salah.`);
   }
   const perTipe: Record<string, number> = { PG: 0, PGK: 0, BS: 0, ESAI: 0 };
   for (const s of soal) perTipe[s.tipe] = (perTipe[s.tipe] ?? 0) + 1;

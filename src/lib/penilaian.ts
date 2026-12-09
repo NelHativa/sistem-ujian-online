@@ -1,5 +1,6 @@
 // Skor saran (NILAI-03, NILAI-04).
 import type { Prisma } from '@prisma/client';
+import { poinEsaiDariJson } from './kolomJson';
 
 export type SoalNilai = {
   id: number;
@@ -33,10 +34,34 @@ export function cekBenar(soal: SoalNilai, isi: unknown): boolean | null {
   return typeof isi === 'number' && kunci.length === 1 && kunci[0] === isi;
 }
 
+/** Aturan skor yang melekat pada paket soal (hanya bisa diubah saat paket Draf). */
+export type AturanSkor = { pgkParsial: boolean };
+
+/**
+ * Poin soal objektif; null untuk esai. Satu-satunya sumber skor per soal (rekap, Excel, halaman koreksi).
+ * - PGK dengan skor sebagian (PaketSoal.pgkParsial): bobot × max(0, (benar dipilih − salah dipilih) ÷ jumlah kunci).
+ *   Pilihan ganda kembar dihitung sekali; id yang bukan kunci dihitung salah.
+ * - Selain itu (PG, BS, PGK tanpa skor sebagian): bobot penuh bila jawaban persis sama dengan kunci, selain itu 0.
+ */
+export function skorSoal(soal: SoalNilai, isi: unknown, aturan: AturanSkor): number | null {
+  if (soal.tipe === 'ESAI') return null;
+  if (soal.tipe !== 'PGK' || !aturan.pgkParsial) return cekBenar(soal, isi) ? soal.bobot : 0;
+  const kunci = new Set(soal.opsi.filter((o) => o.benar).map((o) => o.id));
+  if (!Array.isArray(isi) || !kunci.size) return 0;
+  let benar = 0;
+  let salah = 0;
+  for (const v of new Set(isi)) {
+    if (kunci.has(v)) benar++;
+    else salah++;
+  }
+  return (soal.bobot * Math.max(0, benar - salah)) / kunci.size;
+}
+
 export function hitungNilai(
   soal: SoalNilai[],
   jawaban: Map<number, unknown>,
   poinEsai: Record<string, number>,
+  aturan: AturanSkor,
 ) {
   let totalBobot = 0;
   let totalObjektif = 0;
@@ -56,12 +81,13 @@ export function hitungNilai(
       else esaiDinilaiSemua = false;
     } else {
       totalObjektif += s.bobot;
-      if (cekBenar(s, isi)) skorObjektif += s.bobot;
+      skorObjektif += skorSoal(s, isi, aturan) ?? 0;
     }
   }
   const diperoleh = skorObjektif + poinEsaiTotal;
   const nilaiSaran = totalBobot > 0 ? Math.round((diperoleh / totalBobot) * 100) : 0;
-  return { totalBobot, totalObjektif, skorObjektif, poinEsaiTotal, dijawab, nilaiSaran, adaEsai, esaiDinilaiSemua };
+  // Skor objektif bisa pecahan (skor sebagian PGK): dibulatkan 2 desimal untuk tampilan; nilai saran memakai angka utuhnya.
+  return { totalBobot, totalObjektif, skorObjektif: Math.round(skorObjektif * 100) / 100, poinEsaiTotal, dijawab, nilaiSaran, adaEsai, esaiDinilaiSemua };
 }
 
 /** NILAI-05: bilangan bulat 0–100, desimal (85,5 / 85.5) dan di luar rentang ditolak. */
@@ -72,4 +98,24 @@ export function validasiNilaiAkhir(input: unknown): { ok: true; nilai: number | 
   const n = Number(s);
   if (n < 0 || n > 100) return { ok: false, pesan: 'Nilai Akhir harus di antara 0 dan 100.' };
   return { ok: true, nilai: n };
+}
+
+/** NILAI-04: poin esai dari guru. null = belum dinilai; selain itu angka 0..bobot (desimal boleh). */
+export function validasiPoinEsai(poin: unknown, bobot: number): { ok: true; poin: number | null } | { ok: false; pesan: string } {
+  if (poin === null) return { ok: true, poin: null };
+  if (typeof poin !== 'number' || !Number.isFinite(poin) || poin < 0 || poin > bobot) return { ok: false, pesan: `Poin esai harus di antara 0 dan ${bobot}.` };
+  return { ok: true, poin };
+}
+
+/**
+ * Koreksi per nomor: ganti poin satu soal di Nilai.poinEsai tanpa menyentuh soal lain; null menghapusnya (belum dinilai).
+ * Kolom dibaca dengan poinEsaiDariJson() seperti rekap, dan hasilnya objek baru yang disimpan apa adanya (tanpa JSON.stringify).
+ */
+export function gantiPoinEsai(nilai: Prisma.JsonValue | undefined, soalId: number, poin: number | null) {
+  const poinEsai = poinEsaiDariJson(nilai);
+  const kunci = String(soalId);
+  const lama = poinEsai[kunci] ?? null;
+  if (poin === null) delete poinEsai[kunci];
+  else poinEsai[kunci] = poin;
+  return { poinEsai, lama };
 }

@@ -32,13 +32,23 @@ export async function POST(req: Request, { params }: Ctx) {
   }
 }
 
-/** Finalkan / batalkan Final (SOAL-08, SOAL-09). */
+/** Finalkan / batalkan Final (SOAL-08, SOAL-09), dan sakelar paket: acak urutan soal per jenis, skor sebagian PGK. */
 export async function PATCH(req: Request, { params }: Ctx) {
   try {
     const id = Number((await params).id);
-    const { guru } = await aksesPaket(id, false);
-    const { aksi } = await req.json();
+    const { guru, paket } = await aksesPaket(id, false);
+    const { aksi, aktif } = await req.json();
     const ctx = konteksDari(req);
+    if (aksi === 'ACAK_SOAL' || aksi === 'PGK_PARSIAL') {
+      // Pengaturan paket hanya saat Draf, sama seperti mengubah soal. Draf tidak bisa dibuka lagi setelah sesi dimulai (paketTerkunci),
+      // jadi urutan soal dan aturan skor yang berlaku untuk siswa tidak pernah berubah setelah ujian dimulai.
+      if (typeof aktif !== 'boolean') throw new GalatApi(400, 'Nilai aktif harus true atau false.');
+      if (paket.status === 'FINAL') throw new GalatApi(409, 'Paket berstatus Final. Batalkan status Final terlebih dahulu untuk mengubah pengaturan paket.');
+      const acak = aksi === 'ACAK_SOAL';
+      await prisma.paketSoal.update({ where: { id }, data: acak ? { acakSoal: aktif } : { pgkParsial: aktif } });
+      await catatLog({ kode: acak ? 'PAKET_ACAK_SOAL' : 'PAKET_PGK_PARSIAL', aktorTipe: 'GURU', aktorId: guru.id, data: { paketId: id, aktif }, ctx });
+      return NextResponse.json({ ok: true });
+    }
     if (aksi === 'FINAL') {
       const soal = await prisma.soal.findMany({ where: { paketId: id }, include: { opsi: true }, orderBy: { nomor: 'asc' } });
       const v = validasiPaket(soal);

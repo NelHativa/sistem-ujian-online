@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { prisma } from './db';
-import { durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
+import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
 import { objekJson } from './kolomJson';
 import { durasiKunciMenit } from './kunciLayar';
 import { rekapKelas } from './rekap';
@@ -78,7 +78,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
       b.jamKumpul ? jam(b.jamKumpul) : '',
       b.caraKumpul ? LABEL_CARA_KUMPUL[b.caraKumpul] : '',
       b.jamMasuk ? `${b.dijawab}/${b.totalSoal}` : '',
-      b.jamMasuk ? `${b.skorObjektif}/${b.totalObjektif}` : '',
+      b.jamMasuk ? `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}` : '',
       b.nilaiSaran ?? '',
       b.nilaiAkhir ?? '',
       b.sudahDikoreksi ? 'Sudah' : 'Belum',
