@@ -14,6 +14,14 @@ export function batasKumpul(selesai: Date, t: Toleransi) {
   return new Date(selesai.getTime() + t.toleransiKumpulMenit * MENIT);
 }
 
+/**
+ * WAKTU-03: sesi dengan selesai pada atau sebelum batas ini sudah lewat toleransi kumpul pada saat `now`,
+ * sehingga penjadwal boleh menutupnya. Sama dengan `batasKumpul(selesai, t) <= now`.
+ */
+export function batasSelesaiUntukTutup(now: Date, t: Toleransi) {
+  return new Date(now.getTime() - t.toleransiKumpulMenit * MENIT);
+}
+
 export function faseSesi(
   sesi: { mulai: Date; selesai: Date; ditutupAt?: Date | null },
   t: Toleransi,

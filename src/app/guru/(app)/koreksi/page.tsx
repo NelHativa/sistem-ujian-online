@@ -23,7 +23,7 @@ export default async function DaftarKoreksi() {
       });
       const unik = new Set(peserta.map((p) => p.siswaId));
       const dinilai = new Set(peserta.filter((p) => p.nilai?.nilaiAkhir != null).map((p) => p.siswaId));
-      item.push({ s, kelas: k.kelas, total: unik.size, dinilai: dinilai.size });
+      item.push({ s, kelas: k.kelas, total: unik.size, dinilai: dinilai.size, dikunci: !!k.nilaiDikunciAt });
     }
   }
   return (
@@ -42,7 +42,7 @@ export default async function DaftarKoreksi() {
             </tr>
           </thead>
           <tbody>
-            {item.map(({ s, kelas, total, dinilai }) => (
+            {item.map(({ s, kelas, total, dinilai, dikunci }) => (
               <tr key={`${s.id}-${kelas.id}`} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap text-sm">
                   {tanggal(s.mulai)}
@@ -59,6 +59,11 @@ export default async function DaftarKoreksi() {
                   <span className={`lencana ${dinilai === total ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
                     {dinilai}/{total} dinilai
                   </span>
+                  {dikunci && (
+                    <span className="lencana ml-1 bg-slate-800 text-white">
+                      <Lock className="h-3 w-3" /> Dikunci
+                    </span>
+                  )}
                 </td>
                 <td className="text-right">
                   {s.ditutupAt ? (

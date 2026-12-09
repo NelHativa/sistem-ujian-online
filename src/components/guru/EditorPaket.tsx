@@ -1,15 +1,17 @@
 'use client';
 
-import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, ImageIcon, Lock, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, ImageIcon, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Modal } from '@/components/Modal';
+import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
 import { FormSoal, SoalEdit } from './FormSoal';
+import { ImporSoal } from './ImporSoal';
 import { Pratinjau } from './Pratinjau';
 
-type Paket = { id: number; judul: string; mapel: string; tingkat: string; jenisUjian: string; status: string; terkunci: boolean; jumlahSesi: number };
+type Paket = { id: number; judul: string; mapel: string; tingkat: string; jenisUjian: string; status: string; acakSoal: boolean; pgkParsial: boolean; terkunci: boolean; jumlahSesi: number };
 type Validasi = { masalah: string[]; perTipe: Record<string, number>; totalBobot: number; jumlah: number };
 
 const LABEL: Record<string, string> = { PG: 'Pilihan ganda', PGK: 'PG kompleks', BS: 'Benar/Salah', ESAI: 'Esai' };
@@ -22,6 +24,24 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
   const [galat, setGalat] = useState<string | null>(null);
   const [masalah, setMasalah] = useState<string[]>([]);
   const final = paket.status === 'FINAL';
+  // Pengaturan paket (PATCH aksi ACAK_SOAL / PGK_PARSIAL); server hanya menerimanya saat Draf.
+  const [atur, setAtur] = useState({ acakSoal: paket.acakSoal, pgkParsial: paket.pgkParsial });
+  const [simpanAtur, setSimpanAtur] = useState(false);
+
+  async function ubahAtur(kunci: keyof typeof atur, aktif: boolean) {
+    setGalat(null);
+    setAtur((a) => ({ ...a, [kunci]: aktif }));
+    setSimpanAtur(true);
+    const aksi = kunci === 'acakSoal' ? 'ACAK_SOAL' : 'PGK_PARSIAL';
+    const r = await fetch(`/api/guru/paket/${paket.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi, aktif }) });
+    setSimpanAtur(false);
+    if (!r.ok) {
+      setAtur((a) => ({ ...a, [kunci]: !aktif }));
+      setGalat((await r.json().catch(() => null))?.pesan ?? 'Gagal menyimpan pengaturan paket.');
+      return;
+    }
+    router.refresh();
+  }
 
   async function ubahStatus(aksi: 'FINAL' | 'DRAF') {
     setGalat(null);
@@ -67,6 +87,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
           <button className="btn-garis" onClick={() => setPratinjau(true)} disabled={!soal.length}>
             <Eye className="h-4 w-4" /> Pratinjau tampilan siswa
           </button>
+          {!final && <ImporSoal paketId={paket.id} />}
           {!final && (
             <button className="btn-primer" onClick={() => setEdit('baru')}>
               <Plus className="h-4 w-4" /> Tambah soal
@@ -119,7 +140,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                   </div>
                 )}
               </div>
-              <p className="mt-3 whitespace-pre-wrap text-[15px]">{s.teks}</p>
+              <TeksKaya teks={s.teks} className="mt-3 whitespace-pre-wrap text-[15px]" />
               {s.gambar.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {s.gambar.map((g) => (
@@ -133,15 +154,16 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                   {s.opsi.map((o, i) => (
                     <li key={i} className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm ${o.benar ? 'bg-emerald-50 font-semibold text-emerald-800' : 'bg-slate-50 text-slate-700'}`}>
                       {o.benar ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <span className="w-4 text-center text-xs text-slate-400">{String.fromCharCode(65 + i)}</span>}
-                      {o.teks}
+                      <TeksKaya teks={o.teks} inline />
                     </li>
                   ))}
                 </ul>
               ) : (
                 s.pedoman && (
-                  <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-sm text-slate-600">
-                    <strong className="text-slate-800">Pedoman (hanya guru):</strong> {s.pedoman}
-                  </p>
+                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-sm text-slate-600">
+                    <strong className="text-slate-800">Pedoman (hanya guru):</strong>
+                    <TeksKaya teks={s.pedoman} className="mt-1 whitespace-pre-wrap" />
+                  </div>
                 )
               )}
             </article>
@@ -168,6 +190,31 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                 <dd className="angka font-heading text-lg font-bold text-navy">{validasi.totalBobot}</dd>
               </div>
             </dl>
+            <div className="mt-4 space-y-2">
+              <Sakelar
+                ikon={<Shuffle className="h-4 w-4" />}
+                judul="Acak urutan soal"
+                keterangan="Tiap siswa mendapat urutan berbeda. Soal hanya bertukar tempat dengan soal sejenis, jadi susunan jenis soal tetap seperti di paket."
+                aktif={atur.acakSoal}
+                bisaDiubah={!final}
+                sibuk={simpanAtur}
+                onUbah={(v) => ubahAtur('acakSoal', v)}
+              />
+              <Sakelar
+                ikon={<Scale className="h-4 w-4" />}
+                judul="Skor sebagian PG kompleks"
+                keterangan="Poin = bobot × (benar dipilih − salah dipilih) ÷ jumlah kunci, minimal 0. Bila mati, PG kompleks hanya dapat poin jika semua pilihan tepat."
+                aktif={atur.pgkParsial}
+                bisaDiubah={!final}
+                sibuk={simpanAtur}
+                onUbah={(v) => ubahAtur('pgkParsial', v)}
+              />
+              {final && (
+                <p className="text-xs text-slate-500">
+                  {paket.terkunci ? 'Pengaturan tidak dapat diubah: sesi yang memakai paket ini sudah dimulai.' : 'Batalkan status Final untuk mengubah pengaturan.'}
+                </p>
+              )}
+            </div>
             <div className="mt-4">
               {validasi.masalah.length ? (
                 <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
@@ -215,7 +262,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
           }}
         />
       )}
-      {pratinjau && <Pratinjau soal={soal} onTutup={() => setPratinjau(false)} />}
+      {pratinjau && <Pratinjau soal={soal} acakSoal={atur.acakSoal} onTutup={() => setPratinjau(false)} />}
       {konfirmasi && (
         <Modal label="Konfirmasi" onTutup={() => setKonfirmasi(null)}>
           <h3 className="text-lg font-bold">{konfirmasi === 'FINAL' ? 'Finalkan paket soal?' : 'Batalkan status Final?'}</h3>
@@ -235,5 +282,28 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
         </Modal>
       )}
     </>
+  );
+}
+
+/** Sakelar pengaturan paket. Hanya bisa diubah saat Draf; dinonaktifkan sebentar selama menyimpan. */
+function Sakelar(p: {
+  ikon: React.ReactNode;
+  judul: string;
+  keterangan: string;
+  aktif: boolean;
+  bisaDiubah: boolean;
+  sibuk: boolean;
+  onUbah: (aktif: boolean) => void;
+}) {
+  return (
+    <label className={`flex items-start gap-3 rounded-xl border border-slate-200 p-3 ${p.bisaDiubah ? 'cursor-pointer hover:bg-slate-50' : 'opacity-70'}`}>
+      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-navy" checked={p.aktif} disabled={!p.bisaDiubah || p.sibuk} onChange={(e) => p.onUbah(e.target.checked)} />
+      <span className="text-sm">
+        <span className="flex items-center gap-1.5 font-semibold">
+          {p.ikon} {p.judul}
+        </span>
+        <span className="mt-0.5 block text-xs text-slate-600">{p.keterangan}</span>
+      </span>
+    </label>
   );
 }

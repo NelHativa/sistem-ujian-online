@@ -1,4 +1,5 @@
 import { prisma } from './db';
+import { poinEsaiDariJson } from './kolomJson';
 import { hitungNilai, parseIsi } from './penilaian';
 
 /**
@@ -29,8 +30,8 @@ export async function rekapKelas(sesiId: number, kelasId: number) {
       const p = susulan ?? milik[0];
       const ss = semuaSesi.find((x) => x.id === p.sesiId)!;
       const jawaban = new Map(p.jawaban.map((j) => [j.soalId, parseIsi(j.isi)]));
-      const poinEsai = JSON.parse(p.nilai?.poinEsai ?? '{}') as Record<string, number>;
-      const h = hitungNilai(ss.paket.soal, jawaban, poinEsai);
+      const poinEsai = poinEsaiDariJson(p.nilai?.poinEsai);
+      const h = hitungNilai(ss.paket.soal, jawaban, poinEsai, ss.paket);
       return {
         pesertaId: p.id,
         sesiId: p.sesiId,

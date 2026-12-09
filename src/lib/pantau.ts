@@ -2,6 +2,7 @@ import { prisma } from './db';
 import { sesiMasihAktif } from './auth';
 import { sudahDijawab, parseIsi } from './penilaian';
 import { getPengaturan } from './settings';
+import { batasUnggahFoto, durasiUnggahEfektif } from './unggahFoto';
 import { batasEdit, batasKumpul, faseSesi } from './waktu';
 
 export type StatusPeserta = 'BELUM_MASUK' | 'MENGERJAKAN' | 'SUDAH_KUMPUL' | 'TIDAK_HADIR';
@@ -67,9 +68,21 @@ export async function dataPantau(sesiId: number) {
 }
 
 /** Isi respons API pantau (dipakai admin dan guru pengawas). Tidak memuat isi soal maupun kunci jawaban. */
-export async function responsPantau(sesi: { id: number; token: string; mulai: Date; selesai: Date; ditutupAt: Date | null; paket: { status: string } }) {
+export async function responsPantau(sesi: {
+  id: number;
+  token: string;
+  mulai: Date;
+  selesai: Date;
+  ditutupAt: Date | null;
+  paketId: number;
+  durasiUnggahMenit: number | null;
+  paket: { status: string };
+}) {
   const t = await getPengaturan();
   const d = await dataPantau(sesi.id);
+  // Jo #2: jendela unggah foto hitungan, hanya relevan bila paket punya soal hitungan.
+  const perluUnggah = (await prisma.soal.count({ where: { paketId: sesi.paketId, hitungan: true } })) > 0;
+  const durasi = durasiUnggahEfektif(sesi.durasiUnggahMenit, t.durasiUnggahFotoMenit);
   return {
     serverNow: new Date().toISOString(),
     sesi: {
@@ -82,6 +95,12 @@ export async function responsPantau(sesi: { id: number; token: string; mulai: Da
       batasEdit: batasEdit(sesi.selesai, t).toISOString(),
       batasKumpul: batasKumpul(sesi.selesai, t).toISOString(),
       ditutup: !!sesi.ditutupAt,
+    },
+    unggahHitungan: {
+      perlu: perluUnggah,
+      menit: durasi.menit,
+      bawaan: durasi.bawaan,
+      batas: batasUnggahFoto(sesi.selesai, durasi.menit).toISOString(),
     },
     ...d,
   };

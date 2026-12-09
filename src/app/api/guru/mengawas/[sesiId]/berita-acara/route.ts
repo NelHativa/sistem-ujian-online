@@ -1,3 +1,4 @@
+import { StatusBeritaAcara } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { alasanTolakFinal, alasanTolakSimpan, BATAS_CATATAN, BATAS_RUANG, parseRekap, rekapKehadiran } from '@/lib/beritaAcara';
 import { prisma } from '@/lib/db';
@@ -51,8 +52,8 @@ export async function PUT(req: Request, { params }: Params) {
     const ruang = String(b.ruang ?? '').trim().slice(0, BATAS_RUANG);
     const catatan = String(b.catatan ?? '').trim().slice(0, BATAS_CATATAN);
     if (final && !ruang) throw new GalatApi(400, 'Isi nama ruang terlebih dahulu.');
-    const rekap = JSON.stringify(await rekapTerkini(sesi.id));
-    const data = { ruang, catatan, rekap, diisiOlehId: guru.id, ...(final ? { status: 'FINAL', finalAt: new Date() } : {}) };
+    const rekap = await rekapTerkini(sesi.id);
+    const data = { ruang, catatan, rekap, diisiOlehId: guru.id, ...(final ? { status: StatusBeritaAcara.FINAL, finalAt: new Date() } : {}) };
     await prisma.beritaAcara.upsert({ where: { sesiId: sesi.id }, create: { sesiId: sesi.id, ...data }, update: data });
     await catatLog({
       kode: final ? 'BERITA_ACARA_FINAL' : 'BERITA_ACARA_DISIMPAN',

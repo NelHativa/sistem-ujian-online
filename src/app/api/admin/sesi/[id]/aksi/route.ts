@@ -4,7 +4,10 @@ import { prisma } from '@/lib/db';
 import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { validasiPengawas } from '@/lib/pengawas';
+import { kumpulkanPeserta } from '@/lib/penutupan';
+import { getPengaturan } from '@/lib/settings';
 import { tokenDipakaiSesiLain, tokenUnik } from '@/lib/token';
+import { bacaDurasiUnggah, durasiUnggahEfektif } from '@/lib/unggahFoto';
 
 /** Tindakan admin (PANTAU-04, SESI-04). Setiap tindakan dicatat. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -30,18 +33,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       case 'PAKSA_KUMPUL': {
         const p = await ambilPeserta();
-        if (!p.jamMasuk || p.jamKumpul) throw new GalatApi(409, 'Siswa ini belum masuk ujian atau sudah mengumpulkan.');
-        await prisma.pesertaSesi.update({ where: { id: p.id }, data: { jamKumpul: now, caraKumpul: 'PAKSA_ADMIN', sedangKeluarSejak: null } });
-        await catatLog({ ...aktor, kode: 'KUMPUL_PAKSA_ADMIN', pesertaId: p.id, data: { admin: admin.username } });
+        const dikumpulkan = await prisma.$transaction(
+          (tx) => kumpulkanPeserta(tx, { pesertaIds: [p.id], cara: 'PAKSA_ADMIN', now, aktor: { ...aktor, data: { admin: admin.username } } }),
+          { timeout: 30_000 },
+        );
+        if (!dikumpulkan.length) throw new GalatApi(409, 'Siswa ini belum masuk ujian atau sudah mengumpulkan.');
         return NextResponse.json({ ok: true, pesan: `Jawaban ${p.siswa.nama} dikumpulkan paksa.` });
       }
       case 'PAKSA_KUMPUL_SEMUA': {
-        const list = await prisma.pesertaSesi.findMany({ where: { sesiId: sesi.id, jamMasuk: { not: null }, jamKumpul: null } });
-        for (const p of list) {
-          await prisma.pesertaSesi.update({ where: { id: p.id }, data: { jamKumpul: now, caraKumpul: 'PAKSA_ADMIN', sedangKeluarSejak: null } });
-          await catatLog({ ...aktor, kode: 'KUMPUL_PAKSA_ADMIN', pesertaId: p.id, data: { admin: admin.username, seluruhSesi: true } });
-        }
-        return NextResponse.json({ ok: true, pesan: `${list.length} siswa dikumpulkan paksa.` });
+        const dikumpulkan = await prisma.$transaction(
+          async (tx) => {
+            const kandidat = await tx.pesertaSesi.findMany({ where: { sesiId: sesi.id, jamMasuk: { not: null }, jamKumpul: null }, select: { id: true } });
+            return kumpulkanPeserta(tx, {
+              pesertaIds: kandidat.map((k) => k.id),
+              cara: 'PAKSA_ADMIN',
+              now,
+              aktor: { ...aktor, data: { admin: admin.username, seluruhSesi: true } },
+            });
+          },
+          { timeout: 30_000 },
+        );
+        return NextResponse.json({ ok: true, pesan: `${dikumpulkan.length} siswa dikumpulkan paksa.` });
       }
       case 'TOKEN_BUAT_ULANG':
       case 'TOKEN_EDIT': {
@@ -64,6 +76,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const nama = (await prisma.guru.findMany({ where: { id: { in: ids } }, select: { nama: true } })).map((g) => g.nama);
         await catatLog({ ...aktor, kode: 'PENGAWAS_DIATUR', data: { admin: admin.username, pengawas: nama } });
         return NextResponse.json({ ok: true, pesan: ids.length ? `Pengawas diatur: ${nama.join(', ')}.` : 'Semua pengawas dilepas dari sesi ini.' });
+      }
+      case 'ATUR_DURASI_UNGGAH': {
+        // Jo #2: durasi jendela unggah foto hitungan per sesi; null = kembali ke default global.
+        const d = bacaDurasiUnggah(b.menit);
+        if (!d.valid) throw new GalatApi(400, 'Durasi unggah harus bilangan bulat 1–120 menit.');
+        await prisma.sesiUjian.update({ where: { id: sesi.id }, data: { durasiUnggahMenit: d.menit } });
+        const efektif = durasiUnggahEfektif(d.menit, (await getPengaturan()).durasiUnggahFotoMenit);
+        await catatLog({ ...aktor, kode: 'ATUR_DURASI_UNGGAH', data: { admin: admin.username, lama: sesi.durasiUnggahMenit, baru: d.menit, menitEfektif: efektif.menit } });
+        return NextResponse.json({
+          ok: true,
+          pesan: efektif.bawaan
+            ? `Durasi unggah foto hitungan kembali ke default (${efektif.menit} menit setelah jam selesai).`
+            : `Durasi unggah foto hitungan diatur ${efektif.menit} menit setelah jam selesai.`,
+        });
       }
       default:
         throw new GalatApi(400, 'Aksi tidak dikenal.');

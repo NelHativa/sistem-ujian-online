@@ -4,6 +4,7 @@ import { Calculator, Check, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-r
 import { useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
+import { EditorTeksKaya, InputTeksKaya } from './EditorTeksKaya';
 
 export type SoalEdit = {
   id: number;
@@ -132,7 +133,7 @@ export function FormSoal({
         <label className="label" htmlFor="teks">
           {tipe === 'BS' ? 'Pernyataan' : 'Teks soal'}
         </label>
-        <textarea id="teks" className="input min-h-[100px] py-2.5" value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Tulis soal di sini…" />
+        <EditorTeksKaya id="teks" value={teks} onChange={setTeks} placeholder="Tulis soal di sini…" />
       </div>
 
       <div className="mt-3">
@@ -181,7 +182,7 @@ export function FormSoal({
           ) : (
             <ul className="space-y-2">
               {opsi.map((o, i) => (
-                <li key={i} className="flex items-center gap-2">
+                <li key={i} className="flex items-start gap-2">
                   <button
                     type="button"
                     onClick={() => setKunci(i)}
@@ -193,7 +194,7 @@ export function FormSoal({
                   >
                     {o.benar ? <Check className="h-4 w-4" /> : String.fromCharCode(65 + i)}
                   </button>
-                  <input className="input" value={o.teks} onChange={(e) => setOpsi((x) => x.map((y, j) => (j === i ? { ...y, teks: e.target.value } : y)))} placeholder={`Opsi ${String.fromCharCode(65 + i)}`} />
+                  <InputTeksKaya value={o.teks} onChange={(v) => setOpsi((x) => x.map((y, j) => (j === i ? { ...y, teks: v } : y)))} placeholder={`Opsi ${String.fromCharCode(65 + i)}`} />
                   <button
                     type="button"
                     className="btn-garis h-11 w-11 shrink-0 px-0"
@@ -223,7 +224,7 @@ export function FormSoal({
           <label className="label" htmlFor="pedoman">
             Pedoman jawaban (hanya terlihat oleh guru)
           </label>
-          <textarea id="pedoman" className="input min-h-[70px] py-2.5" value={pedoman} onChange={(e) => setPedoman(e.target.value)} />
+          <EditorTeksKaya id="pedoman" value={pedoman} onChange={setPedoman} tinggi="min-h-[70px]" />
         </div>
       )}
 

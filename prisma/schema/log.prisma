@@ -1,0 +1,26 @@
+// Log aktivitas: setiap aksi penting di sistem dicatat di sini (lihat src/lib/log.ts).
+
+enum TipeAktor {
+  SISWA
+  GURU
+  ADMIN
+  SISTEM
+  ANONIM
+}
+
+model LogAktivitas {
+  id        Int       @id @default(autoincrement())
+  aktorTipe TipeAktor
+  aktorId   String?
+  pesertaId Int?
+  sesiId    Int?
+  kode      String
+  data      Json      @default("{}")
+  waktu     DateTime  @default(now()) @db.Timestamptz(3)
+  ip        String?
+  perangkat String?
+
+  @@index([pesertaId])
+  @@index([sesiId])
+  @@index([sesiId, pesertaId, id])
+}

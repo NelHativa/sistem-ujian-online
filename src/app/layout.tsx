@@ -9,7 +9,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Ujian SMAS Bina Taruna',
-  description: 'Sistem Ujian Online SMAS Bina Taruna — demo fungsional',
+  description: 'Sistem Ujian Online SMAS Bina Taruna',
 };
 
 export const viewport: Viewport = {

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { tahunWIB } from '@/lib/format';
 import { Lambang } from './Logo';
 
 export function LoginShell({
@@ -29,7 +30,7 @@ export function LoginShell({
             Dapat dikerjakan dari laptop maupun HP. Waktu mengikuti jam server, setiap aktivitas selama ujian dicatat.
           </p>
         </div>
-        <p className="text-xs text-blue-200">Demo fungsional · data dummy · {new Date().getFullYear()}</p>
+        <p className="text-xs text-blue-200">Sistem Ujian Online · SMAS Bina Taruna · {tahunWIB(new Date())}</p>
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border-[40px] border-emas/10" />
       </section>
       <section className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">

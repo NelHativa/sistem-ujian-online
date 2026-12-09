@@ -1,0 +1,105 @@
+// Akun pengguna (siswa, guru, admin) dan sesi login.
+
+enum StatusSiswa {
+  AKTIF
+  PINDAH
+  KELUAR
+  LULUS
+}
+
+enum PeranAdmin {
+  UTAMA
+  GRUP
+}
+
+enum TipeAkun {
+  SISWA
+  GURU
+  ADMIN
+}
+
+model Siswa {
+  id                 Int           @id @default(autoincrement())
+  nis                String        @unique
+  nisn               String?       @unique
+  nama               String
+  tglLahir           String // YYYYMMDD
+  jk                 String // L | P
+  noUrut             Int
+  kelasId            Int
+  kelas              Kelas         @relation(fields: [kelasId], references: [id])
+  passwordHash       String
+  // Tugas #9: pengganti hapus permanen. Data siswa pindah, keluar, atau lulus tetap disimpan.
+  status             StatusSiswa   @default(AKTIF)
+  // Tugas #16: siswa wajib mengganti password pada login berikutnya.
+  harusGantiPassword Boolean       @default(false)
+  peserta            PesertaSesi[]
+}
+
+model Guru {
+  id                 Int            @id @default(autoincrement())
+  nomorInduk         String         @unique
+  jenisNomor         String // NUPTK | NRG | NPK | INTERNAL
+  nama               String
+  tglLahir           String
+  passwordHash       String
+  // Tugas #9: nonaktifkan akun tanpa menghapus data.
+  aktif              Boolean        @default(true)
+  // Tugas #16: guru wajib mengganti password pada login berikutnya.
+  harusGantiPassword Boolean        @default(false)
+  penugasan          Penugasan[]
+  paket              PaketSoal[]
+  mengawas           PengawasSesi[]
+}
+
+model Admin {
+  id                 Int         @id @default(autoincrement())
+  username           String      @unique
+  nama               String
+  peran              PeranAdmin
+  passwordHash       String
+  // Tugas #9: nonaktifkan akun tanpa menghapus data.
+  aktif              Boolean     @default(true)
+  // Tugas #16: admin wajib mengganti password pada login berikutnya.
+  harusGantiPassword Boolean     @default(false)
+  grup               AdminGrup[]
+}
+
+model AdminGrup {
+  adminId Int
+  grupId  Int
+  admin   Admin     @relation(fields: [adminId], references: [id])
+  grup    GrupKelas @relation(fields: [grupId], references: [id])
+
+  @@id([adminId, grupId])
+}
+
+model SesiLogin {
+  id        String   @id
+  akunTipe  TipeAkun
+  akunId    Int
+  perangkat String?
+  ip        String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  lastSeen  DateTime @default(now()) @db.Timestamptz(3)
+  aktif     Boolean  @default(true)
+
+  @@index([akunTipe, akunId, aktif])
+}
+
+model Captcha {
+  id        String   @id
+  jawaban   String
+  expiresAt DateTime @db.Timestamptz(3)
+}
+
+// Catatan setiap percobaan login, dipakai untuk pembatas percobaan (tugas #16).
+// kunci berbentuk "akun:<PERAN>:<id masuk>" atau "ip:<alamat>".
+model PercobaanLogin {
+  id       Int      @id @default(autoincrement())
+  kunci    String
+  berhasil Boolean
+  waktu    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([kunci, waktu])
+}

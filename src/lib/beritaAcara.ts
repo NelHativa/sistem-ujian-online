@@ -1,4 +1,6 @@
 // Aturan berita acara pelaksanaan ujian (fungsi murni, tanpa akses database).
+import type { Prisma } from '@prisma/client';
+import { objekJson } from './kolomJson';
 import type { FaseSesi } from './waktu';
 
 export type RekapKehadiran = {
@@ -32,12 +34,9 @@ export function rekapKehadiran(peserta: PesertaRekap[]): RekapKehadiran {
 
 export const REKAP_KOSONG: RekapKehadiran = { terdaftar: 0, hadir: 0, terlambat: 0, tidakHadir: 0, belumMasuk: 0, pelanggar: 0, daftarTidakHadir: [] };
 
-export function parseRekap(json: string | null | undefined): RekapKehadiran {
-  try {
-    return { ...REKAP_KOSONG, ...(JSON.parse(json ?? '{}') as Partial<RekapKehadiran>) };
-  } catch {
-    return REKAP_KOSONG;
-  }
+/** Rekap dari kolom Json. Nilai yang bukan objek dibaca sebagai rekap kosong. */
+export function parseRekap(json: Prisma.JsonValue | undefined): RekapKehadiran {
+  return { ...REKAP_KOSONG, ...(objekJson(json) as Partial<RekapKehadiran>) };
 }
 
 /**

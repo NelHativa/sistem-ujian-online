@@ -3,13 +3,13 @@
 import { ArrowLeft, Calculator, CheckCircle2, Clock, KeyRound, Loader2, Lock, Play, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Captcha, CaptchaHandle } from '@/components/Captcha';
+import { useCallback, useEffect, useState } from 'react';
 import { Lambang } from '@/components/Logo';
 import { formatSisa, jamServerSekarang, sinkronJam } from '@/lib/jamServer';
 import { bukaIzinSuara } from '@/lib/sirine';
 import { Identitas, LayarUjian } from './LayarUjian';
 import { INSTRUKSI_HITUNGAN, JawabanSiswa, SoalSiswa } from './tipe';
+import { UnggahHitungan } from './UnggahHitungan';
 
 type Data = {
   serverNow: string;
@@ -20,6 +20,9 @@ type Data = {
   pesertaId: number;
   jamKumpul: string | null;
   pelanggaran: number;
+  terkunciSampai: string | null;
+  suaraSirine: boolean;
+  tokenTerkunciSampai: string | null;
   jumlahSoal?: number;
   adaHitungan: boolean;
   toleransi: { edit: number; kumpul: number };
@@ -91,6 +94,8 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
           soal={data.soal ?? []}
           jawabanAwal={data.jawaban ?? {}}
           pelanggaranAwal={data.pelanggaran}
+          terkunciSampaiAwal={data.terkunciSampai}
+          suaraSirine={data.suaraSirine}
           onSelesai={(jamKumpul) => {
             try {
               localStorage.removeItem(`ujian-antrean-${data.pesertaId}`);
@@ -117,6 +122,10 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
                 Waktu kumpul: <strong className="angka font-mono text-slate-900">{fmtJam(data.jamKumpul, true)} WIB</strong>
               </p>
             )}
+            {/* Jo #2: unggah foto/PDF lembar hitungan setelah selesai; tidak tampil bila paket tanpa soal hitungan. */}
+            <div className="mt-4 text-left">
+              <UnggahHitungan sesiId={sesiId} />
+            </div>
             <p className="mt-3 text-xs text-slate-500">Nilai tidak ditampilkan kepada siswa. Terima kasih telah mengerjakan dengan jujur.</p>
             <button className="btn-primer mt-6 w-full" onClick={() => router.push('/ujian')}>
               <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
@@ -223,25 +232,45 @@ function BelumMulai({ data, onMulai }: { data: Data; onMulai: () => void }) {
 
 function MasukkanToken({ data, sesiId, onBerhasil }: { data: Data; sesiId: number; onBerhasil: () => void }) {
   const [token, setToken] = useState('');
-  const [captcha, setCaptcha] = useState('');
-  const [captchaId, setCaptchaId] = useState<string | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
-  const capRef = useRef<CaptchaHandle>(null);
+  /** Akhir kunci token dalam jam server (ms) setelah terlalu banyak percobaan salah (Jo #6). */
+  const [kunciSampai, setKunciSampai] = useState<number | null>(() => (data.tokenTerkunciSampai ? Date.parse(data.tokenTerkunciSampai) : null));
+  const [now, setNow] = useState(() => jamServerSekarang());
+  const terkunci = kunciSampai != null && kunciSampai > now;
+
+  useEffect(() => {
+    if (kunciSampai == null) return;
+    const id = setInterval(() => {
+      const t = jamServerSekarang();
+      setNow(t);
+      if (t >= kunciSampai) {
+        setKunciSampai(null);
+        setGalat(null);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [kunciSampai]);
+
   async function kirim(e: React.FormEvent) {
     e.preventDefault();
+    if (terkunci) return;
     setProses(true);
     setGalat(null);
     try {
       const r = await fetch(`/api/ujian/${sesiId}/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, captcha, captchaId }),
+        body: JSON.stringify({ token }),
       });
       const j = await r.json();
       if (!r.ok) {
-        setGalat(j.pesan);
-        capRef.current?.muatUlang();
+        setGalat(j.pesan ?? 'Token tidak dapat diperiksa. Coba lagi.');
+        if (r.status === 429 && j.tokenTerkunciSampai) {
+          if (j.serverNow) sinkronJam(j.serverNow);
+          setNow(jamServerSekarang());
+          setKunciSampai(Date.parse(j.tokenTerkunciSampai));
+        }
         return;
       }
       onBerhasil();
@@ -272,17 +301,22 @@ function MasukkanToken({ data, sesiId, onBerhasil }: { data: Data; sesiId: numbe
             inputMode="numeric"
             autoComplete="off"
             placeholder="••••••"
+            disabled={terkunci}
             required
           />
         </div>
-        <Captcha ref={capRef} nilai={captcha} onUbah={setCaptcha} onId={setCaptchaId} />
         {galat && (
           <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
             {galat}
           </p>
         )}
-        <button className="btn-primer w-full" disabled={proses || token.length !== 6 || captcha.length < 5}>
-          {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Lanjut
+        {terkunci && kunciSampai != null && (
+          <p className="text-center text-sm text-slate-600" aria-live="polite">
+            Coba lagi dalam <strong className="angka font-mono text-slate-900">{formatSisa(kunciSampai - now)}</strong>
+          </p>
+        )}
+        <button className="btn-primer w-full" disabled={proses || terkunci || token.length !== 6}>
+          {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : terkunci ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />} Lanjut
         </button>
         <Link href="/ujian" className="btn-garis w-full">
           Batal
@@ -320,8 +354,8 @@ function Konfirmasi({ data, sesiId, onMulai }: { data: Data; sesiId: number; onM
   const aturan = [
     'Waktu mengikuti jam server. Ujian berakhir pada jam selesai yang sama untuk semua peserta, termasuk yang masuk terlambat.',
     'Jawaban tersimpan otomatis setiap kali berubah. Bila koneksi terputus, jawaban disimpan sementara di perangkat.',
-    'Seluruh aktivitas selama ujian dicatat, termasuk keluar dari halaman ujian, pindah aplikasi, dan tangkapan layar.',
-    'Keluar dari halaman ujian dihitung pelanggaran. Pelanggaran ke-3 dan seterusnya membunyikan sirine dan ditandai di layar pengawas.',
+    'Keluar dari halaman ujian atau pindah aplikasi dicatat dan dihitung pelanggaran. Tangkapan layar tidak diizinkan.',
+    'Setiap pelanggaran mengunci layar: 1 menit untuk pelanggaran ke-1 dan ke-2, 5 menit untuk ke-3 dan seterusnya. Waktu ujian tetap berjalan selama terkunci, dan pelanggaran ke-3 ditandai di layar pengawas.',
     'Klik kanan, salin, tempel, dan cetak dinonaktifkan. Layar akan dipertahankan tetap menyala.',
     `Setelah jam selesai, Anda punya ${data.toleransi.edit} menit untuk menuntaskan jawaban, lalu jawaban terkunci dan hanya bisa dikumpulkan. Sistem mengumpulkan otomatis ${data.toleransi.kumpul} menit setelah jam selesai.`,
   ];

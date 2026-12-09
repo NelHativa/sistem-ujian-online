@@ -26,6 +26,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
       pesertaId: k.peserta.id,
       jamKumpul: k.peserta.jamKumpul?.toISOString() ?? null,
       pelanggaran: k.peserta.pelanggaran,
+      // Kunci layar pelanggaran disimpan di server agar tetap tampil setelah reload (Jo #4).
+      terkunciSampai: k.peserta.terkunciSampai?.toISOString() ?? null,
+      suaraSirine: k.t.suaraSirine,
+      // Batas percobaan token (Jo #6): agar hitung mundur tetap tampil setelah reload di langkah token.
+      tokenTerkunciSampai: k.peserta.tokenTerkunciSampai?.toISOString() ?? null,
       adaHitungan: false,
       toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit },
     };

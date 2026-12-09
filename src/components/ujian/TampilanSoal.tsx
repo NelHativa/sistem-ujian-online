@@ -2,6 +2,8 @@
 
 import { Calculator, Check, Maximize2, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Portal } from '@/components/Portal';
+import { TeksKaya } from '@/components/TeksKaya';
 import { HURUF, INSTRUKSI_HITUNGAN, IsiJawaban, SoalSiswa } from './tipe';
 
 const LABEL_TIPE: Record<string, string> = {
@@ -21,19 +23,24 @@ type Props = {
   onUbah: (isi: IsiJawaban, segera: boolean) => void;
   terkunci?: boolean;
   blokirTempel?: boolean;
+  /** Elemen tambahan di kanan judul soal (mis. kontrol zoom & mode gelap di layar ujian). */
+  aksi?: React.ReactNode;
 };
 
-export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel = true }: Props) {
+export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel = true, aksi }: Props) {
   const [zoom, setZoom] = useState<string | null>(null);
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="font-heading text-lg font-bold text-navy">Soal {soal.nomor}</span>
-        <span className="lencana bg-slate-100 text-slate-600">{LABEL_TIPE[soal.tipe] ?? soal.tipe}</span>
+      <div className="mb-3 flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <span className="font-heading text-lg font-bold text-navy dark:text-blue-300">Soal {soal.nomor}</span>
+          <span className="lencana bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{LABEL_TIPE[soal.tipe] ?? soal.tipe}</span>
+        </div>
+        {aksi}
       </div>
 
       {soal.hitungan && (
-        <div className="mb-4 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mb-4 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-200">
           <Calculator className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             <strong>Soal hitungan.</strong> {INSTRUKSI_HITUNGAN}
@@ -41,7 +48,7 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
         </div>
       )}
 
-      <p className="whitespace-pre-wrap text-[16px] leading-relaxed text-slate-900">{soal.teks}</p>
+      <TeksKaya teks={soal.teks} className="teks-soal whitespace-pre-wrap break-words leading-relaxed text-slate-900 dark:text-slate-100" />
 
       {soal.gambar.length > 0 && (
         <div className="mt-4 grid gap-3">
@@ -50,7 +57,7 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
               key={g}
               type="button"
               onClick={() => setZoom(g)}
-              className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-white"
+              className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-600 dark:p-2"
               aria-label="Perbesar gambar"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,7 +71,7 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
       )}
 
       <div className="mt-5">
-        {soal.tipe === 'PGK' && <p className="mb-2 text-sm font-medium text-slate-600">Pilih semua jawaban yang benar (boleh lebih dari satu).</p>}
+        {soal.tipe === 'PGK' && <p className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-400">Pilih semua jawaban yang benar (boleh lebih dari satu).</p>}
         {(soal.tipe === 'PG' || soal.tipe === 'PGK') && (
           <ul className="space-y-2.5">
             {soal.opsi.map((o, i) => {
@@ -81,19 +88,21 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
                         onUbah(dipilih ? arr.filter((x) => x !== o.id) : [...arr, o.id], true);
                       }
                     }}
-                    className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left text-[15px] transition-colors disabled:cursor-not-allowed ${
-                      dipilih ? 'border-navy bg-navy-light' : 'border-slate-200 bg-white hover:border-slate-300'
+                    className={`teks-opsi flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed ${
+                      dipilih
+                        ? 'border-navy bg-navy-light dark:border-blue-400 dark:bg-blue-950'
+                        : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-500'
                     } ${terkunci ? 'opacity-70' : ''}`}
                     aria-pressed={dipilih}
                   >
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center font-heading text-sm font-bold ${
                         soal.tipe === 'PGK' ? 'rounded-md' : 'rounded-full'
-                      } ${dipilih ? 'bg-navy text-white' : 'border border-slate-300 text-slate-600'}`}
+                      } ${dipilih ? 'bg-navy text-white dark:bg-blue-500' : 'border border-slate-300 text-slate-600 dark:border-slate-500 dark:text-slate-300'}`}
                     >
                       {soal.tipe === 'PGK' && dipilih ? <Check className="h-4 w-4" /> : HURUF[i]}
                     </span>
-                    <span className="flex-1">{o.teks}</span>
+                    <TeksKaya teks={o.teks} inline className="min-w-0 flex-1 break-words" />
                   </button>
                 </li>
               );
@@ -112,12 +121,12 @@ export function TampilanSoal({ soal, isi, onUbah, terkunci = false, blokirTempel
                   disabled={terkunci}
                   onClick={() => onUbah(dipilih ? null : o.id, true)}
                   aria-pressed={dipilih}
-                  className={`flex min-h-[60px] items-center justify-center gap-2 rounded-xl border-2 font-heading text-base font-bold transition-colors disabled:cursor-not-allowed ${
+                  className={`teks-soal flex min-h-[60px] items-center justify-center gap-2 rounded-xl border-2 font-heading font-bold transition-colors disabled:cursor-not-allowed ${
                     dipilih
                       ? benar
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                        : 'border-rose-600 bg-rose-50 text-rose-700'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950 dark:text-rose-300'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-500'
                   }`}
                 >
                   {benar ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />} {o.teks}
@@ -164,7 +173,7 @@ function KolomEsai({
       </label>
       <textarea
         id="esai"
-        className="input min-h-[160px] resize-y py-2.5 leading-relaxed"
+        className="input teks-opsi min-h-[160px] resize-y py-2.5 leading-relaxed"
         value={teks}
         disabled={terkunci}
         placeholder={hitungan ? 'Tuliskan jawaban akhir di sini…' : 'Ketik jawaban di sini…'}
@@ -179,7 +188,7 @@ function KolomEsai({
         spellCheck={false}
         autoComplete="off"
       />
-      <p className="mt-1 text-right text-xs text-slate-400">{teks.length} karakter</p>
+      <p className="mt-1 text-right text-xs text-slate-400 dark:text-slate-500">{teks.length} karakter</p>
     </div>
   );
 }
@@ -187,6 +196,7 @@ function KolomEsai({
 function ZoomGambar({ src, onTutup }: { src: string; onTutup: () => void }) {
   const [skala, setSkala] = useState(1);
   return (
+    <Portal>
     <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950/95" role="dialog" aria-label="Gambar diperbesar">
       <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex gap-2">
@@ -213,5 +223,6 @@ function ZoomGambar({ src, onTutup }: { src: string; onTutup: () => void }) {
         />
       </div>
     </div>
+    </Portal>
   );
 }

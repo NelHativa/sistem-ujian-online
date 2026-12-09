@@ -13,6 +13,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     { href: '/admin/beranda', label: 'Jadwal & Pemantauan' },
     { href: '/admin/sesi/baru', label: 'Buat sesi' },
     { href: '/admin/data', label: 'Data master' },
+    { href: '/admin/leger', label: 'Leger nilai' },
   ];
   if (admin.peran === 'UTAMA') menu.push({ href: '/admin/pengaturan', label: 'Pengaturan' });
   return (

@@ -26,7 +26,7 @@ export async function PUT(req: Request, { params }: Ctx) {
           bobot: s.bobot,
           hitungan: s.hitungan,
           pedoman: s.pedoman,
-          gambar: JSON.stringify(s.gambar),
+          gambar: s.gambar,
           opsi: { create: s.opsi.map((o, urutan) => ({ ...o, urutan })) },
         },
       }),

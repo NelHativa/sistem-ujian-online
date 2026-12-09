@@ -31,7 +31,8 @@ describe('berita acara pengawas', () => {
   });
 
   it('rekap tersimpan yang rusak dibaca sebagai rekap kosong', () => {
-    expect(parseRekap('bukan json').terdaftar).toBe(0);
-    expect(parseRekap('{"hadir":4}').hadir).toBe(4);
+    expect(parseRekap(null).terdaftar).toBe(0);
+    expect(parseRekap('bukan objek').terdaftar).toBe(0);
+    expect(parseRekap({ hadir: 4 }).hadir).toBe(4);
   });
 });

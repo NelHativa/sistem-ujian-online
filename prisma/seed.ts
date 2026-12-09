@@ -1,28 +1,38 @@
 /**
- * Seed data dummy demo Sistem Ujian Online SMAS Bina Taruna.
+ * Seed data contoh untuk pengembangan lokal (bukan untuk produksi).
  *
  * Pemakaian:
- *   npm run demo:reset                      -> reset DB, jadwal relatif terhadap "sekarang"
- *   npm run demo:reset -- --mulai 09:00     -> jadwal relatif terhadap jam mulai demo (WIB, hari ini)
+ *   npm run dev:reset                       -> reset DB, jadwal relatif terhadap "sekarang"
+ *   npm run dev:reset -- --mulai 09:00      -> jadwal relatif terhadap jam mulai (WIB, hari ini)
+ *   npm run seed:dev                        -> hanya mengisi data, tanpa menghapus (DB harus kosong)
  *
- * Jadwal (T = jam mulai demo):
- *   - Sejarah Indonesia XI IPA 1 : T-5 menit  s.d. T+38 menit (berakhir saat segmen 6)
- *   - Biologi XI IPA 1           : T+15 menit s.d. T+100 menit (paket masih Draf; difinalkan guru di segmen 2)
- *   - Matematika XI IPA 1 & XI IPS 1 : kemarin 07:30–09:00, sudah ditutup dan berisi jawaban (segmen 7 & 8)
+ * Jadwal (T = jam acuan, default "sekarang"):
+ *   - Sejarah Indonesia XI IPA 1 : T-5 menit  s.d. T+38 menit (sedang berlangsung)
+ *   - Biologi XI IPA 1           : T+15 menit s.d. T+100 menit (paket masih Draf, untuk mencoba finalisasi oleh guru)
+ *   - Matematika XI IPA 1 & XI IPS 1 : kemarin 07:30–09:00, sudah ditutup dan berisi jawaban (untuk koreksi dan rekap)
+ * Pemetaan jadwal ini ke skenario demo 28 Nov 2026 ada di docs/arsip/demo-2026-11.md.
  *   - Matematika X IPA 1         : besok 07:30–09:00 (paket Draf, tampil merah di dashboard Admin Angkatan X)
  * Semua nama dan nomor induk fiktif.
  */
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { copyFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'fs';
 import path from 'path';
 import { rekapKehadiran } from '../src/lib/beritaAcara';
+import { pastikanDataPengembangan } from '../scripts/penjaga-dev';
 
 try {
   process.loadEnvFile('.env');
 } catch {
   /* .env opsional */
 }
+pastikanDataPengembangan();
+
+// Nilai di bawah hanya untuk data pengembangan. Produksi memakai menu Pengaturan dan `npm run setup`.
+const PASSWORD_ADMIN_CONTOH = 'BinaTaruna2026';
+const TOLERANSI_EDIT_CONTOH_MENIT = 1;
+const TOLERANSI_KUMPUL_CONTOH_MENIT = 3;
+
 const prisma = new PrismaClient();
 const MENIT = 60_000;
 
@@ -31,8 +41,8 @@ function arg(nama: string) {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-function jamDemo(): Date {
-  const m = arg('mulai') ?? process.env.DEMO_MULAI;
+function jamAcuan(): Date {
+  const m = arg('mulai') ?? process.env.JAM_MULAI_DEV;
   const now = new Date();
   if (!m) {
     now.setSeconds(0, 0);
@@ -99,7 +109,7 @@ async function buatPaket(args: {
         tipe: s.tipe,
         teks: s.teks,
         bobot: s.bobot ?? 1,
-        gambar: JSON.stringify(s.gambar ?? []),
+        gambar: s.gambar ?? [],
         hitungan: s.hitungan ?? false,
         pedoman: s.pedoman ?? null,
         opsi: { create: (s.opsi ?? []).map(([teks, benar], urutan) => ({ teks, benar, urutan })) },
@@ -110,8 +120,8 @@ async function buatPaket(args: {
 }
 
 async function main() {
-  const T = jamDemo();
-  console.log(`Jam mulai demo (T): ${T.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`);
+  const T = jamAcuan();
+  console.log(`Jam acuan jadwal (T): ${T.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`);
 
   // Salin gambar contoh ke folder unggahan.
   const uploads = path.join(process.cwd(), 'data', 'uploads');
@@ -128,10 +138,10 @@ async function main() {
     namaSekolah: 'SMAS Bina Taruna',
     tahunAjaran: '2026/2027',
     semester: 'Ganjil',
-    toleransiEditMenit: process.env.TOLERANSI_EDIT_MENIT ?? '1',
-    toleransiKumpulMenit: process.env.TOLERANSI_KUMPUL_MENIT ?? '15',
+    toleransiEditMenit: String(TOLERANSI_EDIT_CONTOH_MENIT),
+    toleransiKumpulMenit: String(TOLERANSI_KUMPUL_CONTOH_MENIT),
     batasTerlambatDefault: '10',
-    // Fitur ganti password dimatikan untuk demo; Admin Utama dapat menyalakannya di menu Pengaturan.
+    // Fitur ganti password dimatikan secara default; Admin Utama dapat menyalakannya di menu Pengaturan.
     gantiPasswordAktif: '0',
   };
   for (const [kunci, nilai] of Object.entries(pengaturan)) await prisma.pengaturan.create({ data: { kunci, nilai } });
@@ -244,13 +254,12 @@ async function main() {
   });
 
   // Admin
-  const pwAdmin = process.env.ADMIN_PASSWORD ?? 'BinaTaruna2026';
-  await prisma.admin.create({ data: { username: 'admin.utama', nama: 'Operator Sekolah (Admin Utama)', peran: 'UTAMA', passwordHash: hash(pwAdmin) } });
+  await prisma.admin.create({ data: { username: 'admin.utama', nama: 'Operator Sekolah (Admin Utama)', peran: 'UTAMA', passwordHash: hash(PASSWORD_ADMIN_CONTOH) } });
   await prisma.admin.create({
-    data: { username: 'admin.x', nama: 'Admin Angkatan X', peran: 'GRUP', passwordHash: hash(pwAdmin), grup: { create: { grupId: gX.id } } },
+    data: { username: 'admin.x', nama: 'Admin Angkatan X', peran: 'GRUP', passwordHash: hash(PASSWORD_ADMIN_CONTOH), grup: { create: { grupId: gX.id } } },
   });
   await prisma.admin.create({
-    data: { username: 'admin.xi', nama: 'Admin Angkatan XI', peran: 'GRUP', passwordHash: hash(pwAdmin), grup: { create: { grupId: gXI.id } } },
+    data: { username: 'admin.xi', nama: 'Admin Angkatan XI', peran: 'GRUP', passwordHash: hash(PASSWORD_ADMIN_CONTOH), grup: { create: { grupId: gXI.id } } },
   });
 
   // Mapel & penugasan
@@ -555,7 +564,7 @@ async function main() {
       sesiId: sesiMat.id,
       ruang: 'Lab Komputer 1',
       catatan: 'Ujian berjalan tertib. Satu siswa sempat keluar tab beberapa kali dan sudah ditegur pengawas.',
-      rekap: JSON.stringify(rekapMat),
+      rekap: rekapMat,
       status: 'FINAL',
       diisiOlehId: guruMat.id,
       finalAt: new Date(selesaiMat.getTime() + (t.kumpul + 5) * MENIT),
@@ -613,7 +622,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
     const perangkat = idx % 3 === 0 ? 'Laptop/PC · Windows · Chrome' : 'HP · Android · Chrome';
 
     let durasiTotal = 0;
-    const logs: { kode: string; waktu: Date; data: Record<string, unknown> }[] = [
+    const logs: { kode: string; waktu: Date; data: Prisma.InputJsonObject }[] = [
       { kode: 'LOGIN_BERHASIL', waktu: new Date(jamMasuk.getTime() - 3 * MENIT), data: { id: p.siswa.nisn ?? p.siswa.nis } },
       { kode: 'TOKEN_BENAR', waktu: new Date(jamMasuk.getTime() - 1 * MENIT), data: {} },
       { kode: 'MASUK_UJIAN', waktu: jamMasuk, data: { kehadiran } },
@@ -623,7 +632,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
     const kualitas = 0.45 + rnd() * 0.5;
     let menitKe = 4;
     for (const soal of paket.soal) {
-      let isi: unknown = null;
+      let isi: number | number[] | string | null = null;
       if (soal.tipe === 'ESAI') {
         const pilihan = jawabanEsai[soal.nomor];
         isi = pilihan[Math.floor(rnd() * pilihan.length)][0];
@@ -638,7 +647,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
       if (isi == null) continue;
       const w = new Date(jamMasuk.getTime() + menitKe * MENIT);
       menitKe += 3 + Math.floor(rnd() * 6);
-      await prisma.jawaban.create({ data: { pesertaId: p.id, soalId: soal.id, isi: JSON.stringify(isi) } });
+      await prisma.jawaban.create({ data: { pesertaId: p.id, soalId: soal.id, isi } });
       logs.push({ kode: 'JAWABAN_DISIMPAN', waktu: w, data: { nomor: soal.nomor, isi } });
     }
 
@@ -677,7 +686,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
           aktorId: String(p.siswaId),
           pesertaId: p.id,
           sesiId,
-          data: JSON.stringify(l.data),
+          data: l.data,
           waktu: l.waktu,
           ip: '192.168.1.' + (20 + idx),
           perangkat,
@@ -687,7 +696,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
 
     if (sudahDinilai.has(nama)) {
       const nilai = 70 + Math.floor(rnd() * 25);
-      await prisma.nilai.create({ data: { pesertaId: p.id, poinEsai: '{}', nilaiAkhir: nilai, diisiOleh: namaGuru } });
+      await prisma.nilai.create({ data: { pesertaId: p.id, poinEsai: {}, nilaiAkhir: nilai, diisiOleh: namaGuru } });
     }
   }
 }

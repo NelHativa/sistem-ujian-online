@@ -19,7 +19,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
   ];
   return (
     <>
-      <JudulHalaman judul="Data master" sub="Mode lihat. Pada demo, data diisi lewat seed; import Excel/Dapodik masuk Fase Pilot." />
+      <JudulHalaman judul="Data master" sub="Data siswa, guru, dan kelas." />
       <div className="mb-3 flex gap-1">
         {tabs.map(([k, l]) => (
           <a key={k} href={`?tab=${k}`} className={`btn btn-kecil ${tab === k ? 'bg-navy text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>

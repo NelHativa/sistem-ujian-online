@@ -9,7 +9,7 @@ Kode kebutuhan PRD (AUTH-xx, SOAL-xx, dst.) dicantumkan hanya bila sudah dipakai
 ## Asumsi
 
 - Versi full dipakai **satu sekolah** (SMAS Bina Taruna) untuk PTS/PAS/PAT/US, dengan target sekitar **1.000 pengguna** dan beberapa ratus siswa ujian serentak (sesuai catatan "Fase Pilot" di README).
-- Server tetap bisa dijalankan di jaringan lokal sekolah (ujian tanpa internet), tetapi juga siap di-deploy ke server/VPS.
+- Server berjalan di **VPS** dan diakses lewat internet (diputuskan tim 7 Desember 2026), bukan di jaringan lokal sekolah.
 - Inti aturan yang sudah ada tetap dipertahankan: waktu ditentukan server, token per sesi, satu sesi aktif untuk siswa, kunci jawaban tidak dikirim ke perangkat, log aktivitas lengkap.
 
 Kalau asumsi ini salah (misalnya ternyata multi-sekolah atau wajib cloud), prioritas di bawah perlu disusun ulang. Lihat bagian [Keputusan yang perlu diambil](#keputusan-yang-perlu-diambil).
@@ -149,14 +149,14 @@ Di MVP, reset login dan paksa kumpul hanya bisa dilakukan admin. Di lapangan, tu
 | Teks "demo" di UI | `LoginShell.tsx` ("Demo fungsional · data dummy"), `layout.tsx` (meta description), `FormPengaturan.tsx`, halaman Data master | Membingungkan pengguna sungguhan | Ganti dengan teks produksi |
 | `TOLERANSI_*_MENIT` di `.env` | `.env.example`, seed | Dua sumber nilai (env dan tabel Pengaturan) membingungkan | Hapus dari env, cukup lewat menu Pengaturan |
 | `ADMIN_PASSWORD` bersama | `.env.example`, seed | Satu password untuk semua admin | Ganti dengan akun admin per orang (lihat 1.1) |
-| Server HTTPS buatan sendiri & mkcert | `scripts/https-server.ts`, `start:https`, folder `certs/` | Cocok untuk demo laptop, tidak untuk server | Ganti dengan reverse proxy (lihat 2.2). Untuk server di LAN sekolah, CA internal tetap bisa dipakai lewat proxy |
+| Server HTTPS buatan sendiri & mkcert | `scripts/https-server.ts`, `start:https`, folder `certs/` | Cocok untuk demo laptop, tidak untuk server | Ganti dengan reverse proxy di VPS dan sertifikat Let's Encrypt (lihat 2.2) |
 | `allowedDevOrigins` | `next.config.ts` | Hanya relevan untuk `next dev` di LAN | Boleh tetap, tetapi pastikan produksi tidak memakai `next dev` |
 | Captcha di halaman token | `token/route.ts` | Siswa sudah melewati captcha saat login, dan token sudah dibatasi sesi login. Captcha kedua menambah gesekan saat ratusan siswa masuk bersamaan | Ganti dengan rate limit percobaan token per peserta (lihat 2.4) |
 | Guru/admin: login baru menendang sesi lama | `auth/login/route.ts` | Dibuat agar presenter mudah pindah perangkat | Pertimbangkan izinkan beberapa sesi staf, atau tampilkan daftar perangkat aktif yang bisa dicabut |
 | Sirine suara di HP | `src/lib/sirine.ts`, `LayarUjian.tsx` | Browser HP sering menahan suara tab di latar, dan sirine di kelas bisa mengganggu ruang lain | Jadikan opsi di Pengaturan (aktif/nonaktif). Notifikasi di dashboard pengawas tetap jalan |
 | Log isi esai penuh | `jawaban/route.ts` | Memperbesar DB (lihat 2.1) | Catat ringkasan saja |
 | Tipe `.svg` di route gambar | `src/app/api/gambar/[nama]/route.ts` | Unggahan hanya menerima PNG/JPG, jadi entri SVG tidak terpakai | Hapus |
-| Folder `contoh-gambar/` | root repo | Aset demo segmen 2 | Pindahkan ke fixture test atau hapus |
+| Folder `contoh-gambar/` | root repo | Aset demo segmen 2 | Pindahkan ke fixture test atau hapus. **Selesai 8 Des 2026:** dipindah ke `docs/arsip/aset-demo/` |
 | Bagian demo di dokumen | `README.md` (akun demo, skenario segmen), `CONTEXT.md` (checklist demo) | Sudah lewat | Pindahkan ke `docs/arsip/demo-2026-11.md`, lalu tulis ulang README untuk instalasi produksi |
 
 ---
@@ -178,7 +178,7 @@ Setiap tahap ditutup dengan `/cek` (typecheck, test, build) dan uji coba di satu
 
 ## Keputusan yang perlu diambil
 
-- **Lokasi server**: tetap di LAN sekolah (ujian tanpa internet), di cloud/VPS, atau keduanya? Ini menentukan pilihan TLS, backup, dan apakah aturan "tanpa internet" tetap mengikat.
+- ~~**Lokasi server**~~: diputuskan 7 Desember 2026, memakai **VPS**. Rincian dampaknya ada di `docs/PEMBAGIAN-TUGAS.md` bagian "Server: VPS".
 - **Skala**: jumlah maksimum siswa ujian serentak, dan apakah aplikasi akan dipakai sekolah lain di yayasan (multi-tenant).
 - **Peran pengawas**: akun baru, atau guru yang ditugaskan per sesi?
 - **Nilai untuk siswa**: apakah siswa boleh melihat nilai di aplikasi, dan kapan?

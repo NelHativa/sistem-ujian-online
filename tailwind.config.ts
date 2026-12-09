@@ -2,6 +2,9 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
+  // Varian dark: hanya aktif di dalam pembungkus layar ujian siswa yang diberi kelas `ujian-gelap`,
+  // bukan di <html>, sehingga halaman guru/admin tidak terpengaruh.
+  darkMode: ['selector', '.ujian-gelap'],
   theme: {
     extend: {
       colors: {

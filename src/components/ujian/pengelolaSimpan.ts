@@ -1,16 +1,22 @@
 'use client';
 
-import { sinkronJam } from '@/lib/jamServer';
+import { jamServerSekarang, sinkronJam } from '@/lib/jamServer';
 import type { IsiJawaban } from './tipe';
 
 export type StatusSimpan = 'tersimpan' | 'menyimpan' | 'offline' | 'terkunci';
 
 type Entri = { isi: IsiJawaban; ragu: boolean; v: number };
+/** `t` = jam kejadian menurut jam server yang disinkronkan (ms), dipakai server menghitung kunci (Jo #4). */
 type Peristiwa = { kode: string; data: Record<string, unknown>; t: number };
 
 type Callback = {
   status: (s: StatusSimpan) => void;
   pelanggaran: (n: number) => void;
+  /**
+   * Akhir kunci layar pelanggaran menurut server (ISO, atau null bila tidak terkunci) (Jo #4).
+   * `final` bernilai false bila masih ada peristiwa yang belum terkirim, sehingga nilai ini bisa berubah lagi.
+   */
+  kunci: (terkunciSampai: string | null, final: boolean) => void;
   loginHabis: () => void;
   sudahKumpul: (jamKumpul: string) => void;
   detak: (d: { fase: string; waktu: { mulai: string; selesai: string; batasEdit: string; batasKumpul: string } }) => void;
@@ -32,6 +38,9 @@ export class PengelolaSimpan {
   private timerDebounce: ReturnType<typeof setTimeout> | null = null;
   private timerCoba: ReturnType<typeof setTimeout> | null = null;
   private timerDetak: ReturnType<typeof setInterval> | null = null;
+  private timerKunci: ReturnType<typeof setTimeout> | null = null;
+  /** Akhir kunci layar pelanggaran (jam server, ms) dari respons server terakhir (Jo #4). */
+  private kunciSampai: number | null = null;
   private offlineSejak: number | null = null;
   private terkunci = false;
   private mati = false;
@@ -76,6 +85,7 @@ export class PengelolaSimpan {
     if (this.timerDetak) clearInterval(this.timerDetak);
     if (this.timerDebounce) clearTimeout(this.timerDebounce);
     if (this.timerCoba) clearTimeout(this.timerCoba);
+    if (this.timerKunci) clearTimeout(this.timerKunci);
     window.removeEventListener('online', this.saatOnline);
     window.removeEventListener('offline', this.saatOffline);
   }
@@ -98,7 +108,7 @@ export class PengelolaSimpan {
   }
 
   catat(kode: string, data: Record<string, unknown> = {}) {
-    this.peristiwa.push({ kode, data, t: Date.now() });
+    this.peristiwa.push({ kode, data, t: jamServerSekarang() });
     this.simpanLokal();
     this.kirim();
   }
@@ -127,7 +137,36 @@ export class PengelolaSimpan {
       this.cb.loginHabis();
       throw new GagalTetap();
     }
+    this.tersambung();
     return r;
+  }
+
+  /** Server bisa dihubungi lagi. Peristiwa koneksi tidak lagi dicatat di log (Jo #5). */
+  private tersambung() {
+    if (this.offlineSejak == null) return;
+    this.offlineSejak = null;
+    this.simpanLokal();
+  }
+
+  /** Simpan akhir kunci dari server dan teruskan ke layar (Jo #4). */
+  private aturKunci(iso: unknown, final: boolean) {
+    const t = typeof iso === 'string' ? Date.parse(iso) : NaN;
+    this.kunciSampai = Number.isFinite(t) ? t : null;
+    this.cb.kunci(this.kunciSampai == null ? null : new Date(this.kunciSampai).toISOString(), final);
+  }
+
+  /** Jawaban ditahan selama layar terkunci; kirim ulang otomatis begitu kunci berakhir. */
+  private jadwalkanSetelahKunci() {
+    if (this.timerKunci) clearTimeout(this.timerKunci);
+    const sisa = (this.kunciSampai ?? 0) - jamServerSekarang();
+    this.timerKunci = setTimeout(() => {
+      this.timerKunci = null;
+      this.kirim();
+    }, Math.max(0, sisa) + 500);
+  }
+
+  private sedangDikunci() {
+    return this.kunciSampai != null && this.kunciSampai > jamServerSekarang();
   }
 
   async kirim(): Promise<boolean> {
@@ -144,32 +183,21 @@ export class PengelolaSimpan {
     this.sedang = true;
     let berhasil = true;
     try {
-      // Peristiwa koneksi: dicatat setelah tersambung kembali.
-      if (this.offlineSejak != null && navigator.onLine) {
-        const ping = await fetch(`${base}/detak`, { method: 'POST', cache: 'no-store' });
-        if (ping.status === 401) {
-          this.cb.loginHabis();
-          throw new GagalTetap();
-        }
-        const lama = Math.round((Date.now() - this.offlineSejak) / 1000);
-        this.peristiwa.unshift(
-          { kode: 'KONEKSI_PUTUS', data: { sejak: new Date(this.offlineSejak).toISOString() }, t: this.offlineSejak },
-          { kode: 'KONEKSI_TERSAMBUNG', data: { lamaTerputusDetik: lama }, t: Date.now() },
-        );
-        this.offlineSejak = null;
-        this.simpanLokal();
-      }
       while (this.peristiwa.length) {
         const ev = this.peristiwa[0];
-        const r = await this.panggil(`${base}/peristiwa`, 'POST', { kode: ev.kode, data: ev.data });
+        const r = await this.panggil(`${base}/peristiwa`, 'POST', { kode: ev.kode, data: ev.data, t: ev.t });
         if (!r.ok && r.status >= 500) throw new Error('server');
         const j = await r.json().catch(() => ({}));
         if (typeof j.pelanggaran === 'number') this.cb.pelanggaran(j.pelanggaran);
         this.peristiwa.shift();
         this.simpanLokal();
+        if ('terkunciSampai' in j) this.aturKunci(j.terkunciSampai, this.peristiwa.length === 0);
       }
       const entri = Object.entries(this.antrean);
-      if (entri.length && !this.terkunci) {
+      if (entri.length && !this.terkunci && this.sedangDikunci()) {
+        // Jo #4: jangan membebani server dengan jawaban yang pasti ditolak 423; antrean tetap disimpan.
+        this.jadwalkanSetelahKunci();
+      } else if (entri.length && !this.terkunci) {
         this.cb.status('menyimpan');
         const items = entri.map(([soalId, v]) => ({ soalId: Number(soalId), isi: v.isi, ragu: v.ragu }));
         const r = await this.panggil(`${base}/jawaban`, 'PUT', { items });
@@ -180,6 +208,13 @@ export class PengelolaSimpan {
           if (j.kode === 'SUDAH_KUMPUL') this.detak();
           this.terkunci = true;
           this.cb.status('terkunci');
+          return false;
+        }
+        if (r.status === 423) {
+          // Layar terkunci karena pelanggaran (Jo #4): bukan offline dan bukan kunci permanen. Antrean tetap disimpan.
+          if (j.serverNow) sinkronJam(j.serverNow);
+          this.aturKunci(j.terkunciSampai, this.peristiwa.length === 0);
+          this.jadwalkanSetelahKunci();
           return false;
         }
         if (!r.ok) throw new Error('server');
@@ -226,11 +261,13 @@ export class PengelolaSimpan {
       if (r.status === 401) return this.cb.loginHabis();
       if (!r.ok) throw new Error('server');
       const j = await r.json();
+      const sempatOffline = this.offlineSejak != null;
+      this.tersambung();
       sinkronJam(j.serverNow, rtt);
       this.cb.pelanggaran(j.pelanggaran);
       this.cb.detak({ fase: j.fase, waktu: j.waktu });
       if (j.jamKumpul) this.cb.sudahKumpul(j.jamKumpul);
-      if (this.offlineSejak != null || this.adaTertunda()) this.kirim();
+      if (sempatOffline || this.adaTertunda()) this.kirim();
     } catch {
       if (this.offlineSejak == null) {
         this.offlineSejak = Date.now();
