@@ -1,5 +1,7 @@
 # PostgreSQL untuk pengembangan lokal saja. Jangan dipakai sebagai database produksi.
 # Menyalakan: npm run db:up
+# Bila port 5432 sudah dipakai PostgreSQL lain di laptop, pilih port lain lewat PORT_DB, mis.
+# `PORT_DB=5433 npm run db:up`, lalu sesuaikan port di DATABASE_URL pada .env.
 services:
   db:
     image: postgres:17-alpine
@@ -8,7 +10,8 @@ services:
       POSTGRES_PASSWORD: ujian
       POSTGRES_DB: ujian
     ports:
-      - '5432:5432'
+      # Hanya bisa diakses dari laptop ini, tidak dari jaringan.
+      - '127.0.0.1:${PORT_DB:-5432}:5432'
     volumes:
       - ujian-pg:/var/lib/postgresql/data
     healthcheck:

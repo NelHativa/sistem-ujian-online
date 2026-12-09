@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { kunciNilaiKelas, PESAN_NILAI_TERKUNCI } from '@/lib/kunciNilai';
 import { catatLog, konteksDari } from '@/lib/log';
@@ -9,6 +9,7 @@ import { validasiNilaiAkhir } from '@/lib/penilaian';
 export async function PUT(req: Request, { params }: { params: Promise<{ pesertaId: string }> }) {
   const a = await guruLogin();
   if (!a) return NextResponse.json({ pesan: 'Harus login sebagai guru.' }, { status: 401 });
+  if (a.guru.harusGantiPassword) return NextResponse.json({ pesan: PESAN_GANTI_PASSWORD_API }, { status: 403 });
   const id = Number((await params).pesertaId);
   const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { siswa: true, nilai: true, sesi: { include: { paket: { include: { soal: true } } } } } });
   if (!p || !a.guru.penugasan.some((t) => t.kelasId === p.siswa.kelasId && t.mapelId === p.sesi.paket.mapelId)) {

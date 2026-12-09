@@ -6,11 +6,7 @@ import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { validasiPengawas } from '@/lib/pengawas';
 import { tokenUnik } from '@/lib/token';
-
-function waktuWIB(tanggal: string, jam: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || !/^\d{2}:\d{2}$/.test(jam)) throw new GalatApi(400, 'Tanggal atau jam tidak valid.');
-  return new Date(`${tanggal}T${jam}:00+07:00`);
-}
+import { bilanganUnik, periksaJadwal, waktuWIB } from '@/lib/validasiSesi';
 
 /** Membuat sesi ujian Reguler (SESI-01) atau Susulan (SUS-01..03). */
 export async function POST(req: Request) {
@@ -19,7 +15,7 @@ export async function POST(req: Request) {
     const b = await req.json();
     const mulai = waktuWIB(String(b.tanggal), String(b.jamMulai));
     const selesai = waktuWIB(String(b.tanggal), String(b.jamSelesai));
-    if (selesai <= mulai) throw new GalatApi(400, 'Jam selesai harus setelah jam mulai.');
+    periksaJadwal(mulai, selesai, new Date());
     const batas = Math.max(0, Math.min(120, Math.round(Number(b.batasTerlambat ?? 10))));
     const tipe = b.tipe === 'SUSULAN' ? 'SUSULAN' : 'REGULER';
 
@@ -32,7 +28,7 @@ export async function POST(req: Request) {
       const { sesi: induk } = await aksesSesiAdmin(Number(b.sesiIndukId));
       sesiIndukId = induk.id;
       paketId = induk.paketId;
-      const dipilih = (Array.isArray(b.siswaIds) ? b.siswaIds : []).map(Number);
+      const dipilih = bilanganUnik(b.siswaIds);
       if (!dipilih.length) throw new GalatApi(400, 'Pilih minimal satu siswa.');
       const pesertaInduk = await prisma.pesertaSesi.findMany({ where: { sesiId: induk.id, siswaId: { in: dipilih } }, include: { siswa: true } });
       // SUS-03: siswa yang sudah mengumpulkan pada sesi reguler mapel & jenis ujian yang sama tidak boleh ikut susulan.
@@ -49,11 +45,13 @@ export async function POST(req: Request) {
       kelasIds = [...new Set(pesertaInduk.map((p) => p.siswa.kelasId))];
     } else {
       paketId = Number(b.paketId);
+      if (!Number.isInteger(paketId)) throw new GalatApi(400, 'Pilih paket soal.');
       const paket = await prisma.paketSoal.findUnique({ where: { id: paketId } });
       if (!paket) throw new GalatApi(400, 'Pilih paket soal.');
-      kelasIds = (Array.isArray(b.kelasIds) ? b.kelasIds : []).map(Number);
+      kelasIds = bilanganUnik(b.kelasIds);
       if (!kelasIds.length) throw new GalatApi(400, 'Pilih minimal satu kelas peserta.');
       const kelas = await prisma.kelas.findMany({ where: { id: { in: kelasIds } } });
+      if (kelas.length !== kelasIds.length) throw new GalatApi(400, 'Ada kelas yang tidak ditemukan.');
       if (kelas.some((k) => !a.grupIds.includes(k.grupId))) throw new GalatApi(403, 'Ada kelas di luar grup Anda.');
       if (kelas.some((k) => k.tingkat !== paket.tingkat)) throw new GalatApi(400, `Paket ini untuk kelas ${paket.tingkat}. Pilih kelas dengan tingkat yang sama.`);
       siswaIds = (await prisma.siswa.findMany({ where: { kelasId: { in: kelasIds } }, select: { id: true } })).map((s) => s.id);

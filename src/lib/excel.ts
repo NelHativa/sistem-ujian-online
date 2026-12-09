@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { prisma } from './db';
 import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
 import { objekJson } from './kolomJson';
+import { durasiKunciMenit } from './kunciLayar';
 import { rekapKelas } from './rekap';
 import { getPengaturan } from './settings';
 
@@ -139,19 +140,20 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
 
   // Sheet Pelanggaran
   const ps = wb.addWorksheet('Pelanggaran');
-  const mulaiP = kepala(ps, `Pelanggaran ${jenis} ${mapel} — ${r.kelas.nama}`, 7);
+  // Pelanggaran hanya pindah tab (Jo #4/#5). Kolom tangkapan layar dan sirine dihapus; kunci layar ditampilkan per pelanggaran.
+  const mulaiP = kepala(ps, `Pelanggaran ${jenis} ${mapel} — ${r.kelas.nama}`, 6);
   const hP = ps.getRow(mulaiP);
-  hP.values = ['No. Urut', 'Nama', 'Jumlah Pelanggaran', 'Total Durasi Keluar', 'Waktu Kejadian', 'Tangkapan Layar', 'Sirine Dibunyikan'];
+  hP.values = ['No. Urut', 'Nama', 'Jumlah Pelanggaran', 'Total Durasi Keluar', 'Waktu Kejadian', 'Kunci Layar'];
   gayaJudul(hP);
   const logs = await prisma.logAktivitas.findMany({
-    where: { pesertaId: { in: r.baris.map((b) => b.pesertaId) }, kode: { in: ['KELUAR_TAB', 'KEMBALI_TAB', 'PRINTSCREEN_TERDETEKSI'] } },
+    where: { pesertaId: { in: r.baris.map((b) => b.pesertaId) }, kode: { in: ['KELUAR_TAB', 'KEMBALI_TAB'] } },
     orderBy: { waktu: 'asc' },
   });
-  const ps2 = r.baris.filter((b) => b.pelanggaran > 0 || logs.some((l) => l.pesertaId === b.pesertaId && l.kode === 'PRINTSCREEN_TERDETEKSI'));
+  const ps2 = r.baris.filter((b) => b.pelanggaran > 0);
   ps2.forEach((b, i) => {
     const milik = logs.filter((l) => l.pesertaId === b.pesertaId);
-    const kejadian = milik
-      .filter((l) => l.kode === 'KELUAR_TAB')
+    const keluar = milik.filter((l) => l.kode === 'KELUAR_TAB');
+    const kejadian = keluar
       .map((l) => {
         const urutan = objekJson(l.data).urutan;
         const kembali = milik.find((k) => k.kode === 'KEMBALI_TAB' && objekJson(k.data).urutan === urutan);
@@ -159,14 +161,19 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
         return `${jam(l.waktu, true)}${typeof d === 'number' ? ` (${durasi(d)})` : ''}`;
       })
       .join('; ');
-    const ss = milik.filter((l) => l.kode === 'PRINTSCREEN_TERDETEKSI').map((l) => jam(l.waktu, true)).join('; ');
+    const kunci = keluar
+      .map((l) => {
+        const urutan = Number(objekJson(l.data).urutan);
+        return `ke-${urutan}: ${durasiKunciMenit(urutan)} menit`;
+      })
+      .join('; ');
     const row = ps.getRow(mulaiP + 1 + i);
-    row.values = [b.siswa.noUrut, b.siswa.nama, b.pelanggaran, durasi(b.durasiKeluarDetik), kejadian || '—', ss || '—', b.sirine ? 'Ya' : 'Tidak'];
+    row.values = [b.siswa.noUrut, b.siswa.nama, b.pelanggaran, durasi(b.durasiKeluarDetik), kejadian || '—', kunci || '—'];
     row.alignment = { wrapText: true, vertical: 'top' };
     if (b.pelanggaran >= 3) row.getCell(3).font = { bold: true, color: { argb: 'FFDC2626' } };
   });
   if (!ps2.length) ps.getRow(mulaiP + 1).values = ['', 'Tidak ada pelanggaran tercatat.'];
-  [9, 30, 12, 12, 48, 18, 12].forEach((w, i) => (ps.getColumn(i + 1).width = w));
+  [9, 30, 12, 12, 48, 24].forEach((w, i) => (ps.getColumn(i + 1).width = w));
   siapCetak(ps, mulaiP);
 
   const nama = `Rekap_${jenis}_${mapel.replace(/\s+/g, '')}_${r.kelas.nama.replace(/\s+/g, '-')}_${ta}.xlsx`;
