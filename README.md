@@ -71,6 +71,10 @@ tests/              unit test aturan inti
 docs/               dokumen rujukan, rencana, dan arsip
 ```
 
+Penjelasan lengkap fungsi setiap folder dan file penting, beserta pemiliknya (Jo/Gusti/Raka), ada di
+[PETA-PROYEK.html](PETA-PROYEK.html). Buka di browser (dari WSL: `explorer.exe PETA-PROYEK.html`). Isinya bisa diubah
+lewat tombol **Mode edit** lalu **Simpan**, atau langsung di teks editor. Perbarui peta ini bila menambah folder atau file penting.
+
 ## Dokumen
 
 - [docs/ROADMAP-VERSI-FULL.md](docs/ROADMAP-VERSI-FULL.md): fitur yang perlu ditambah, dioptimalkan, dan dikurangi untuk versi full.
