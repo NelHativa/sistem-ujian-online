@@ -8,12 +8,12 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-10 (Jo)_
+_Terakhir diperbarui: 2026-12-11 (Jo)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
 - `god-is-good` masih di `4d97f35` dan tertinggal 17 commit dari `main` (tidak punya commit sendiri). Aturan "bercabang dari `god-is-good`" (8 Des) tidak lagi diikuti dalam praktik; lihat Pertanyaan terbuka.
-- **`beta.6`** (branch kerja Jo, 10 Des) = `main` + `fd3f818` (`docs/List Problem 3.md`) + `b470b99` (perbaikan P3 Kelompok 1), sudah di-push ke `origin/beta.6`. **Belum di-commit:** P3-45, P3-52, P3-09 (lihat bagian Jo).
+- **`beta.6`** (branch kerja Jo, 10 Des) = `main` + `fd3f818` (`docs/List Problem 3.md`) + `b470b99` (perbaikan P3 Kelompok 1) + `df2b0fb` (P3-45, P3-52, P3-09) + `bdeca06` (`PETA-PROYEK.html` dan tautannya di `README.md`). Semuanya sudah di-push ke `origin/beta.6`, dan working tree bersih (11 Des).
 - **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
 
 **Lingkungan lokal**
@@ -23,6 +23,9 @@ _Terakhir diperbarui: 2026-12-10 (Jo)_
   - Migrasi awal sudah diterapkan (`db:deploy`) dan data contoh sudah diisi (`npx tsx prisma/seed.ts`). `npm run dev:reset` ditolak Prisma bila dijalankan oleh AI tanpa persetujuan eksplisit; jalankan sendiri bila perlu.
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
   - Ketiga migrasi sudah diterapkan di DB lokal. Data lokal sudah tidak segar: sesi 1 ditutup penjadwal pada 10 Des, dan ada **sesi uji 5** (paket 4, kelas XI IPS 2, 10 Des 15:00–16:30) dengan peserta 0081230021 dan 0081230022 yang sudah mulai/kumpul. Jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Uji coba bersama (10 Des): Raka dan Gusti membuka `npm run dev` yang berjalan di laptop Jo lewat LAN, di `http://192.168.1.10:3000`. IP itu diberi router lewat DHCP (Ethernet, gateway/DHCP `192.168.1.1`), jadi bisa berubah saat pindah jaringan atau router di-restart; cek dengan `hostname -I`. WSL memakai `networkingMode=Mirrored` (`.wslconfig` di Windows), jadi IP WSL = IP Windows. Bila perangkat lain tidak bisa membuka, buat aturan firewall Hyper-V `WSL-Ujian-SMAS` (perintahnya di `docs/arsip/demo-2026-11.md`).
+  - Semua data uji coba bersama tersimpan di laptop Jo: PostgreSQL (`/var/lib/postgresql/18/main`, ~10 MB) dan `data/uploads/` (gambar soal dan foto hitungan). `npm run dev:reset` ikut menghapus data yang dimasukkan Raka dan Gusti, jadi kabari mereka dulu.
+  - `npm run dev:https` memakai port **3000** (`next dev --experimental-https`, sertifikat bawaan Next.js hanya untuk `localhost`). Port 3443 dan sertifikat mkcert untuk `192.168.18.100` di arsip demo sudah tidak berlaku; buat ulang mkcert untuk `192.168.1.10` bila HP perlu HTTPS (Wake Lock).
   - Server uji Claude: `COOKIE_SECURE=0 TZ=Asia/Jakarta npx next start -H 127.0.0.1 -p 3917` setelah `npm run build`. Jawaban captcha dibaca dari tabel `Captcha` lewat `psql` (`PGPASSWORD=ujian psql -h localhost -U ujian -d ujian`). Browser bawaan Claude tidak tersedia di laptop ini, jadi tampilan tidak bisa dicek oleh Claude.
 - Laptop Raka (WSL): `origin` = fork, `upstream` = repo `NelHativa`. Sejak 9 Des PostgreSQL berjalan lewat Docker (`PORT_DB=5433 npm run db:up`), karena port 5432 dipakai container proyek lain. Migrasi + data contoh sudah diterapkan. `.env` masih SQLite; perintah dijalankan dengan `DATABASE_URL="postgresql://ujian:ujian@localhost:5433/ujian?schema=public"` inline. Port 3100 juga dipakai aplikasi lain; server uji Claude memakai 3917. Raka bekerja di branch `like-a-dragon` tanpa commit (Raka sendiri yang commit dan push).
 - Laptop Gusti (Windows 11, `origin` = fork `Falih16/sistem-ujian-online`, `nelhativa` = repo tim):
@@ -117,9 +120,9 @@ Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0
 | P3-11 | `SIRINE_DIBUNYIKAN` tidak lagi dicatat ke log; flag `sirine` tetap diisi | Di-commit `b470b99`. Diuji lewat API |
 | P3-15 | Id URL tidak sah (NaN, pecahan, ≤0, di luar int4) → 404 di route siswa dan lampiran (`idSah()` di `src/lib/idParam.ts`) | Di-commit `b470b99`, hanya bagian Jo. Route guru/admin belum |
 | P3-20 | Tipe data ujian pindah ke `src/lib/tipeUjian.ts`; `components/ujian/tipe.ts` me-re-export | Di-commit `b470b99` |
-| P3-45 | Langkah KONFIRMASI memakai `ringkasanSoal()` (dua query hitung), bukan `soalUntukSiswa()`; `adaSoalHitungan()` juga dipakai route lampiran | **Belum di-commit.** Diuji lewat API dan dibandingkan dengan SQL untuk keempat paket |
-| P3-52 | `LayarUjian` tidak lagi dirender ulang tiap 250 ms: state jam diganti `fase`/`terkunci`/`tingkat`; hitung mundur di `SisaWaktu.tsx` (`useJamServer()`, tik bersama `langgananJam()` di `jamServer.ts`); logika murni di `src/lib/faseUjian.ts`. Detak saat DITUTUP: 2/4/8 s + jitter 0–1 s | **Belum di-commit, belum dicek di HP/browser** |
-| P3-09 | `vitest.config.ts` (alias `@/`), contoh test route `tests/ruteTanpaLogin.test.ts` dengan `vi.mock('next/headers')`; catatan di `CLAUDE.md` | **Belum di-commit.** Route + DB juga terbukti jalan di vitest (percobaan sementara, sudah dihapus). Perlu ditinjau Raka (file root/CI) |
+| P3-45 | Langkah KONFIRMASI memakai `ringkasanSoal()` (dua query hitung), bukan `soalUntukSiswa()`; `adaSoalHitungan()` juga dipakai route lampiran | Di-commit `df2b0fb`. Diuji lewat API dan dibandingkan dengan SQL untuk keempat paket |
+| P3-52 | `LayarUjian` tidak lagi dirender ulang tiap 250 ms: state jam diganti `fase`/`terkunci`/`tingkat`; hitung mundur di `SisaWaktu.tsx` (`useJamServer()`, tik bersama `langgananJam()` di `jamServer.ts`); logika murni di `src/lib/faseUjian.ts`. Detak saat DITUTUP: 2/4/8 s + jitter 0–1 s | Di-commit `df2b0fb`, **belum dicek di HP/browser** |
+| P3-09 | `vitest.config.ts` (alias `@/`), contoh test route `tests/ruteTanpaLogin.test.ts` dengan `vi.mock('next/headers')`; catatan di `CLAUDE.md` | Di-commit `df2b0fb`. Route + DB juga terbukti jalan di vitest (percobaan sementara, sudah dihapus). Perlu ditinjau Raka (file root/CI) |
 
 Hasil uji terakhir (10 Des, dengan semua perubahan di atas): typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
 
@@ -169,6 +172,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Jendela foto hitungan ditutup 15 menit setelah jam selesai sesi, terpisah dari toleransi edit dan kumpul (8 Des).
 - Konsep skema boleh dibuat pemilik tugas, lalu ditinjau Raka (8 Des). Titik cabang branch tugas: `god-is-good`.
 - Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah. Commit dan push hanya bila Jo memintanya.
+- Peta folder dan file proyek ada di `PETA-PROYEK.html` di root repo (keputusan Jo, 10 Des): format HTML yang bisa diedit (tombol Mode edit lalu Simpan, atau teks editor), berisi setiap folder dan file penting saja beserta pemiliknya, tanpa CDN. Peta diperbarui manual bila ada folder atau file penting baru. Pemilik file `src/lib` yang tidak tercantum di tabel `CLAUDE.md` (mis. `token.ts`, `unggahan.ts`, `format.ts`) ditentukan dari pemakainya dan belum dikonfirmasi tim.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
 
 ## Pertanyaan terbuka
@@ -182,6 +186,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Apakah sesi lintas grup (temuan no. 6) memang boleh dibuat?
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
 - Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
+- Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
 - Test yang butuh PostgreSQL (hak akses Gusti #15/Raka #20, integrasi Jo #10): dijadikan bagian `npm test` (CI sudah punya DB) atau dipisah supaya laptop tanpa DB tetap bisa menjalankan test murni?
 
 ## Glosarium
@@ -211,6 +216,23 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-11: Akses LAN untuk uji coba bersama dan peta proyek (Jo)
+
+- **Dikerjakan:**
+  - P3-45, P3-52, dan P3-09 sudah di-commit Jo (`df2b0fb`) dan di-push ke `origin/beta.6`. Tabel bagian Jo diperbarui.
+  - Uji coba bersama Raka dan Gusti lewat `npm run dev` di laptop Jo: alamat LAN `http://192.168.1.10:3000` dicek (server membalas 200). Asal IP (DHCP router), lokasi data (PostgreSQL dan `data/uploads` di laptop Jo), dan cara memakai `psql` dijelaskan; rinciannya dicatat di Lingkungan lokal.
+  - Koreksi: `dev:https` memakai port 3000, bukan 3443 (lihat Lingkungan lokal).
+  - `PETA-PROYEK.html` dibuat di root repo (fungsi setiap folder dan file penting, pemilik, pencarian, mode edit + simpan, tanpa CDN), dan tautannya ditambahkan ke bagian Struktur di `README.md`. Di-commit Jo `bdeca06` dan di-push. Kerangka HTML dan skripnya sudah dicek, tetapi tampilannya belum dilihat Claude di browser.
+- **Belum selesai:**
+  - Tampilan `PETA-PROYEK.html` di browser belum dicek, termasuk tombol Mode edit, Simpan, dan pencarian.
+  - Pemilik beberapa file `src/lib` di peta masih tebakan (lihat Keputusan).
+  - Alamat tetap untuk uji coba LAN belum diputuskan (lihat Pertanyaan terbuka).
+  - Butir 2–5 di "Berikutnya" pada entri 10 Des masih berlaku (cek di HP, temuan terbuka bagian Jo, sisa butir List Problem 3, Jo #10).
+- **Berikutnya:**
+  1. Jo membuka `PETA-PROYEK.html`, lalu Raka dan Gusti mengoreksi pemilik dan deskripsi bagiannya masing-masing.
+  2. Manfaatkan uji coba bersama untuk cek di HP: P3-52 (timer, pita toleransi, detak), zoom/mode gelap, kunci layar, dan unggah foto. Untuk Wake Lock, perlu HTTPS dengan mkcert untuk `192.168.1.10`.
+  3. Lanjutkan butir 3–5 dari entri 10 Des.
 
 ### 2026-12-10: Perbaikan List Problem 3 bagian murid (Jo)
 
