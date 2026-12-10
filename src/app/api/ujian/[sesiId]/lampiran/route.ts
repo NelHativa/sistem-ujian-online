@@ -11,14 +11,14 @@ import {
   rapikanNamaAsli,
   statusUnggah,
 } from '@/lib/unggahFoto';
-import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { adaSoalHitungan, GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 export const dynamic = 'force-dynamic';
 
 /** Jo #2: keadaan jendela unggah lembar hitungan untuk peserta yang sedang login. */
 async function keadaanUnggah(sesiId: number) {
   const k = await konteksUjian(sesiId);
-  const perlu = (await prisma.soal.count({ where: { paketId: k.sesi.paketId, hitungan: true } })) > 0;
+  const perlu = await adaSoalHitungan(k.sesi.paketId);
   const { menit } = durasiUnggahEfektif(k.sesi.durasiUnggahMenit, k.t.durasiUnggahFotoMenit);
   const status = statusUnggah({ jamKumpul: k.peserta.jamKumpul, selesai: k.sesi.selesai, menit, now: k.now });
   return { k, perlu, menit, status, batas: batasUnggahFoto(k.sesi.selesai, menit) };

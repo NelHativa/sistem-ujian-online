@@ -4,17 +4,16 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka #1–#2 (PostgreSQL + skema banyak file) sudah masuk ke `god-is-good` (`b88b4e9`). Jo mulai mengerjakan bagiannya per gelombang (lihat bagian Jo di bawah).
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`.
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-09 (Gusti)_
+_Terakhir diperbarui: 2026-12-10 (Jo)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
-- Branch kerja `god-is-good` di `4d97f35` (commit kosong catatan rapat 7 Des), di atas `b88b4e9` (fondasi Raka: PostgreSQL, skema banyak file, deploy VPS, CI). Fondasi Raka sudah di-commit dan di-push.
-- `main` di GitHub masih di `477091a` (roadmap versi full), tertinggal 11 commit dari `god-is-good`. Belum ada PR `god-is-good` → `main`. Rencananya lewat PR supaya CI dan tinjauan berjalan.
-- Titik cabang untuk branch tugas: `god-is-good` (diputuskan 8 Des, menggantikan tag `v0.9.1` yang tidak pernah dibuat).
-- **Pekerjaan Jo gelombang 1 dan 2 belum di-commit** (sengaja, di-commit setelah gelombang selesai dan ditinjau Jo). `git mv contoh-gambar/ → docs/arsip/aset-demo/` sudah ter-stage.
+- `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
+- `god-is-good` masih di `4d97f35` dan tertinggal 17 commit dari `main` (tidak punya commit sendiri). Aturan "bercabang dari `god-is-good`" (8 Des) tidak lagi diikuti dalam praktik; lihat Pertanyaan terbuka.
+- **`beta.6`** (branch kerja Jo, 10 Des) = `main` + `fd3f818` (`docs/List Problem 3.md`) + `b470b99` (perbaikan P3 Kelompok 1), sudah di-push ke `origin/beta.6`. **Belum di-commit:** P3-45, P3-52, P3-09 (lihat bagian Jo).
 - **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
 
 **Lingkungan lokal**
@@ -23,7 +22,8 @@ _Terakhir diperbarui: 2026-12-09 (Gusti)_
   - `.env` sudah memakai PostgreSQL. `.env` SQLite lama dicadangkan di `~/env-sistem-ujian.sqlite-lama` (di luar repo).
   - Migrasi awal sudah diterapkan (`db:deploy`) dan data contoh sudah diisi (`npx tsx prisma/seed.ts`). `npm run dev:reset` ditolak Prisma bila dijalankan oleh AI tanpa persetujuan eksplisit; jalankan sendiri bila perlu.
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
-  - Migrasi konsep Jo `20261207193801_konsep_jo_gelombang2` sudah diterapkan di DB lokal. Jadwal sesi 1 di DB lokal sempat diubah untuk pengujian; jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Ketiga migrasi sudah diterapkan di DB lokal. Data lokal sudah tidak segar: sesi 1 ditutup penjadwal pada 10 Des, dan ada **sesi uji 5** (paket 4, kelas XI IPS 2, 10 Des 15:00–16:30) dengan peserta 0081230021 dan 0081230022 yang sudah mulai/kumpul. Jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Server uji Claude: `COOKIE_SECURE=0 TZ=Asia/Jakarta npx next start -H 127.0.0.1 -p 3917` setelah `npm run build`. Jawaban captcha dibaca dari tabel `Captcha` lewat `psql` (`PGPASSWORD=ujian psql -h localhost -U ujian -d ujian`). Browser bawaan Claude tidak tersedia di laptop ini, jadi tampilan tidak bisa dicek oleh Claude.
 - Laptop Raka (WSL): `origin` = fork, `upstream` = repo `NelHativa`. Sejak 9 Des PostgreSQL berjalan lewat Docker (`PORT_DB=5433 npm run db:up`), karena port 5432 dipakai container proyek lain. Migrasi + data contoh sudah diterapkan. `.env` masih SQLite; perintah dijalankan dengan `DATABASE_URL="postgresql://ujian:ujian@localhost:5433/ujian?schema=public"` inline. Port 3100 juga dipakai aplikasi lain; server uji Claude memakai 3917. Raka bekerja di branch `like-a-dragon` tanpa commit (Raka sendiri yang commit dan push).
 - Laptop Gusti (Windows 11, `origin` = fork `Falih16/sistem-ujian-online`, `nelhativa` = repo tim):
   - PostgreSQL 18 dipasang lewat apt di WSL (distro `Ubuntu-26.04`), user/DB/password `ujian`. Node berjalan di Windows dan menyambung ke `localhost:5432`.
@@ -95,19 +95,39 @@ Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat
 
 ### Jo: murid
 
-Daftar tugas disetujui Jo pada 8 Des 2026. Dikerjakan per gelombang, tanpa commit sampai ditinjau Jo.
+Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0` (8 Des) dan sudah ada di `main`.
 
 | # | Tugas | Gelombang | Status |
 |---|---|---|---|
-| 3 | Zoom dan mode gelap | 1 | Selesai, belum di-commit, **belum dicek di HP**: `KontrolTampilan.tsx` (zoom teks 90–150%, mode gelap, localStorage `ujian-tampilan`), kelas `ujian-gelap` hanya di pembungkus layar ujian (`darkMode` selector di `tailwind.config.ts`). Pratinjau guru tidak berubah |
-| 5 | Log minimal | 1, 2 | Selesai, belum di-commit: log jawaban, token, PrintScreen, layar penuh, koneksi, dan wake lock dihentikan. Server tetap menerima kode lama dari antrean offline tanpa mencatatnya. Label lama di `LABEL_LOG` dipertahankan |
-| 8 | Percepat simpan jawaban | 1 | Selesai, belum di-commit: satu transaksi untuk semua item, cache daftar soal per paket (5 menit, dimuat ulang bila ada soal tak dikenal), duplikat dalam satu antrean diambil yang terakhir. Diuji lewat alur siswa sungguhan di PostgreSQL |
-| 9 | Hapus "demo" | 1 | Selesai, belum di-commit: komentar/keluaran seed dirapikan (`jamAcuan`, env `JAM_MULAI_DEV`), `contoh-gambar/` dipindah ke `docs/arsip/aset-demo/`. Teks UI sudah dibersihkan Raka (#19) |
-| 4, 7 | Aturan pelanggaran baru + kunci layar (pengganti sirine) | 2 | Selesai, belum di-commit, **belum dicek di HP**: `src/lib/kunciLayar.ts`, route `peristiwa` (update bersyarat), `jawaban` menolak 423 `TERKUNCI_PELANGGARAN` selama terkunci, lapisan merah `LapisanKunci` di `LayarUjian.tsx` (kunci optimistis, hitung mundur jam server, `inert`). Sirine hanya berbunyi bila `suaraSirine` aktif. Diuji lewat API: 1 mnt/1 mnt/5 mnt, pindah tab saat terkunci tidak dihitung, kunci tetap setelah reload, peristiwa tertahan offline tidak mengunci dua kali |
-| 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai, belum di-commit: `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
-| 1 | Acak soal per jenis | 2 | Selesai, belum di-commit: `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
-| 2 | Unggah foto lembar hitungan | 2 | Selesai, belum di-commit, **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
-| 10 | Test integrasi dan end-to-end | 3 | Belum. Playwright tidak dipasang dulu (8 Des); mulai dari test integrasi tanpa browser |
+| 3 | Zoom dan mode gelap | 1 | Selesai (`58a6fe0`), **belum dicek di HP**: `KontrolTampilan.tsx` (zoom teks 90–150%, mode gelap, localStorage `ujian-tampilan`), kelas `ujian-gelap` hanya di pembungkus layar ujian (`darkMode` selector di `tailwind.config.ts`). Pratinjau guru tidak berubah |
+| 5 | Log minimal | 1, 2 | Selesai (`58a6fe0`): log jawaban, token, PrintScreen, layar penuh, koneksi, dan wake lock dihentikan. Server tetap menerima kode lama dari antrean offline tanpa mencatatnya. Label lama di `LABEL_LOG` dipertahankan |
+| 8 | Percepat simpan jawaban | 1 | Selesai (`58a6fe0`): satu transaksi untuk semua item, cache daftar soal per paket (5 menit, dimuat ulang bila ada soal tak dikenal), duplikat dalam satu antrean diambil yang terakhir. Diuji lewat alur siswa sungguhan di PostgreSQL |
+| 9 | Hapus "demo" | 1 | Selesai (`58a6fe0`): komentar/keluaran seed dirapikan (`jamAcuan`, env `JAM_MULAI_DEV`), `contoh-gambar/` dipindah ke `docs/arsip/aset-demo/`. Teks UI sudah dibersihkan Raka (#19) |
+| 4, 7 | Aturan pelanggaran baru + kunci layar (pengganti sirine) | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/kunciLayar.ts`, route `peristiwa` (update bersyarat), `jawaban` menolak 423 `TERKUNCI_PELANGGARAN` selama terkunci, lapisan merah `LapisanKunci` di `LayarUjian.tsx` (kunci optimistis, hitung mundur jam server, `inert`). Sirine hanya berbunyi bila `suaraSirine` aktif. Diuji lewat API: 1 mnt/1 mnt/5 mnt, pindah tab saat terkunci tidak dihitung, kunci tetap setelah reload, peristiwa tertahan offline tidak mengunci dua kali |
+| 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai (`58a6fe0`): `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
+| 1 | Acak soal per jenis | 2 | Selesai (`58a6fe0`): `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
+| 2 | Unggah foto lembar hitungan | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
+| 10 | Test integrasi dan end-to-end | 3 | Belum. Playwright tidak dipasang dulu (8 Des); mulai dari test integrasi tanpa browser. Penghalangnya (alias `@/` di vitest) sudah dibuka lewat P3-09 (10 Des) |
+
+**Perbaikan dari `docs/List Problem 3.md`** (10 Des, branch `beta.6`, lewat subagen lalu ditinjau Claude). Kolom Status di dokumen itu juga sudah diisi.
+
+| No | Isi | Status |
+|---|---|---|
+| P3-10 | Respons `kumpul` mengirim `jamKumpul` dari DB bila penjadwal/admin mengumpulkan lebih dulu | Di-commit `b470b99`. Diuji: 8 kumpul bersamaan, semua jam = DB, log `KUMPUL_MANUAL` tepat 1 |
+| P3-11 | `SIRINE_DIBUNYIKAN` tidak lagi dicatat ke log; flag `sirine` tetap diisi | Di-commit `b470b99`. Diuji lewat API |
+| P3-15 | Id URL tidak sah (NaN, pecahan, ≤0, di luar int4) → 404 di route siswa dan lampiran (`idSah()` di `src/lib/idParam.ts`) | Di-commit `b470b99`, hanya bagian Jo. Route guru/admin belum |
+| P3-20 | Tipe data ujian pindah ke `src/lib/tipeUjian.ts`; `components/ujian/tipe.ts` me-re-export | Di-commit `b470b99` |
+| P3-45 | Langkah KONFIRMASI memakai `ringkasanSoal()` (dua query hitung), bukan `soalUntukSiswa()`; `adaSoalHitungan()` juga dipakai route lampiran | **Belum di-commit.** Diuji lewat API dan dibandingkan dengan SQL untuk keempat paket |
+| P3-52 | `LayarUjian` tidak lagi dirender ulang tiap 250 ms: state jam diganti `fase`/`terkunci`/`tingkat`; hitung mundur di `SisaWaktu.tsx` (`useJamServer()`, tik bersama `langgananJam()` di `jamServer.ts`); logika murni di `src/lib/faseUjian.ts`. Detak saat DITUTUP: 2/4/8 s + jitter 0–1 s | **Belum di-commit, belum dicek di HP/browser** |
+| P3-09 | `vitest.config.ts` (alias `@/`), contoh test route `tests/ruteTanpaLogin.test.ts` dengan `vi.mock('next/headers')`; catatan di `CLAUDE.md` | **Belum di-commit.** Route + DB juga terbukti jalan di vitest (percobaan sementara, sudah dihapus). Perlu ditinjau Raka (file root/CI) |
+
+Hasil uji terakhir (10 Des, dengan semua perubahan di atas): typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
+
+Temuan terbuka di bagian Jo (belum diubah, menunggu keputusan Jo):
+- `KEMBALI_TAB` masih dicatat ke log, jadi satu kali pindah tab = dua baris log (`peristiwa/route.ts`).
+- Cabang `SIRINE_DIBUNYIKAN` di route `peristiwa` menerima kode dari klien tanpa syarat, padahal flag `sirine` sudah diisi server pada pelanggaran ke-3. Bisa dihapus.
+- `src/app/ujian/[sesiId]/page.tsx` belum memanggil `notFound()` untuk id tidak sah (API-nya sudah 404).
+- P3-52: ketikan di jendela ≤250 ms sebelum batas fase kini langsung ditolak di perangkat (sebelumnya diterima di perangkat lalu ditolak server). Detak pertama saat DITUTUP tetap serentak untuk semua perangkat.
 
 ### Gusti: guru
 
@@ -148,6 +168,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Sirine diganti **kunci layar** (8 Des): 1 menit untuk pelanggaran ke-1 dan ke-2, 5 menit untuk ke-3 dan seterusnya, ditegakkan di server, tanpa buka kunci manual, waktu ujian tetap berjalan. Suara sirine tetap bisa diatur admin, default mati.
 - Jendela foto hitungan ditutup 15 menit setelah jam selesai sesi, terpisah dari toleransi edit dan kumpul (8 Des).
 - Konsep skema boleh dibuat pemilik tugas, lalu ditinjau Raka (8 Des). Titik cabang branch tugas: `god-is-good`.
+- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah. Commit dan push hanya bila Jo memintanya.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
 
 ## Pertanyaan terbuka
@@ -160,6 +181,8 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Database di VPS atau Supabase, penyedia VPS, domain, dan siapa yang mengelola server.
 - Apakah sesi lintas grup (temuan no. 6) memang boleh dibuat?
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
+- Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
+- Test yang butuh PostgreSQL (hak akses Gusti #15/Raka #20, integrasi Jo #10): dijadikan bagian `npm test` (CI sudah punya DB) atau dipisah supaya laptop tanpa DB tetap bisa menjalankan test murni?
 
 ## Glosarium
 
@@ -188,6 +211,26 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-10: Perbaikan List Problem 3 bagian murid (Jo)
+
+- **Cara kerja:** Claude sebagai orkestrator, subagen paralel dengan file yang tidak beririsan, lalu diff ditinjau Claude, `/cek`, dan uji API ke PostgreSQL lokal (server uji `next start` di 127.0.0.1:3917).
+- **Dikerjakan:**
+  - Memilah butir `docs/List Problem 3.md` yang menyentuh file Jo dan mencocokkannya dengan kode (semua klaim terbukti benar).
+  - Kelompok 1 (P3-10, P3-11, P3-15 bagian siswa, P3-20): di-commit `b470b99` dan di-push ke `origin/beta.6`.
+  - P3-45 (KONFIRMASI ringan), P3-52 (render layar ujian + detak DITUTUP bertahap), P3-09 (`vitest.config.ts` + contoh test route). Rinciannya di tabel bagian Jo.
+  - Status P3-09/10/11/15/20/45/52 diisi di `docs/List Problem 3.md`; satu butir baru di `CLAUDE.md` (Perintah) tentang alias `@/` dan mock `next/headers`.
+  - Hasil akhir: typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
+- **Belum selesai:**
+  - P3-45, P3-52, P3-09 belum di-commit (Jo menunda commit): `src/lib/ujianSiswa.ts`, `api/ujian/[sesiId]/route.ts`, `api/ujian/[sesiId]/lampiran/route.ts`, `LayarUjian.tsx`, `jamServer.ts`, file baru `SisaWaktu.tsx`, `faseUjian.ts`, `vitest.config.ts`, `tests/faseUjian.test.ts`, `tests/ruteTanpaLogin.test.ts`, serta `CLAUDE.md`, `docs/List Problem 3.md`, dan file ini.
+  - P3-52 belum dicek di HP atau browser (browser bawaan Claude tidak tersedia).
+  - Temuan terbuka di bagian Jo (KEMBALI_TAB, cabang SIRINE, `notFound()`) belum diputuskan.
+- **Berikutnya:**
+  1. Commit dan push P3-45, P3-52, P3-09 ke `beta.6` (bila Jo setuju).
+  2. Cek di HP: P3-52 (hitung mundur, warna timer 10/5 menit, pita toleransi, layar "Waktu berakhir", detak 2/4/8 s di tab Network) sekaligus zoom/mode gelap, kunci layar, dan unggah foto yang juga belum dicek.
+  3. Putuskan temuan terbuka bagian Jo, lalu kerjakan sisa butir Jo di List Problem 3: P3-46 (token dibaca ulang), P3-43 (cache Pengaturan, bersama Raka), duplikasi P3-25/27/29/35.
+  4. Jo #10: test integrasi alur ujian di atas `vitest.config.ts`, setelah pertanyaan test-ber-DB diputuskan.
+  5. Raka meninjau `vitest.config.ts`; tim memutuskan alur branch (`god-is-good` vs `main`).
 
 ### 2026-12-09: Fitur admin P0 lewat subagen (Raka)
 

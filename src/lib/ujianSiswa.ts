@@ -95,6 +95,20 @@ export async function soalUntukSiswa(paketId: number, seed: number) {
   });
 }
 
+/** Apakah paket punya soal hitungan (Jo #2). Cukup satu baris, tanpa memuat isi soal (P3-45). */
+export async function adaSoalHitungan(paketId: number) {
+  return (await prisma.soal.findFirst({ where: { paketId, hitungan: true }, select: { id: true } })) !== null;
+}
+
+/**
+ * Jumlah soal dan penanda soal hitungan untuk langkah KONFIRMASI (P3-45). Langkah itu tidak butuh isi soal,
+ * jadi cukup query ringan yang berjalan paralel, bukan `soalUntukSiswa()` yang memuat semua soal dan opsi.
+ */
+export async function ringkasanSoal(paketId: number) {
+  const [jumlahSoal, adaHitungan] = await Promise.all([prisma.soal.count({ where: { paketId } }), adaSoalHitungan(paketId)]);
+  return { jumlahSoal, adaHitungan };
+}
+
 export async function jawabanPeserta(pesertaId: number) {
   const rows = await prisma.jawaban.findMany({ where: { pesertaId } });
   return Object.fromEntries(rows.map((r) => [r.soalId, { isi: parseIsi(r.isi), ragu: r.ragu }]));

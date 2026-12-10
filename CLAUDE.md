@@ -42,6 +42,7 @@ npm run db:generate                       # generate ulang client Prisma
 ```
 
 - Tidak ada ESLint maupun Prettier. Pemeriksaan otomatisnya hanya `typecheck`, `test`, dan `build` (jalankan ketiganya lewat `/cek`). Ikuti gaya yang ada: kutip tunggal, titik koma, indentasi 2 spasi, baris panjang (~150 kolom) diperbolehkan.
+- `vitest.config.ts` memetakan alias `@/` ke `src/` (P3-09), jadi test di `tests/` boleh mengimpor route dan modul yang memakai `@/`. Untuk memanggil route langsung, ganti `next/headers` dengan `vi.mock` (contoh di `tests/ruteTanpaLogin.test.ts`). Test yang menyentuh database butuh PostgreSQL dari `DATABASE_URL` (CI sudah menyediakannya).
 - `dev:reset` dan `seed:dev` khusus pengembangan lokal. Keduanya menolak berjalan bila `NODE_ENV=production` atau host di `DATABASE_URL` bukan `localhost`, `127.0.0.1`, atau `db` (penjagaannya di `scripts/penjaga-dev.ts`, dan argumen `--paksa` melewatinya). `npm run setup` adalah satu-satunya jalur membuat Admin Utama di produksi, dan tidak mengubah apa pun bila Admin Utama sudah ada.
 - Matikan server sebelum `dev:reset`, karena perintah itu menghapus dan membuat ulang database (koneksi yang masih terbuka membuatnya gagal). Semua data di DB ikut hilang.
 - Prisma menolak `prisma migrate reset` (dipakai `dev:reset`) bila dijalankan agen AI tanpa persetujuan eksplisit pengguna. Agen jangan memalsukan persetujuan itu: minta pengguna menjalankan `npm run dev:reset` sendiri. Bila database baru dimigrasi dan masih kosong, cukup `npm run seed:dev`.
