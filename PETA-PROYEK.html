@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<!--
+  PETA-PROYEK.html — peta folder dan file Sistem Ujian Online SMAS Bina Taruna.
+
+  Cara mengubah isi:
+  1. Lewat browser: buka file ini, tekan tombol "Mode edit", ubah teksnya langsung di halaman,
+     lalu tekan "Simpan". Browser mengunduh file PETA-PROYEK.html yang baru; timpa file lama di root proyek.
+  2. Lewat teks editor (VS Code dsb.): setiap folder adalah satu <details class="folder">,
+     setiap file adalah satu baris <tr> di tabelnya. Salin baris yang ada untuk menambah file baru.
+     Lencana pemilik: <span class="pemilik jo">Jo</span>, gusti, raka, atau bersama.
+
+  File ini sengaja tanpa CDN dan tanpa pustaka luar, jadi bisa dibuka tanpa internet.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peta Proyek · Sistem Ujian Online</title>
+<style>
+  :root {
+    --navy: #14254a;
+    --navy-2: #1f3566;
+    --emas: #c9a227;
+    --emas-muda: #f6efd6;
+    --latar: #f5f6f8;
+    --kartu: #ffffff;
+    --garis: #dfe3ea;
+    --teks: #1d2433;
+    --redup: #5b6577;
+    --jo: #2563eb;
+    --gusti: #059669;
+    --raka: #b45309;
+    --bersama: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--teks);
+    background: var(--latar);
+  }
+  code, .jalur {
+    font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    font-size: 0.86em;
+  }
+  code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
+
+  /* Kepala halaman */
+  header.kepala {
+    background: var(--navy);
+    color: #fff;
+    padding: 28px 24px 22px;
+    border-bottom: 4px solid var(--emas);
+  }
+  .lebar { max-width: 1100px; margin: 0 auto; }
+  header.kepala h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.2px; }
+  header.kepala p { margin: 0; color: #c9d3e8; }
+
+  /* Bilah alat lengket */
+  .alat {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(245, 246, 248, 0.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--garis);
+    padding: 10px 24px;
+  }
+  .alat .lebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .alat input[type=search] {
+    flex: 1 1 260px;
+    padding: 8px 12px;
+    border: 1px solid #c8cfdb;
+    border-radius: 8px;
+    font-size: 15px;
+    background: #fff;
+  }
+  .alat input[type=search]:focus { outline: 2px solid var(--emas); outline-offset: 1px; }
+  button {
+    font: inherit; font-size: 14px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid #c8cfdb;
+    background: #fff;
+    color: var(--teks);
+    cursor: pointer;
+  }
+  button:hover { background: #eef1f6; }
+  button.primer { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.primer:hover { background: var(--navy-2); }
+  button[hidden] { display: none; }
+  .info-cari { color: var(--redup); font-size: 13px; min-width: 120px; }
+
+  main { padding: 20px 24px 60px; }
+  h2.bagian {
+    font-size: 19px;
+    margin: 34px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--emas);
+    color: var(--navy);
+  }
+  .kartu {
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .kartu h3 { margin: 0 0 8px; font-size: 16px; color: var(--navy); }
+  .kartu p { margin: 6px 0; }
+  .kartu ul { margin: 6px 0; padding-left: 20px; }
+
+  .kisi { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+
+  /* Alur data */
+  .alur { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 8px 0 4px; }
+  .alur .langkah {
+    flex: 1 1 140px;
+    background: var(--emas-muda);
+    border: 1px solid #e6d79f;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+  .alur .langkah b { display: block; color: var(--navy); font-size: 14px; }
+  .alur .panah { align-self: center; color: var(--emas); font-weight: 700; font-size: 18px; }
+
+  /* Lencana pemilik */
+  .pemilik {
+    display: inline-block;
+    font-size: 12px; font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    color: #fff;
+    white-space: nowrap;
+    vertical-align: 1px;
+  }
+  .pemilik.jo { background: var(--jo); }
+  .pemilik.gusti { background: var(--gusti); }
+  .pemilik.raka { background: var(--raka); }
+  .pemilik.bersama { background: var(--bersama); }
+  .tanda {
+    display: inline-block; font-size: 11.5px; font-weight: 600;
+    padding: 0 7px; border-radius: 999px;
+    border: 1px solid #c8cfdb; color: var(--redup); background: #fff;
+    vertical-align: 1px;
+  }
+  .tanda.penting { border-color: var(--emas); color: #7a5c00; background: var(--emas-muda); }
+
+  /* Folder (bisa dibuka-tutup) */
+  details.folder {
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  details.folder > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 16px;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px;
+  }
+  details.folder > summary::-webkit-details-marker { display: none; }
+  details.folder > summary::before {
+    content: "▸";
+    color: var(--emas);
+    font-size: 14px;
+    width: 12px;
+    transition: transform 0.15s;
+  }
+  details.folder[open] > summary::before { transform: rotate(90deg); }
+  details.folder > summary:hover { background: #fafbfc; }
+  details.folder > summary .jalur { font-weight: 700; color: var(--navy); font-size: 15px; }
+  details.folder > summary .ringkas { color: var(--redup); flex: 1 1 300px; }
+  details.folder .isi { padding: 0 16px 14px 36px; }
+  details.folder .isi > p { margin: 2px 0 10px; }
+  details.folder details.folder { margin: 10px 0 0; border-radius: 10px; background: #fbfcfd; }
+
+  table.berkas { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.berkas th {
+    text-align: left; font-size: 12px; text-transform: none;
+    color: var(--redup); font-weight: 600;
+    border-bottom: 1px solid var(--garis);
+    padding: 6px 8px;
+  }
+  table.berkas td { border-bottom: 1px solid #eef0f4; padding: 7px 8px; vertical-align: top; }
+  table.berkas tr:last-child td { border-bottom: 0; }
+  table.berkas td:first-child { width: 30%; }
+  table.berkas td:last-child { width: 1%; white-space: nowrap; }
+  table.berkas td:first-child .jalur { color: #24375f; word-break: break-word; }
+
+  /* Hasil pencarian */
+  .tersembunyi { display: none !important; }
+  mark { background: #ffe58a; padding: 0 1px; border-radius: 2px; }
+
+  /* Mode edit */
+  body.mode-edit main { outline: 3px dashed var(--emas); outline-offset: 6px; border-radius: 6px; }
+  body.mode-edit .pita-edit { display: block; }
+  .pita-edit {
+    display: none;
+    background: var(--emas-muda); border: 1px solid #e6d79f; color: #5c4600;
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px;
+  }
+
+  footer { color: var(--redup); font-size: 13px; text-align: center; padding: 24px; }
+
+  @media (max-width: 640px) {
+    table.berkas td:first-child { width: auto; }
+    table.berkas, table.berkas tbody, table.berkas tr, table.berkas td { display: block; width: 100% !important; }
+    table.berkas thead { display: none; }
+    table.berkas tr { border-bottom: 1px solid var(--garis); padding: 6px 0; }
+    table.berkas td { border: 0; padding: 2px 4px; white-space: normal !important; }
+    details.folder .isi { padding-left: 16px; }
+  }
+  @media print {
+    .alat, .pita-edit { display: none !important; }
+    body { background: #fff; }
+    details.folder { break-inside: avoid; }
+    header.kepala { background: #fff; color: var(--navy); }
+    header.kepala p { color: var(--redup); }
+  }
+</style>
+</head>
+<body>
+
+<header class="kepala">
+  <div class="lebar">
+    <h1>Peta Proyek: Sistem Ujian Online</h1>
+    <p>SMAS Bina Taruna · fungsi setiap folder dan file penting · diperbarui 10 Desember 2026 (branch <code style="background:#2a3f70;color:#fff">beta.6</code>)</p>
+  </div>
+</header>
+
+<div class="alat">
+  <div class="lebar">
+    <input type="search" id="cari" placeholder="Cari file atau kata, mis. waktu, token, nilai, Pantau…" autocomplete="off">
+    <span class="info-cari" id="infoCari"></span>
+    <button type="button" id="bukaSemua">Buka semua</button>
+    <button type="button" id="tutupSemua">Tutup semua</button>
+    <button type="button" id="tombolEdit">Mode edit</button>
+    <button type="button" id="tombolSimpan" class="primer" hidden>Simpan</button>
+  </div>
+</div>
+
+<main class="lebar" id="isi">
+
+  <div class="pita-edit">
+    <b>Mode edit aktif.</b> Klik teks mana pun untuk mengubahnya. Tekan <b>Simpan</b> untuk mengunduh file baru,
+    lalu timpa <code>PETA-PROYEK.html</code> di root proyek dengan file itu.
+  </div>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Cara membaca peta ini</h2>
+
+  <div class="kisi">
+    <div class="kartu">
+      <h3>Pemilik bagian</h3>
+      <p><span class="pemilik jo">Jo</span> sisi murid (login siswa, layar ujian)</p>
+      <p><span class="pemilik gusti">Gusti</span> sisi guru, termasuk guru pengawas</p>
+      <p><span class="pemilik raka">Raka</span> sisi admin, server, database, deploy</p>
+      <p><span class="pemilik bersama">Bersama</span> dipakai semua bagian</p>
+      <p style="color:var(--redup);font-size:13.5px">Rinciannya di <code>CLAUDE.md</code> (Kepemilikan kode) dan <code>docs/PEMBAGIAN-TUGAS.md</code>.</p>
+    </div>
+    <div class="kartu">
+      <h3>Istilah Next.js di nama file</h3>
+      <ul>
+        <li><code>page.tsx</code>: satu halaman web. Foldernya menentukan alamat URL.</li>
+        <li><code>layout.tsx</code>: bingkai yang membungkus semua halaman di folder itu.</li>
+        <li><code>route.ts</code>: endpoint API (dipanggil <code>fetch</code>, membalas JSON/file).</li>
+        <li><code>[id]</code>: bagian URL yang berubah-ubah, mis. <code>/admin/sesi/5</code>.</li>
+        <li><code>(app)</code>: pengelompok yang <b>tidak</b> muncul di URL; di sini berarti "wajib login".</li>
+      </ul>
+    </div>
+    <div class="kartu">
+      <h3>Tanda lain</h3>
+      <p><span class="tanda penting">inti</span> file yang paling sering perlu dipahami.</p>
+      <p><span class="tanda">tidak di git</span> dibuat di laptop masing-masing, tidak ikut ter-push.</p>
+      <p style="color:var(--redup);font-size:13.5px">Peta ini memuat setiap folder dan file yang penting saja. Daftar lengkap: <code>git ls-files</code>.</p>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <h3>Alur data secara garis besar</h3>
+    <div class="alur">
+      <div class="langkah"><b>Browser / HP</b>siswa, guru, admin</div>
+      <div class="panah">→</div>
+      <div class="langkah"><b>src/app/**/page.tsx</b>halaman, membaca DB langsung</div>
+      <div class="panah">→</div>
+      <div class="langkah"><b>src/components</b>tombol &amp; form memanggil <code>fetch</code></div>
+      <div class="panah">→</div>
+      <div class="langkah"><b>src/app/api/**/route.ts</b>cek login, cek aturan</div>
+      <div class="panah">→</div>
+      <div class="langkah"><b>src/lib</b>aturan bisnis &amp; Prisma</div>
+      <div class="panah">→</div>
+      <div class="langkah"><b>PostgreSQL</b>semua data; file di <code>data/uploads</code></div>
+    </div>
+    <p style="color:var(--redup);font-size:13.5px;margin-top:10px">
+      Proyek ini tidak memakai server actions: semua perubahan data lewat route API. Penjadwal (<code>src/lib/penutupan.ts</code>)
+      berjalan terpisah setiap 5 detik untuk paksa kumpul dan menutup sesi.
+    </p>
+  </div>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Root proyek: konfigurasi dan dokumen utama</h2>
+
+  <details class="folder" open>
+    <summary><span class="jalur">/</span><span class="ringkas">File di folder paling atas: konfigurasi alat, dokumen panduan</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">package.json</span> <span class="tanda penting">inti</span></td><td>Daftar pustaka yang dipakai dan semua perintah <code>npm run …</code> (dev, build, test, setup, penjadwal, db:*). Lihat bagian Perintah di <code>CLAUDE.md</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">package-lock.json</span></td><td>Versi pasti setiap pustaka. Diubah otomatis oleh <code>npm install</code>, jangan diedit manual.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">.env.example</span></td><td>Contoh isi <code>.env</code>. Salin sekali: <code>cp .env.example .env</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">.env</span> <span class="tanda">tidak di git</span></td><td>Setelan rahasia per laptop/server: <code>DATABASE_URL</code>, <code>UPLOAD_DIR</code>, <code>PENJADWAL_TERPISAH</code>, dll.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">next.config.ts</span></td><td>Konfigurasi Next.js, termasuk header keamanan HTTP.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">tsconfig.json</span></td><td>Setelan TypeScript, termasuk alias <code>@/</code> → <code>src/</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">tailwind.config.ts</span></td><td>Warna <code>navy</code>/<code>emas</code> dan mode gelap yang hanya aktif di layar ujian (kelas <code>ujian-gelap</code>).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">postcss.config.mjs</span></td><td>Menyambungkan Tailwind ke proses build CSS. Jarang disentuh.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">vitest.config.ts</span></td><td>Setelan test (<code>npm test</code>): alias <code>@/</code> supaya test bisa mengimpor route dan modul.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">docker-compose.yml</span></td><td>PostgreSQL lokal lewat Docker (<code>npm run db:up</code>). Opsional; laptop Jo memakai PostgreSQL dari apt.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">.gitignore</span></td><td>Daftar file yang tidak ikut ke git: <code>node_modules</code>, <code>.next</code>, <code>.env</code>, isi <code>data/uploads</code>, sertifikat.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">README.md</span></td><td>Cara memasang dan menjalankan proyek dari nol.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">CLAUDE.md</span> <span class="tanda penting">inti</span></td><td>Panduan teknis lengkap (arsitektur, aturan, perintah) untuk tim dan Claude Code.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">CONTEXT.md</span> <span class="tanda penting">inti</span></td><td>Status kerja terkini, keputusan, pertanyaan terbuka, dan log antar sesi. Diperbarui lewat <code>/handoff</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">PETA-PROYEK.html</span></td><td>File ini.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Kode aplikasi: <code>src/</code></h2>
+
+  <details class="folder">
+    <summary><span class="jalur">src/</span><span class="ringkas">Semua kode aplikasi Next.js</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">src/instrumentation.ts</span></td><td>Dijalankan sekali saat server menyala: memulai penjadwal di dalam aplikasi, kecuali <code>PENJADWAL_TERPISAH=1</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">src/global.d.ts</span></td><td>Deklarasi tipe kecil supaya TypeScript menerima impor file <code>.css</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- src/app halaman -->
+  <details class="folder">
+    <summary><span class="jalur">src/app/</span><span class="ringkas">Halaman web. Struktur folder = alamat URL</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">layout.tsx</span></td><td>Bingkai HTML untuk seluruh situs (font, judul tab).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">globals.css</span></td><td>CSS global dan kelas bersama: <code>kartu</code>, <code>btn</code>, <code>btn-primer</code>, <code>input</code>, <code>tabel</code>, <code>lencana</code>, <code>mode-ujian</code>, ukuran teks soal.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">page.tsx</span></td><td><b>URL <code>/</code></b>: halaman pilih peran (Murid atau Guru). Login admin tersembunyi di sini: ketuk logo 5 kali dalam 3 detik (Saran #1).</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">siswa/page.tsx</span></td><td><b>URL <code>/siswa</code></b>: login siswa.</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">ganti-password/[peran]/page.tsx</span></td><td><b>URL <code>/ganti-password/guru</code></b> dst.: wajib ganti password setelah akun dibuat atau direset.</td><td><span class="pemilik raka">Raka</span></td></tr>
+        </tbody>
+      </table>
+
+      <details class="folder">
+        <summary><span class="jalur">src/app/ujian/</span><span class="ringkas">Halaman siswa setelah login</span><span class="pemilik jo">Jo</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">ujian/page.tsx</span></td><td><b>URL <code>/ujian</code></b>: beranda siswa, daftar sesi ujian hari ini dan tombol unggah foto hitungan.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">ujian/[sesiId]/page.tsx</span> <span class="tanda penting">inti</span></td><td><b>URL <code>/ujian/5</code></b>: layar ujian satu sesi (token → konfirmasi → kerjakan → selesai). Tampilan diisi <code>AlurUjian</code>.</td><td><span class="pemilik jo">Jo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">src/app/guru/</span><span class="ringkas">Halaman guru dan guru pengawas</span><span class="pemilik gusti">Gusti</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">guru/page.tsx</span></td><td><b>URL <code>/guru</code></b>: login guru.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">guru/(app)/layout.tsx</span></td><td>Bingkai menu guru; menolak yang belum login (<code>wajibGuru()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/beranda/page.tsx</span></td><td>Beranda guru: daftar paket soal miliknya.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/paket/[id]/page.tsx</span></td><td>Editor paket soal (tambah/ubah soal, sakelar acak, finalisasi).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/paket/[id]/cetak/page.tsx</span></td><td>Ekspor PDF soal lewat dialog cetak, setelah paket Final dan semua sesinya ditutup (Saran #2).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/koreksi/page.tsx</span></td><td>Daftar sesi yang bisa dikoreksi.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/koreksi/[sesiId]/page.tsx</span></td><td>Daftar siswa dan nilai satu sesi, panel kunci nilai.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/koreksi/[sesiId]/[pesertaId]/page.tsx</span></td><td>Koreksi semua jawaban satu siswa.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/koreksi/[sesiId]/nomor/[soalId]/page.tsx</span></td><td>Koreksi satu soal esai untuk semua siswa.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/koreksi/[sesiId]/analisis/page.tsx</span></td><td>Analisis butir soal: tingkat kesukaran, daya beda, pengecoh.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/log/[pesertaId]/page.tsx</span></td><td>Lini masa aktivitas satu siswa (untuk guru).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/mengawas/page.tsx</span></td><td>Daftar sesi yang ditugaskan untuk diawasi guru ini.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/mengawas/[sesiId]/page.tsx</span></td><td>Pantau sesi (mode pengawas) dan form berita acara.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">(app)/mengawas/[sesiId]/cetak/page.tsx</span></td><td>Versi cetak berita acara.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">src/app/admin/</span><span class="ringkas">Halaman admin (Admin Utama dan Admin Grup)</span><span class="pemilik raka">Raka</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">admin/(app)/layout.tsx</span></td><td>Bingkai menu admin; menjawab 404 bagi yang belum login (<code>wajibAdmin()</code>). Admin tidak punya halaman login sendiri, lihat <code>src/app/page.tsx</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/beranda/page.tsx</span></td><td>Daftar sesi ujian sesuai grup admin.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/sesi/baru/page.tsx</span></td><td>Membuat sesi ujian baru.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/sesi/[id]/page.tsx</span> <span class="tanda penting">inti</span></td><td>Pantau sesi secara langsung: kehadiran, pelanggaran, reset login, paksa kumpul, token.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/sesi/[id]/susulan/page.tsx</span></td><td>Membuat sesi susulan untuk siswa yang tidak hadir.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/sesi/[id]/berita-acara/page.tsx</span></td><td>Membaca berita acara yang diisi pengawas.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/data/page.tsx</span></td><td>Data master: siswa, kelas, grup, guru, mapel, penugasan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/data/impor/page.tsx</span></td><td>Impor siswa/guru dari Excel (pratinjau dulu).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/data/kartu/page.tsx</span></td><td>Cetak kartu peserta per kelas.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/leger/page.tsx</span></td><td>Leger nilai per kelas (dibuat Gusti, ditinjau Raka).</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/log/[pesertaId]/page.tsx</span></td><td>Lini masa aktivitas satu siswa dan foto lembar hitungannya.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/pengaturan/page.tsx</span></td><td>Pengaturan global (Admin Utama): toleransi waktu, sirine, durasi unggah foto, dll.</td><td><span class="pemilik raka">Raka</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <!-- src/app/api -->
+  <details class="folder">
+    <summary><span class="jalur">src/app/api/</span><span class="ringkas">Endpoint API: semua perubahan data lewat sini, dan aturan dicek di sini</span></summary>
+    <div class="isi">
+      <p>Setiap folder berisi <code>route.ts</code>. Alamatnya mengikuti folder, mis. <code>api/ujian/[sesiId]/kumpul</code> → <code>POST /api/ujian/5/kumpul</code>.</p>
+
+      <details class="folder">
+        <summary><span class="jalur">api/ujian/[sesiId]/</span><span class="ringkas">API layar ujian siswa</span><span class="pemilik jo">Jo</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>Folder</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">(route.ts di folder ini)</span></td><td><code>GET</code>: keadaan ujian siswa (langkah, soal, sisa waktu, jam server).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">token/</span></td><td>Cek token 6 digit; 5 kali salah → terkunci 5 menit.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">mulai/</span></td><td>Siswa menekan Mulai: catat jam masuk dan kehadiran.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">jawaban/</span> <span class="tanda penting">inti</span></td><td>Simpan jawaban (satu atau banyak dari antrean offline) dalam satu transaksi. Menolak bila waktu habis atau layar terkunci.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">peristiwa/</span></td><td>Catat pindah tab (pelanggaran) dan pasang kunci layar 1/5 menit.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">detak/</span></td><td>Heartbeat: tanda siswa masih tersambung.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">kumpul/</span></td><td>Siswa mengumpulkan jawaban.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">lampiran/, lampiran/[id]/</span></td><td>Unggah, lihat, dan hapus foto/PDF lembar hitungan siswa.</td><td><span class="pemilik jo">Jo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">api/guru/</span><span class="ringkas">API guru dan guru pengawas</span><span class="pemilik gusti">Gusti</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>Folder</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">paket/, paket/[id]/</span></td><td>Buat paket, ubah/hapus, sakelar acak soal dan skor sebagian PGK, finalisasi.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">paket/[id]/salin/</span></td><td>Salin paket (beserta soal dan gambar) menjadi Draf baru.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">paket/[id]/impor/</span></td><td>Impor soal dari Excel (pratinjau, lalu simpan).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">templat-soal/</span></td><td>Unduh templat Excel untuk impor soal.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">soal/[id]/</span></td><td>Ubah atau hapus satu soal (hanya saat paket masih Draf).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">nilai/[pesertaId]/</span></td><td>Simpan nilai akhir satu siswa (tolak bila diubah dari tempat lain).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">nilai/[pesertaId]/esai/[soalId]/</span></td><td>Simpan poin satu soal esai tanpa menimpa soal lain.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">nilai/kunci/</span></td><td>Kunci/buka kunci nilai per kelas.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">mengawas/[sesiId]/{pantau,aksi,berita-acara}/</span></td><td>Pantau, reset login siswa, dan berita acara untuk guru pengawas.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">api/admin/</span><span class="ringkas">API admin: data master, sesi, pengaturan</span><span class="pemilik raka">Raka</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>Folder</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">sesi/</span></td><td>Buat sesi ujian baru.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">sesi/[id]/pantau/</span></td><td>Data Pantau (dipanggil tiap 5 detik).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">sesi/[id]/aksi/</span></td><td>Aksi admin di Pantau: reset login, paksa kumpul, atur pengawas, durasi unggah, dll.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">siswa/, kelas/, grup/, guru/, mapel/, penugasan/ (+ [id]/)</span></td><td>Tambah, ubah, hapus/nonaktifkan data master.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">impor/, impor/templat/</span></td><td>Impor siswa/guru dari Excel dan unduh templatnya.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">pengaturan/</span></td><td>Simpan Pengaturan global.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">reset-password/</span></td><td>Reset password siswa/guru dan akhiri sesi loginnya.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">leger/</span></td><td>Ekspor leger nilai ke Excel.</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">api/ (lainnya)</span><span class="ringkas">Login, captcha, gambar, unggah, rekap, lampiran</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>Folder</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">auth/login/, auth/logout/</span></td><td>Login dan logout untuk ketiga peran; batas percobaan login.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">captcha/</span></td><td>Membuat soal captcha di halaman login.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">akun/password/</span></td><td>Pemilik akun mengganti password sendiri.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">unggah/</span></td><td>Guru mengunggah gambar soal (JPG/PNG, maks 5 MB).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">gambar/[nama]/</span></td><td>Menyajikan gambar soal hanya untuk yang berhak (lainnya 404).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">rekap/</span></td><td>Ekspor rekap nilai ke Excel.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">lampiran/[id]/</span></td><td>Staf (admin, pengawas, guru pengampu) membuka foto lembar hitungan.</td><td><span class="pemilik jo">Jo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <!-- src/components -->
+  <details class="folder">
+    <summary><span class="jalur">src/components/</span><span class="ringkas">Komponen tampilan interaktif (tombol, form, layar ujian)</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">LoginForm.tsx, LoginShell.tsx, Captcha.tsx</span></td><td>Form login dan bingkainya, beserta captcha.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">PilihPeran.tsx</span></td><td>Halaman utama: tombol Murid dan Guru, serta form login admin yang muncul setelah logo diketuk 5 kali.</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">StafShell.tsx</span></td><td>Bingkai halaman guru/admin: menu, judul halaman, lencana status paket.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">GantiPassword.tsx, FormWajibGantiPassword.tsx</span></td><td>Form ganti password (biasa dan wajib).</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">TeksKaya.tsx</span></td><td>Menampilkan teks soal dengan tebal, miring, tabel, dan rumus KaTeX.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+          <tr><td><span class="jalur">LampiranHitungan.tsx</span></td><td>Daftar dan tombol untuk membuka foto lembar hitungan di koreksi.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+          <tr><td><span class="jalur">Modal.tsx, Portal.tsx</span></td><td>Jendela munculan; Portal memastikan lapisan gelap menutupi seluruh layar.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">LogTimeline.tsx</span></td><td>Lini masa log aktivitas siswa.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">HitungMundur.tsx</span></td><td>Hitung mundur berbasis jam server; memuat ulang halaman saat nol.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">BeritaAcaraCetak.tsx, TombolCetak.tsx</span></td><td>Tampilan cetak berita acara.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">Logo.tsx, TombolKeluar.tsx</span></td><td>Logo sekolah dan tombol logout.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+
+      <details class="folder">
+        <summary><span class="jalur">components/ujian/</span><span class="ringkas">Layar ujian siswa</span><span class="pemilik jo">Jo</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">AlurUjian.tsx</span></td><td>Memilih layar sesuai langkah dari server: token, konfirmasi, kerjakan, selesai, tertutup.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">LayarUjian.tsx</span> <span class="tanda penting">inti</span></td><td>Layar mengerjakan soal: navigasi nomor, deteksi pindah tab, lapisan kunci merah, kumpul.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">pengelolaSimpan.ts</span> <span class="tanda penting">inti</span></td><td>Antrean jawaban: disimpan di <code>localStorage</code>, dikirim ulang saat offline, plus heartbeat.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">TampilanSoal.tsx</span></td><td>Menampilkan satu soal dan pilihan jawabannya (juga dipakai pratinjau guru).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">SisaWaktu.tsx</span></td><td>Hitung mundur sisa waktu ujian.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">KontrolTampilan.tsx</span></td><td>Zoom teks 90–150% dan mode gelap.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">UnggahHitungan.tsx</span></td><td>Unggah foto/PDF lembar hitungan setelah kumpul.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">Watermark.tsx</span></td><td>Tanda air nama, NIS, dan waktu di layar ujian.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">tipe.ts</span></td><td>Meneruskan tipe data ujian dari <code>src/lib/tipeUjian.ts</code>.</td><td><span class="pemilik jo">Jo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">components/guru/</span><span class="ringkas">Editor soal, koreksi, berita acara</span><span class="pemilik gusti">Gusti</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">BuatPaket.tsx, SalinPaket.tsx, ImporSoal.tsx</span></td><td>Membuat paket baru, menyalin paket, dan mengimpor soal dari Excel.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">EditorPaket.tsx</span> <span class="tanda penting">inti</span></td><td>Editor paket: daftar soal, sakelar acak/PGK, finalisasi.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">FormSoal.tsx, EditorTeksKaya.tsx</span></td><td>Form satu soal dan editor teks dengan palet rumus.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">Pratinjau.tsx</span></td><td>Pratinjau paket seperti yang dilihat siswa.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">LembarSoalCetak.tsx</span></td><td>Lembar soal siap cetak/PDF, dengan kunci jawaban opsional di halaman terakhir.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">FormKoreksi.tsx, KoreksiPerNomor.tsx</span></td><td>Koreksi per siswa dan per nomor soal esai.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">PanelKunciNilai.tsx</span></td><td>Kunci/buka kunci nilai per kelas.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">FormBeritaAcara.tsx</span></td><td>Form berita acara untuk guru pengawas.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">components/admin/</span><span class="ringkas">Pantau, form sesi, data master</span><span class="pemilik raka">Raka</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">Pantau.tsx</span> <span class="tanda penting">inti</span></td><td>Dashboard pemantauan sesi. Dipakai admin (<code>mode="ADMIN"</code>) dan guru pengawas (<code>mode="PENGAWAS"</code>).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">FormSesi.tsx, FormSusulan.tsx</span></td><td>Form membuat sesi reguler dan susulan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">KartuPengawas.tsx, PilihPengawas.tsx</span></td><td>Menampilkan dan mengatur guru pengawas sesi.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">FormPengaturan.tsx</span></td><td>Form Pengaturan global.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">TombolResetPassword.tsx</span></td><td>Tombol reset password akun.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">data/Form*.tsx, data/TombolHapus.tsx</span></td><td>Form data master (siswa, kelas, grup, guru, mapel, penugasan, impor).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">data/kirimData.ts</span></td><td>Fungsi bantu untuk mengirim form data master ke API.</td><td><span class="pemilik raka">Raka</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <!-- src/lib -->
+  <details class="folder">
+    <summary><span class="jalur">src/lib/</span><span class="ringkas">Aturan bisnis dan fungsi bantu. Paling penting untuk memahami cara sistem bekerja</span></summary>
+    <div class="isi">
+      <p>Dikelompokkan per topik. Banyak file di sini "murni" (tanpa database), sehingga mudah diuji di <code>tests/</code>.</p>
+
+      <details class="folder">
+        <summary><span class="jalur">Waktu dan alur ujian</span><span class="ringkas">Inti sistem</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">waktu.ts</span> <span class="tanda penting">inti</span></td><td>Menentukan fase sesi dari jam server (belum mulai → berlangsung → toleransi → ditutup). <code>bolehUbahJawaban()</code> dan <code>bolehKumpul()</code> adalah satu-satunya sumber keputusan.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+              <tr><td><span class="jalur">penutupan.ts</span> <span class="tanda penting">inti</span></td><td>Penjadwal tiap 5 detik: paksa kumpul, tandai tidak hadir, tutup sesi. Aman dijalankan ganda.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">ujianSiswa.ts</span> <span class="tanda penting">inti</span></td><td><code>konteksUjian()</code>: menghitung langkah siswa dan menyiapkan soal tanpa kunci jawaban.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">faseUjian.ts</span></td><td>Logika fase di perangkat siswa (warna timer, kapan layar ditutup).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">jamServer.ts</span></td><td>Jam di perangkat yang disinkronkan dengan server, jadi mengubah jam HP tidak berpengaruh.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">acak.ts</span></td><td>Pengacakan soal per tipe dan opsi, tetap sama setelah reload. <code>nomorLayarSiswa()</code> untuk halaman koreksi.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">kunciLayar.ts</span></td><td>Aturan kunci layar setelah pindah tab: 1 menit (ke-1, ke-2), 5 menit (ke-3 dst.).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">batasToken.ts</span></td><td>5 kali salah token → terkunci 5 menit.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">unggahFoto.ts</span></td><td>Aturan unggah foto hitungan: format, ukuran, jendela waktu.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">sirine.ts</span></td><td>Bunyi sirine lewat Web Audio (hanya bila diaktifkan admin).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">tipeUjian.ts</span></td><td>Tipe data yang dikirim server ke layar ujian.</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">token.ts</span></td><td>Membuat token sesi 6 digit yang unik.</td><td><span class="pemilik raka">Raka</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">Login, hak akses, keamanan</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">auth.ts</span> <span class="tanda penting">inti</span></td><td>Sesi login dan cookie per peran; penjaga halaman <code>wajibSiswa/wajibGuru/wajibAdmin()</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">adminApi.ts</span></td><td>Penjaga API admin (<code>aksesAdmin()</code>, <code>aksesSesiAdmin()</code>), dibatasi grup admin.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">guruApi.ts</span></td><td>Penjaga API guru (<code>aksesPaket()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">pengawas.ts</span></td><td>Penjaga API guru pengawas (<code>aksesSesiPengawas()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">batasLogin.ts</span></td><td>Batas percobaan login per akun dan per IP.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">captcha.ts</span></td><td>Membuat dan memeriksa captcha login.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">ketukRahasia.ts</span></td><td>Aturan ketukan logo (5 kali dalam 3 detik) yang membuka form login admin di halaman utama.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+              <tr><td><span class="jalur">password.ts</span></td><td>Panjang minimal password: siswa 8, guru 10, admin 12.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">aksesGambar.ts</span></td><td>Siapa yang boleh melihat gambar soal.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">idParam.ts</span></td><td>Memeriksa id di URL (bukan angka → 404).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">Soal, nilai, laporan</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">paket.ts</span></td><td>Validasi paket sebelum Final dan aturan kunci paket.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">aturanSoal.ts</span></td><td>Validasi isi soal, termasuk rumus yang tidak valid.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">penilaian.ts</span> <span class="tanda penting">inti</span></td><td><code>skorSoal()</code> dan <code>hitungNilai()</code>: satu-satunya sumber skor (termasuk skor sebagian PGK).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">aturanNilai.ts, kunciNilai.ts</span></td><td>Aturan dan penyimpanan kunci nilai per kelas; susunan leger.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">analisisButir.ts</span></td><td>Analisis butir soal.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">rekap.ts, leger.ts</span></td><td>Mengumpulkan nilai per kelas untuk rekap dan leger.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">excel.ts</span></td><td>Membuat file Excel ekspor (rekap, pelanggaran, log).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">imporSoal.ts</span></td><td>Membaca soal dari Excel.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">cetakSoal.ts</span></td><td>Syarat ekspor PDF soal (Final dan semua sesi ditutup) dan kunci jawaban untuk lembar cetak.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">teksKaya.ts, rumus.ts, paletRumus.ts</span></td><td>Pengurai teks kaya, render rumus KaTeX, dan daftar tombol rumus di editor.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">lampiranHitungan.ts</span></td><td>Mengambil daftar foto hitungan untuk halaman koreksi.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">beritaAcara.ts</span></td><td>Aturan finalisasi berita acara.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">Admin, data master, pemantauan</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">pantau.ts</span></td><td>Menyusun data Pantau (tanpa isi soal dan kunci jawaban).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">settings.ts</span></td><td><code>getPengaturan()</code>: membaca Pengaturan global dari database.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">log.ts</span> <span class="tanda penting">inti</span></td><td><code>catatLog()</code> dan <code>LABEL_LOG</code>. Kode log baru wajib ditambahkan di sini.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">labelAktivitas.ts</span></td><td>Label singkat aktivitas untuk tampilan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">dataMaster.ts, dataMasterTampilan.ts</span></td><td>Validasi data master, dan konstanta yang juga dipakai di browser.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">imporDataMaster.ts, excelImpor.ts</span></td><td>Impor siswa/guru dari Excel.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">validasiSesi.ts</span></td><td>Validasi form sesi ujian (mis. menolak sesi yang sudah lewat).</td><td><span class="pemilik raka">Raka</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="folder">
+        <summary><span class="jalur">Database, file, utilitas</span></summary>
+        <div class="isi">
+          <table class="berkas">
+            <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+            <tbody>
+              <tr><td><span class="jalur">db.ts</span></td><td>Koneksi Prisma ke PostgreSQL (<code>prisma</code>).</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">kolomJson.ts</span></td><td>Membaca kolom JSON dari database dengan aman.</td><td><span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">penyimpanan.ts</span></td><td>Folder dasar unggahan (<code>UPLOAD_DIR</code>, default <code>data/uploads</code>).</td><td><span class="pemilik jo">Jo</span></td></tr>
+              <tr><td><span class="jalur">unggahan.ts</span></td><td>Folder gambar soal dan pemeriksa nama file aman.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">format.ts</span></td><td>Format jam dan tanggal, selalu WIB (<code>Asia/Jakarta</code>).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+              <tr><td><span class="jalur">perangkat.ts</span></td><td>Meringkas info browser/HP siswa untuk log.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Database: <code>prisma/</code></h2>
+
+  <details class="folder">
+    <summary><span class="jalur">prisma/</span><span class="ringkas">Struktur tabel database, migrasi, dan data contoh</span><span class="pemilik raka">Raka</span></summary>
+    <div class="isi">
+      <p>Skema dipegang Raka. Tim boleh membuat konsep kolom/tabel baru, lalu Raka meninjaunya.</p>
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">schema/schema.prisma</span></td><td>Setelan generator Prisma dan sambungan ke PostgreSQL.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/akun.prisma</span></td><td>Tabel Siswa, Guru, Admin, AdminGrup, SesiLogin, Captcha, PercobaanLogin.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/master.prisma</span></td><td>Tabel Pengaturan, GrupKelas, Kelas, Mapel, Penugasan, StatusLayanan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/soal.prisma</span></td><td>Tabel PaketSoal, Soal, Opsi.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/ujian.prisma</span> <span class="tanda penting">inti</span></td><td>Tabel SesiUjian, SesiKelas, PengawasSesi, BeritaAcara, PesertaSesi, Jawaban, Nilai, LampiranHitungan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/log.prisma</span></td><td>Tabel LogAktivitas.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">schema/migrations/</span></td><td>Riwayat perubahan database dalam SQL (awal PostgreSQL, konsep Jo, konsep Gusti). Jangan ubah migrasi lama; buat baru dengan <code>npm run db:migrate</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">seed.ts</span></td><td>Mengisi data contoh untuk pengembangan (siswa, guru, paket, sesi).</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">aset/</span></td><td>Gambar SVG contoh yang disalin seed ke <code>data/uploads</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Pengujian, skrip, dan server</h2>
+
+  <details class="folder">
+    <summary><span class="jalur">tests/</span><span class="ringkas">Test otomatis (vitest), dijalankan dengan <code>npm test</code></span></summary>
+    <div class="isi">
+      <p>Nama file test biasanya sama dengan modul yang diuji di <code>src/lib/</code>.</p>
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Yang diuji</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">aturan.test.ts</span></td><td>Aturan inti: fase waktu, penilaian, skor sebagian PGK, koreksi per nomor.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">waktuWib.test.ts</span></td><td>Tampilan jam tetap WIB walau server memakai zona UTC.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">faseUjian.test.ts, kunciLayar.test.ts, acak.test.ts, nomorLayar.test.ts, unggahFoto.test.ts, idParam.test.ts</span></td><td>Logika layar ujian siswa.</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">aturanNilai.test.ts, analisisButir.test.ts, imporSoal.test.ts, teksKaya.test.ts, rumus.test.ts</span></td><td>Fitur guru.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+          <tr><td><span class="jalur">batasLogin.test.ts, dataMaster.test.ts, imporDataMaster.test.ts, excelImpor.test.ts, validasiSesi.test.ts, beritaAcara.test.ts</span></td><td>Fitur admin dan keamanan login.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">ruteTanpaLogin.test.ts</span></td><td>Contoh test yang memanggil route API langsung (dengan <code>vi.mock('next/headers')</code>).</td><td><span class="pemilik jo">Jo</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">scripts/</span><span class="ringkas">Skrip yang dijalankan lewat <code>npm run …</code></span><span class="pemilik raka">Raka</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">penjadwal.ts</span></td><td><code>npm run penjadwal</code>: penjadwal sebagai proses terpisah (produksi).</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">reset-dev.ts</span></td><td><code>npm run dev:reset</code>: hapus seluruh data, migrasi ulang, isi data contoh. Hanya untuk pengembangan.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">penjaga-dev.ts</span></td><td>Menolak <code>dev:reset</code>/<code>seed:dev</code> bila database bukan lokal atau mode produksi.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">setup-produksi.ts</span></td><td><code>npm run setup</code>: membuat Admin Utama pertama dan Pengaturan awal di server.</td><td><span class="pemilik raka">Raka</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">deploy/</span><span class="ringkas">Berkas pemasangan di VPS</span><span class="pemilik raka">Raka</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">Caddyfile</span></td><td>Caddy: HTTPS otomatis (Let's Encrypt) dan meneruskan permintaan ke aplikasi di 127.0.0.1:3000.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">systemd/ujian-app.service</span></td><td>Menjalankan aplikasi sebagai layanan yang otomatis menyala ulang.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">systemd/ujian-penjadwal.service</span></td><td>Menjalankan penjadwal sebagai layanan terpisah.</td><td><span class="pemilik raka">Raka</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px">Panduan lengkapnya di <code>docs/DEPLOY-VPS.md</code>.</p>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">.github/workflows/</span><span class="ringkas">CI di GitHub</span><span class="pemilik raka">Raka</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">cek.yml</span></td><td>Menjalankan typecheck, test (dengan PostgreSQL), dan build otomatis di GitHub setiap push/PR.</td><td><span class="pemilik raka">Raka</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">.claude/</span><span class="ringkas">Setelan dan perintah Claude Code untuk proyek ini</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">commands/cek.md</span></td><td>Perintah <code>/cek</code>: typecheck + test + build, lalu laporan.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">commands/handoff.md</span></td><td>Perintah <code>/handoff</code>: memperbarui <code>CONTEXT.md</code> di akhir sesi.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">settings.json</span></td><td>Daftar perintah aman yang boleh dijalankan Claude tanpa bertanya (test, typecheck, git status, dll.).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">settings.local.json</span> <span class="tanda">tidak di git</span></td><td>Setelan Claude pribadi per laptop.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- ================================================================ -->
+  <h2 class="bagian">Dokumen dan data lokal</h2>
+
+  <details class="folder">
+    <summary><span class="jalur">docs/</span><span class="ringkas">Dokumen rencana dan rujukan tim</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>File</th><th>Isi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">README.md</span></td><td>Daftar isi folder <code>docs/</code> dan dokumen yang diharapkan (PRD belum ada).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">ROADMAP-VERSI-FULL.md</span></td><td>Apa yang ditambah, dioptimalkan, dan dikurangi untuk versi full.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">PEMBAGIAN-TUGAS.md</span> <span class="tanda penting">inti</span></td><td>Tugas per orang dan keputusan pemilik proyek.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">DEPLOY-VPS.md</span></td><td>Langkah memasang aplikasi di VPS kosong.</td><td><span class="pemilik raka">Raka</span></td></tr>
+          <tr><td><span class="jalur">List Problem 3.md</span></td><td>52 masalah hasil analisis kode 10 Des 2026 (P3-01 s.d. P3-52) dengan status.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">PERMASALAHAN-DAN-SARAN.md</span></td><td>Saat ini kosong.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">arsip/</span></td><td>Catatan dan aset demo November 2026 (mkcert, firewall WSL). Tidak dipelihara lagi.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">data/</span><span class="ringkas">File unggahan di laptop/server yang menjalankan aplikasi</span></summary>
+    <div class="isi">
+      <table class="berkas">
+        <thead><tr><th>Isi</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          <tr><td><span class="jalur">uploads/</span> <span class="tanda">isinya tidak di git</span></td><td>Gambar soal (nama berawalan <code>g&lt;idGuru&gt;-</code> untuk unggahan guru) dan foto hitungan siswa di <code>uploads/lampiran/&lt;sesiId&gt;/</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">ujian.db*</span> <span class="tanda">tidak di git</span></td><td>Database SQLite sisa demo November. Tidak dipakai lagi.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px">Data utama (akun, soal, jawaban, nilai) <b>tidak</b> ada di sini, tetapi di PostgreSQL.</p>
+    </div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">certs/</span><span class="ringkas">Sertifikat HTTPS lokal dari mkcert (file <code>.pem</code> tidak di git)</span></summary>
+    <div class="isi"><p>Hanya untuk menguji HTTPS di jaringan lokal. Di VPS, sertifikat diurus Caddy.</p></div>
+  </details>
+
+  <details class="folder">
+    <summary><span class="jalur">node_modules/, .next/</span><span class="ringkas">Dibuat otomatis, tidak di git, boleh dihapus</span></summary>
+    <div class="isi">
+      <p><code>node_modules/</code> berisi pustaka hasil <code>npm install</code>. <code>.next/</code> berisi hasil build dan cache <code>npm run dev</code>. Keduanya dibuat ulang otomatis bila dihapus.</p>
+    </div>
+  </details>
+
+</main>
+
+<footer>Peta Proyek Sistem Ujian Online · SMAS Bina Taruna</footer>
+
+<script>
+(function () {
+  var isi = document.getElementById('isi');
+  var cari = document.getElementById('cari');
+  var infoCari = document.getElementById('infoCari');
+  var tombolEdit = document.getElementById('tombolEdit');
+  var tombolSimpan = document.getElementById('tombolSimpan');
+
+  function semuaFolder() { return Array.prototype.slice.call(isi.querySelectorAll('details.folder')); }
+
+  document.getElementById('bukaSemua').onclick = function () { semuaFolder().forEach(function (d) { d.open = true; }); };
+  document.getElementById('tutupSemua').onclick = function () { semuaFolder().forEach(function (d) { d.open = false; }); };
+
+  // ---------- Pencarian ----------
+  function hapusSorotan() {
+    isi.querySelectorAll('mark').forEach(function (m) {
+      var induk = m.parentNode;
+      induk.replaceChild(document.createTextNode(m.textContent), m);
+      induk.normalize();
+    });
+  }
+
+  function sorot(el, kata) {
+    var jalan = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var simpul = [];
+    while (jalan.nextNode()) simpul.push(jalan.currentNode);
+    simpul.forEach(function (t) {
+      var teks = t.nodeValue;
+      var i = teks.toLowerCase().indexOf(kata);
+      if (i < 0) return;
+      var m = document.createElement('mark');
+      var akhir = t.splitText(i);
+      akhir.splitText(kata.length);
+      m.textContent = akhir.nodeValue;
+      akhir.parentNode.replaceChild(m, akhir);
+    });
+  }
+
+  var simpananBuka = null;
+
+  function jalankanCari() {
+    var kata = cari.value.trim().toLowerCase();
+    hapusSorotan();
+    var baris = isi.querySelectorAll('table.berkas tbody tr');
+    var folder = semuaFolder();
+
+    if (!kata) {
+      baris.forEach(function (tr) { tr.classList.remove('tersembunyi'); });
+      folder.forEach(function (d) { d.classList.remove('tersembunyi'); });
+      if (simpananBuka) { folder.forEach(function (d, i) { d.open = simpananBuka[i]; }); simpananBuka = null; }
+      infoCari.textContent = '';
+      return;
+    }
+    if (!simpananBuka) simpananBuka = folder.map(function (d) { return d.open; });
+
+    var cocok = 0;
+    baris.forEach(function (tr) {
+      var ya = tr.textContent.toLowerCase().indexOf(kata) >= 0;
+      tr.classList.toggle('tersembunyi', !ya);
+      if (ya) { cocok++; sorot(tr, kata); }
+    });
+    // Folder tampil bila judulnya cocok atau ada baris cocok di dalamnya.
+    folder.slice().reverse().forEach(function (d) {
+      var judul = d.querySelector(':scope > summary').textContent.toLowerCase();
+      var judulCocok = judul.indexOf(kata) >= 0;
+      if (judulCocok) {
+        d.querySelectorAll('tr.tersembunyi').forEach(function (tr) { tr.classList.remove('tersembunyi'); });
+        sorot(d.querySelector(':scope > summary'), kata);
+      }
+      var adaIsi = judulCocok || d.querySelector('tbody tr:not(.tersembunyi)') || d.querySelector('details.folder:not(.tersembunyi)');
+      d.classList.toggle('tersembunyi', !adaIsi);
+      d.open = !!adaIsi;
+    });
+    infoCari.textContent = cocok ? cocok + ' baris cocok' : 'tidak ada yang cocok';
+  }
+  cari.addEventListener('input', jalankanCari);
+
+  // ---------- Mode edit dan simpan ----------
+  tombolEdit.onclick = function () {
+    var aktif = !document.body.classList.contains('mode-edit');
+    if (aktif && cari.value) { cari.value = ''; jalankanCari(); }
+    document.body.classList.toggle('mode-edit', aktif);
+    isi.contentEditable = aktif ? 'true' : 'false';
+    cari.disabled = aktif;
+    tombolEdit.textContent = aktif ? 'Selesai edit' : 'Mode edit';
+    tombolSimpan.hidden = !aktif;
+  };
+
+  // Di mode edit, klik judul folder jangan membuka/menutup (supaya teksnya bisa diketik).
+  isi.addEventListener('click', function (e) {
+    if (document.body.classList.contains('mode-edit') && e.target.closest('summary')) e.preventDefault();
+  });
+
+  tombolSimpan.onclick = function () {
+    var salinan = document.documentElement.cloneNode(true);
+    salinan.querySelector('body').classList.remove('mode-edit');
+    var isiSalinan = salinan.querySelector('#isi');
+    isiSalinan.removeAttribute('contenteditable');
+    isiSalinan.querySelectorAll('mark').forEach(function (m) { m.replaceWith(m.textContent); });
+    salinan.querySelectorAll('.tersembunyi').forEach(function (el) { el.classList.remove('tersembunyi'); });
+    salinan.querySelectorAll('[class=""]').forEach(function (el) { el.removeAttribute('class'); });
+    salinan.querySelector('#tombolEdit').textContent = 'Mode edit';
+    salinan.querySelector('#tombolSimpan').hidden = true;
+    var cariSalinan = salinan.querySelector('#cari');
+    cariSalinan.removeAttribute('disabled');
+    cariSalinan.removeAttribute('value');
+    salinan.querySelector('#infoCari').textContent = '';
+
+    var html = '<!DOCTYPE html>\n' + salinan.outerHTML;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'PETA-PROYEK.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+})();
+</script>
+</body>
+</html>

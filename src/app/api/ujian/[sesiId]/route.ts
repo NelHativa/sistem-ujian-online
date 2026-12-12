@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { jawabanPeserta, jawabGalat, konteksUjian, soalUntukSiswa, waktuSesi } from '@/lib/ujianSiswa';
+import { jawabanPeserta, jawabGalat, konteksUjian, ringkasanSoal, soalUntukSiswa, waktuSesi } from '@/lib/ujianSiswa';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,8 +35,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
       toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit },
     };
     if (k.langkah === 'KONFIRMASI') {
-      const soal = await soalUntukSiswa(k.sesi.paketId, k.peserta.seed);
-      return NextResponse.json({ ...base, jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) });
+      // P3-45: halaman konfirmasi hanya butuh jumlah soal dan penanda soal hitungan, bukan isi soal.
+      return NextResponse.json({ ...base, ...(await ringkasanSoal(k.sesi.paketId)) });
     }
     if (k.langkah !== 'KERJAKAN') return NextResponse.json(base);
     // Isi soal hanya dikirim saat sesi berlangsung dan token benar.

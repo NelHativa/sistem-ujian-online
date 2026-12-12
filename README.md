@@ -38,10 +38,12 @@ Akun contoh, **hanya untuk pengembangan**. Daftar lengkapnya ada di `prisma/seed
 
 | Peran | Halaman | ID | Password |
 |---|---|---|---|
-| Admin Utama | `/admin` | `admin.utama` | `BinaTaruna2026` |
-| Admin Angkatan XI | `/admin` | `admin.xi` | `BinaTaruna2026` |
+| Admin Utama | `/`, ketuk logo sekolah 5 kali | `admin.utama` | `BinaTaruna2026` |
+| Admin Angkatan XI | `/`, ketuk logo sekolah 5 kali | `admin.xi` | `BinaTaruna2026` |
 | Guru Biologi | `/guru` | `3456789012345678` | `19850412` |
-| Siswa Andi Pratama (XI IPA 1) | `/` | `0081230001` | `20100315` |
+| Siswa Andi Pratama (XI IPA 1) | `/siswa` | `0081230001` | `20100315` |
+
+Halaman utama `/` hanya berisi pilihan Murid dan Guru. Admin tidak punya halaman login sendiri: form-nya muncul setelah logo sekolah di halaman utama diketuk 5 kali dalam 3 detik.
 
 ## Produksi
 
@@ -71,6 +73,10 @@ tests/              unit test aturan inti
 docs/               dokumen rujukan, rencana, dan arsip
 ```
 
+Penjelasan lengkap fungsi setiap folder dan file penting, beserta pemiliknya (Jo/Gusti/Raka), ada di
+[PETA-PROYEK.html](PETA-PROYEK.html). Buka di browser (dari WSL: `explorer.exe PETA-PROYEK.html`). Isinya bisa diubah
+lewat tombol **Mode edit** lalu **Simpan**, atau langsung di teks editor. Perbarui peta ini bila menambah folder atau file penting.
+
 ## Dokumen
 
 - [docs/ROADMAP-VERSI-FULL.md](docs/ROADMAP-VERSI-FULL.md): fitur yang perlu ditambah, dioptimalkan, dan dikurangi untuk versi full.
@@ -82,7 +88,7 @@ docs/               dokumen rujukan, rencana, dan arsip
 
 Sudah ada: login siswa, guru, dan admin dengan captcha; satu sesi aktif per siswa; penyusunan soal (PG, PGK, BS, esai) dengan gambar, draf, dan final; sesi dan token; halaman ujian dengan simpan otomatis dan antrean offline; aturan waktu dan paksa kumpul; absensi; susulan; anti-kecurangan; log dan lini masa; pemantauan; koreksi dan nilai akhir; ekspor Excel; serta berita acara. Toleransi waktu dan fitur ganti password diatur Admin Utama di menu Pengaturan.
 
-Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; dan leger nilai per kelas dengan ekspor Excel (di halaman admin).
+Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; leger nilai per kelas dengan ekspor Excel (di halaman admin); dan ekspor soal ke PDF untuk dibahas bersama siswa setelah semua sesi ujian paket itu selesai.
 
 Guru pengawas: admin menunjuk guru sebagai pengawas sesi. Pengawas memantau peserta, melihat token, mereset login siswa yang pindah perangkat, dan mengisi berita acara. Pengawas tidak punya akses ke soal.
 

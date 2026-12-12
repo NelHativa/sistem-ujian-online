@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, ImageIcon, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, FileDown, ImageIcon, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -11,7 +11,20 @@ import { FormSoal, SoalEdit } from './FormSoal';
 import { ImporSoal } from './ImporSoal';
 import { Pratinjau } from './Pratinjau';
 
-type Paket = { id: number; judul: string; mapel: string; tingkat: string; jenisUjian: string; status: string; acakSoal: boolean; pgkParsial: boolean; terkunci: boolean; jumlahSesi: number };
+type Paket = {
+  id: number;
+  judul: string;
+  mapel: string;
+  tingkat: string;
+  jenisUjian: string;
+  status: string;
+  acakSoal: boolean;
+  pgkParsial: boolean;
+  terkunci: boolean;
+  jumlahSesi: number;
+  /** Null bila soal boleh diekspor ke PDF (alasanTolakCetakSoal, Saran #2). */
+  alasanTolakPdf: string | null;
+};
 type Validasi = { masalah: string[]; perTipe: Record<string, number>; totalBobot: number; jumlah: number };
 
 const LABEL: Record<string, string> = { PG: 'Pilihan ganda', PGK: 'PG kompleks', BS: 'Benar/Salah', ESAI: 'Esai' };
@@ -87,6 +100,16 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
           <button className="btn-garis" onClick={() => setPratinjau(true)} disabled={!soal.length}>
             <Eye className="h-4 w-4" /> Pratinjau tampilan siswa
           </button>
+          {final &&
+            (paket.alasanTolakPdf ? (
+              <button className="btn-garis" disabled title={paket.alasanTolakPdf}>
+                <FileDown className="h-4 w-4" /> Ekspor PDF
+              </button>
+            ) : (
+              <Link href={`/guru/paket/${paket.id}/cetak`} className="btn-garis">
+                <FileDown className="h-4 w-4" /> Ekspor PDF
+              </Link>
+            ))}
           {!final && <ImporSoal paketId={paket.id} />}
           {!final && (
             <button className="btn-primer" onClick={() => setEdit('baru')}>
@@ -240,6 +263,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                   <Undo2 className="h-4 w-4" /> Batalkan status Final
                 </button>
                 {paket.terkunci && <p className="mt-2 text-xs text-slate-500">Tidak dapat dibatalkan: sesi ujian yang memakai paket ini sudah dimulai.</p>}
+                {paket.alasanTolakPdf && <p className="mt-2 text-xs text-slate-500">Ekspor PDF: {paket.alasanTolakPdf}</p>}
               </>
             ) : (
               <button className="btn-emas mt-4 w-full" onClick={() => setKonfirmasi('FINAL')} disabled={!soal.length}>

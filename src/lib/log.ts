@@ -44,6 +44,8 @@ export const LABEL_LOG: Record<string, string> = {
   LOGIN_BERHASIL: 'Login berhasil',
   LOGIN_GAGAL: 'Login gagal',
   LOGIN_DITOLAK_SESI_AKTIF: 'Login ditolak: akun aktif di perangkat lain',
+  LOGIN_DIBATASI: 'Login dibatasi: terlalu banyak percobaan gagal',
+  LOGIN_DITOLAK_NONAKTIF: 'Login ditolak: akun tidak aktif',
   LOGOUT: 'Logout',
   TOKEN_BENAR: 'Token benar',
   TOKEN_SALAH: 'Token salah',
@@ -83,6 +85,17 @@ export const LABEL_LOG: Record<string, string> = {
   BERITA_ACARA_DISIMPAN: 'Berita acara disimpan',
   BERITA_ACARA_FINAL: 'Berita acara difinalkan',
   ADMIN_DIBUAT_SETUP: 'Admin Utama pertama dibuat lewat setup',
+  MASTER_DITAMBAH: 'Data master ditambah',
+  MASTER_DIUBAH: 'Data master diubah',
+  MASTER_DIHAPUS: 'Data master dihapus',
+  IMPOR_DATA_MASTER: 'Impor data master dari Excel',
 };
 
-export const KODE_PELANGGARAN = new Set(['KELUAR_TAB', 'PRINTSCREEN_TERDETEKSI', 'SIRINE_DIBUNYIKAN', 'KELUAR_LAYAR_PENUH']);
+/**
+ * Hanya pindah tab/aplikasi yang pelanggaran (Jo #4/#5). Sirine dan kunci layar adalah akibat dari KELUAR_TAB yang sama,
+ * jadi tidak masuk sini: bila masuk, satu kejadian terhitung dua kali.
+ */
+export const KODE_PELANGGARAN = new Set(['KELUAR_TAB']);
+
+/** Kode lama dari sebelum versi full. Tetap tampil di lini masa, tetapi bukan pelanggaran. */
+export const KODE_CATATAN_LAMA = new Set(['PRINTSCREEN_TERDETEKSI', 'KELUAR_LAYAR_PENUH']);

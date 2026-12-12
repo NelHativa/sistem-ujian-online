@@ -7,7 +7,7 @@ export function TombolResetPassword({ tipe, id, nama }: { tipe: 'SISWA' | 'GURU'
   const [status, setStatus] = useState<'diam' | 'proses' | 'selesai'>('diam');
 
   async function reset() {
-    if (!confirm(`Reset password ${nama} ke tanggal lahir (YYYYMMDD)?`)) return;
+    if (!confirm(`Reset password ${nama} ke tanggal lahir (YYYYMMDD)? ${nama} akan keluar dari semua perangkat yang sedang login dan harus login lagi dengan password baru.`)) return;
     setStatus('proses');
     const r = await fetch('/api/admin/reset-password', {
       method: 'POST',

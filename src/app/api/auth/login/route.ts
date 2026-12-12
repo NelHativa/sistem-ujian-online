@@ -1,13 +1,46 @@
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { NAMA_COOKIE, Peran, idSesiBaru, sesiMasihAktif } from '@/lib/auth';
+import { BERANDA_PERAN, GANTI_PASSWORD_PERAN, NAMA_COOKIE, Peran, idSesiBaru, opsiCookieSesi, sesiMasihAktif } from '@/lib/auth';
+import { BATAS_AKUN, BATAS_IP, BatasLogin, kunciAkun, kunciIp, menitTunggu, statusBatas } from '@/lib/batasLogin';
 import { periksaCaptcha } from '@/lib/captcha';
 import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 import { ringkasPerangkat } from '@/lib/perangkat';
 
-const TUJUAN: Record<Peran, string> = { SISWA: '/ujian', GURU: '/guru/beranda', ADMIN: '/admin/beranda' };
+/** Hash tiruan untuk akun yang tidak ada. bcrypt tetap dijalankan, supaya waktu respons tidak membocorkan ada tidaknya akun. */
+const HASH_TIRUAN = bcrypt.hashSync('tidak-dipakai-untuk-masuk', 10);
+
+type AkunLogin = { id: number; hash: string; aktif: boolean; harusGantiPassword: boolean };
+type BatasAktif = { jenis: 'akun' | 'ip'; kunci: string; batas: BatasLogin };
+type BatasTerkunci = { jenis: 'akun' | 'ip'; sisaDetik: number };
+
+async function cariAkun(peran: Peran, idMasuk: string): Promise<AkunLogin | null> {
+  if (peran === 'SISWA') {
+    const s = await prisma.siswa.findFirst({ where: { OR: [{ nisn: idMasuk }, { nis: idMasuk }] } });
+    return s && { id: s.id, hash: s.passwordHash, aktif: s.status === 'AKTIF', harusGantiPassword: s.harusGantiPassword };
+  }
+  if (peran === 'GURU') {
+    const g = await prisma.guru.findUnique({ where: { nomorInduk: idMasuk } });
+    return g && { id: g.id, hash: g.passwordHash, aktif: g.aktif, harusGantiPassword: g.harusGantiPassword };
+  }
+  const a = await prisma.admin.findUnique({ where: { username: idMasuk } });
+  return a && { id: a.id, hash: a.passwordHash, aktif: a.aktif, harusGantiPassword: a.harusGantiPassword };
+}
+
+/** Batas yang sedang terlampaui dengan tunggu terlama. Null bila percobaan boleh lanjut. */
+async function batasTerlampaui(batasAktif: BatasAktif[], sekarang: Date): Promise<BatasTerkunci | null> {
+  const jendelaMaksMenit = Math.max(BATAS_AKUN.jendelaMenit, BATAS_IP.jendelaMenit);
+  const riwayat = await prisma.percobaanLogin.findMany({
+    where: { kunci: { in: batasAktif.map((b) => b.kunci) }, waktu: { gte: new Date(sekarang.getTime() - jendelaMaksMenit * 60_000) } },
+    select: { kunci: true, berhasil: true, waktu: true },
+  });
+  const terkunci = batasAktif
+    .map((b) => ({ jenis: b.jenis, ...statusBatas(riwayat.filter((r) => r.kunci === b.kunci), sekarang, b.batas) }))
+    .filter((s) => s.terkunci)
+    .sort((x, y) => y.sisaDetik - x.sisaDetik);
+  return terkunci[0] ?? null;
+}
 
 export async function POST(req: Request) {
   const ctx = konteksDari(req);
@@ -24,25 +57,40 @@ export async function POST(req: Request) {
 
   if (!(await periksaCaptcha(body.captchaId, body.captcha))) return gagal('Captcha salah. Silakan coba lagi.', 'captcha');
 
-  let akunId: number | null = null;
-  let hash: string | null = null;
-  if (peran === 'SISWA') {
-    const s = await prisma.siswa.findFirst({ where: { OR: [{ nisn: idMasuk }, { nis: idMasuk }] } });
-    if (s) [akunId, hash] = [s.id, s.passwordHash];
-  } else if (peran === 'GURU') {
-    const g = await prisma.guru.findUnique({ where: { nomorInduk: idMasuk } });
-    if (g) [akunId, hash] = [g.id, g.passwordHash];
-  } else {
-    const a = await prisma.admin.findUnique({ where: { username: idMasuk } });
-    if (a) [akunId, hash] = [a.id, a.passwordHash];
+  // Batas percobaan dicek setelah captcha dan sebelum password. Akun yang ditemukan dikunci dengan id akun (NISN dan NIS berbagi hitungan),
+  // akun yang tidak ditemukan dengan id yang diketik. Kunci IP hanya bila alamat klien terbaca. Captcha salah tidak dicatat.
+  const sekarang = new Date();
+  const akun = await cariAkun(peran, idMasuk);
+  const kunciAkunLogin = kunciAkun(peran, idMasuk, akun?.id ?? null);
+  const kunciIpLogin = kunciIp(ctx.ip);
+  const kunciDipakai = kunciIpLogin ? [kunciAkunLogin, kunciIpLogin] : [kunciAkunLogin];
+  const batasAktif: BatasAktif[] = [{ jenis: 'akun', kunci: kunciAkunLogin, batas: BATAS_AKUN }];
+  if (kunciIpLogin) batasAktif.push({ jenis: 'ip', kunci: kunciIpLogin, batas: BATAS_IP });
+
+  const terkunci = await batasTerlampaui(batasAktif, sekarang);
+  if (terkunci) {
+    await catatLog({ kode: 'LOGIN_DIBATASI', aktorTipe: 'ANONIM', data: { peran, id: idMasuk, jenis: terkunci.jenis }, ctx });
+    return NextResponse.json({ pesan: `Terlalu banyak percobaan login. Coba lagi dalam ${menitTunggu(terkunci.sisaDetik)} menit.` }, { status: 429 });
   }
-  if (akunId == null || !hash || !(await bcrypt.compare(password, hash))) {
+  await prisma.percobaanLogin.deleteMany({
+    where: { kunci: { in: kunciDipakai }, waktu: { lt: new Date(sekarang.getTime() - 24 * 60 * 60_000) } },
+  });
+
+  const cocok = await bcrypt.compare(password, akun?.hash ?? HASH_TIRUAN);
+  if (!akun || !cocok) {
+    await prisma.percobaanLogin.createMany({ data: kunciDipakai.map((kunci) => ({ kunci, berhasil: false })) });
     return gagal('ID atau password salah.', 'kredensial');
   }
+  if (!akun.aktif) {
+    await catatLog({ kode: 'LOGIN_DITOLAK_NONAKTIF', aktorTipe: peran, aktorId: akun.id, data: { id: idMasuk }, ctx });
+    return NextResponse.json({ pesan: 'Akun tidak aktif. Hubungi admin sekolah.' }, { status: 403 });
+  }
+  await prisma.percobaanLogin.create({ data: { kunci: kunciAkunLogin, berhasil: true } });
 
+  const tujuan = akun.harusGantiPassword ? GANTI_PASSWORD_PERAN[peran] : BERANDA_PERAN[peran];
   const jar = await cookies();
   const cookieLama = jar.get(NAMA_COOKIE[peran])?.value;
-  const aktif = (await prisma.sesiLogin.findMany({ where: { akunTipe: peran, akunId, aktif: true } })).filter(sesiMasihAktif);
+  const aktif = (await prisma.sesiLogin.findMany({ where: { akunTipe: peran, akunId: akun.id, aktif: true } })).filter(sesiMasihAktif);
 
   if (peran === 'SISWA') {
     // AUTH-06: satu sesi aktif per akun siswa.
@@ -51,26 +99,26 @@ export async function POST(req: Request) {
       await catatLog({
         kode: 'LOGIN_DITOLAK_SESI_AKTIF',
         aktorTipe: 'SISWA',
-        aktorId: akunId,
+        aktorId: akun.id,
         data: { id: idMasuk, perangkatAktif: lain[0].perangkat },
         ctx,
       });
       return NextResponse.json({ pesan: 'Akun sedang aktif di perangkat lain. Hubungi pengawas atau admin.' }, { status: 409 });
     }
     if (aktif.some((s) => s.id === cookieLama)) {
-      return NextResponse.json({ ok: true, tujuan: TUJUAN[peran] });
+      return NextResponse.json({ ok: true, tujuan });
     }
   } else {
     // Guru/admin: login terbaru menggantikan sesi sebelumnya.
-    await prisma.sesiLogin.updateMany({ where: { akunTipe: peran, akunId, aktif: true }, data: { aktif: false } });
+    await prisma.sesiLogin.updateMany({ where: { akunTipe: peran, akunId: akun.id, aktif: true }, data: { aktif: false } });
   }
 
   const id = idSesiBaru();
   await prisma.sesiLogin.create({
-    data: { id, akunTipe: peran, akunId, ip: ctx.ip, perangkat: ringkasPerangkat(ctx.ua) },
+    data: { id, akunTipe: peran, akunId: akun.id, ip: ctx.ip, perangkat: ringkasPerangkat(ctx.ua) },
   });
-  await catatLog({ kode: 'LOGIN_BERHASIL', aktorTipe: peran, aktorId: akunId, data: { id: idMasuk }, ctx });
+  await catatLog({ kode: 'LOGIN_BERHASIL', aktorTipe: peran, aktorId: akun.id, data: { id: idMasuk }, ctx });
 
-  jar.set(NAMA_COOKIE[peran], id, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 12 * 60 * 60 });
-  return NextResponse.json({ ok: true, tujuan: TUJUAN[peran] });
+  jar.set(NAMA_COOKIE[peran], id, opsiCookieSesi(peran));
+  return NextResponse.json({ ok: true, tujuan });
 }

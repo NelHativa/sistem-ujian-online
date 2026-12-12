@@ -68,6 +68,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return NextResponse.json({ ok: true, token, pesan: `Token diubah menjadi ${token}. Token lama tidak berlaku lagi bagi siswa yang belum masuk.` });
       }
       case 'ATUR_PENGAWAS': {
+        // Cetakan berita acara membaca pengawas langsung dari PengawasSesi, jadi setelah Final daftarnya harus terkunci.
+        const beritaAcara = await prisma.beritaAcara.findUnique({ where: { sesiId: sesi.id }, select: { status: true } });
+        if (beritaAcara?.status === 'FINAL') throw new GalatApi(409, 'Berita acara sesi ini sudah final, jadi pengawas tidak dapat diubah lagi.');
         const ids = await validasiPengawas(b.pengawasIds);
         await prisma.$transaction([
           prisma.pengawasSesi.deleteMany({ where: { sesiId: sesi.id } }),

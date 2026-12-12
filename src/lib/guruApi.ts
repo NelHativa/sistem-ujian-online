@@ -1,6 +1,6 @@
 import { TipeSoal } from '@prisma/client';
 import { NextResponse } from 'next/server';
-import { guruLogin } from './auth';
+import { PESAN_GANTI_PASSWORD_API, guruLogin } from './auth';
 import { paketMilikGuru } from './paket';
 
 export class GalatApi extends Error {
@@ -22,6 +22,7 @@ export function jawabGalatApi(e: unknown) {
 export async function aksesPaket(paketId: number, ubah: boolean) {
   const a = await guruLogin();
   if (!a) throw new GalatApi(401, 'Harus login sebagai guru.');
+  if (a.guru.harusGantiPassword) throw new GalatApi(403, PESAN_GANTI_PASSWORD_API);
   const paket = await paketMilikGuru(paketId, a.guru.id);
   if (!paket) throw new GalatApi(404, 'Paket tidak ditemukan.');
   if (ubah && paket.status === 'FINAL') throw new GalatApi(409, 'Paket berstatus Final. Batalkan status Final terlebih dahulu untuk mengubah soal.');

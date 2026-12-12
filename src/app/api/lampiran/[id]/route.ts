@@ -1,6 +1,7 @@
-import { adminLogin, guruLogin } from '@/lib/auth';
+import { PESAN_GANTI_PASSWORD_API, adminLogin, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { idSah } from '@/lib/idParam';
 import { bacaLampiran } from '@/lib/penyimpanan';
 import { responsLampiran } from '@/lib/unggahFoto';
 
@@ -14,7 +15,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = Number((await params).id);
-    const lampiran = Number.isInteger(id)
+    // P3-15: id yang tidak sah (NaN, pecahan, nol, negatif, di luar int4) dianggap tidak ditemukan, tidak diteruskan ke Prisma.
+    const lampiran = idSah(id)
       ? await prisma.lampiranHitungan.findUnique({
           where: { id },
           include: {
@@ -37,6 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const [admin, guru] = await Promise.all([adminLogin(), guruLogin()]);
     if (!admin && !guru) throw new GalatApi(401, 'Harus login sebagai admin atau guru.');
+    if (admin?.admin.harusGantiPassword || guru?.guru.harusGantiPassword) throw new GalatApi(403, PESAN_GANTI_PASSWORD_API);
     if (!lampiran) throw new GalatApi(404, 'File tidak ditemukan.');
 
     const { sesi, siswa } = lampiran.peserta;

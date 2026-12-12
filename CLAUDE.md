@@ -12,7 +12,7 @@ Pekerjaan dibagi per sudut pandang pengguna (rinciannya di `docs/PEMBAGIAN-TUGAS
 
 | Orang | Bagian | Direktori utama |
 |---|---|---|
-| Jo | Murid | `src/app/page.tsx`, `src/app/ujian/`, `src/app/api/ujian/`, `src/components/ujian/`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
+| Jo | Murid | `src/app/page.tsx`, `src/app/siswa/`, `src/app/ujian/`, `src/app/api/ujian/`, `src/components/ujian/`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
 | Gusti | Guru, termasuk guru pengawas | `src/app/guru/`, `src/app/api/guru/`, `src/app/api/{unggah,gambar,rekap}`, `src/components/guru/`, `src/lib/{paket,penilaian,rekap,excel}.ts` |
 | Raka | Admin & server | `src/app/admin/`, `src/app/api/admin/`, `src/app/api/auth/`, `src/lib/{auth,penutupan,pantau,settings,log}.ts`, `prisma/`, `scripts/`, `next.config.ts`, deploy, CI |
 
@@ -29,6 +29,7 @@ npm run seed:dev                          # hanya isi data contoh (khusus pengem
 npm run setup -- --username <u> --nama "<nama>"   # produksi: Admin Utama pertama + Pengaturan awal (password dari SETUP_ADMIN_PASSWORD atau prompt)
 npm run dev                               # http://0.0.0.0:3000, bisa dibuka dari perangkat lain di LAN
 npm run dev:https                         # dev dengan HTTPS, untuk menguji Wake Lock di HP
+npm run start:produksi                    # produksi: next start hanya di 127.0.0.1:3000 (di belakang Caddy, dipakai ujian-app.service)
 npm run penjadwal                         # penjadwal sebagai proses terpisah (produksi: PENJADWAL_TERPISAH=1, hanya satu instance)
 npm run typecheck                         # tsc --noEmit
 npm test                                  # vitest run (semua test di tests/)
@@ -41,6 +42,7 @@ npm run db:generate                       # generate ulang client Prisma
 ```
 
 - Tidak ada ESLint maupun Prettier. Pemeriksaan otomatisnya hanya `typecheck`, `test`, dan `build` (jalankan ketiganya lewat `/cek`). Ikuti gaya yang ada: kutip tunggal, titik koma, indentasi 2 spasi, baris panjang (~150 kolom) diperbolehkan.
+- `vitest.config.ts` memetakan alias `@/` ke `src/` (P3-09), jadi test di `tests/` boleh mengimpor route dan modul yang memakai `@/`. Untuk memanggil route langsung, ganti `next/headers` dengan `vi.mock` (contoh di `tests/ruteTanpaLogin.test.ts`). Test yang menyentuh database butuh PostgreSQL dari `DATABASE_URL` (CI sudah menyediakannya).
 - `dev:reset` dan `seed:dev` khusus pengembangan lokal. Keduanya menolak berjalan bila `NODE_ENV=production` atau host di `DATABASE_URL` bukan `localhost`, `127.0.0.1`, atau `db` (penjagaannya di `scripts/penjaga-dev.ts`, dan argumen `--paksa` melewatinya). `npm run setup` adalah satu-satunya jalur membuat Admin Utama di produksi, dan tidak mengubah apa pun bila Admin Utama sudah ada.
 - Matikan server sebelum `dev:reset`, karena perintah itu menghapus dan membuat ulang database (koneksi yang masih terbuka membuatnya gagal). Semua data di DB ikut hilang.
 - Prisma menolak `prisma migrate reset` (dipakai `dev:reset`) bila dijalankan agen AI tanpa persetujuan eksplisit pengguna. Agen jangan memalsukan persetujuan itu: minta pengguna menjalankan `npm run dev:reset` sendiri. Bila database baru dimigrasi dan masih kosong, cukup `npm run seed:dev`.
@@ -54,9 +56,10 @@ Next.js 15 App Router + Prisma (PostgreSQL, migrasi Prisma) + Tailwind 3. Semua 
 ### Pola halaman & API
 
 - Halaman adalah server component yang langsung memanggil `prisma` (dari `@/lib/db`) dan memakai `export const dynamic = 'force-dynamic'`. Proyek ini tidak memakai server actions. Semua mutasi melewati route handler di `src/app/api/**` yang dipanggil `fetch` dari client component (`src/components/**`).
-- `src/app/{guru,admin}/page.tsx` adalah halaman login. Halaman yang butuh login berada di route group `(app)/`, dan layout-nya memanggil `wajibGuru()`/`wajibAdmin()`. Siswa login di `/`, lalu masuk ke `/ujian` dan `/ujian/[sesiId]`.
+- `/` adalah halaman pilih peran (`PilihPeran.tsx`, tombol Murid dan Guru). Halaman login ada di `src/app/siswa/page.tsx` dan `src/app/guru/page.tsx`. Siswa login di `/siswa`, lalu masuk ke `/ujian` dan `/ujian/[sesiId]`. Halaman yang butuh login berada di route group `(app)/`, dan layout-nya memanggil `wajibGuru()`/`wajibAdmin()`.
+- Admin tidak punya halaman login (Saran #1, `docs/PERMASALAHAN-DAN-SARAN.md`): form-nya muncul di `/` setelah logo diketuk 5 kali dalam 3 detik (`catatKetukan()` di `src/lib/ketukRahasia.ts`). Jangan menambah tautan, tombol, atau teks yang menunjuk ke login admin, dan jangan mengirim alamat admin ke klien yang belum login (`LOGIN_PERAN.ADMIN` = `/`).
 - Otorisasi dan galat per peran:
-  - Halaman: `wajibSiswa/wajibGuru/wajibAdmin()` (`src/lib/auth.ts`) melakukan redirect ke halaman login.
+  - Halaman: `wajibSiswa/wajibGuru()` (`src/lib/auth.ts`) melakukan redirect ke halaman login (`LOGIN_PERAN`). `wajibAdmin()` memanggil `notFound()`, jadi halaman admin menjawab 404 bagi yang belum login.
   - API guru/admin: `aksesPaket()` (`src/lib/guruApi.ts`), `aksesAdmin()` dan `aksesSesiAdmin()` (`src/lib/adminApi.ts`) melempar `GalatApi(status, pesan)`. Tangkap dengan `jawabGalatApi(e)`.
   - API guru pengawas: `aksesSesiPengawas()` (`src/lib/pengawas.ts`) hanya meloloskan guru yang tercatat di `PengawasSesi` untuk sesi itu. Route-nya di `src/app/api/guru/mengawas/[sesiId]/`.
   - API ujian siswa: `konteksUjian(sesiId)` (`src/lib/ujianSiswa.ts`) melempar `GalatUjian`. Tangkap dengan `jawabGalat(e)`.
@@ -102,6 +105,7 @@ Next.js 15 App Router + Prisma (PostgreSQL, migrasi Prisma) + Tailwind 3. Semua 
 - Analisis butir (#8): `src/lib/analisisButir.ts` (tingkat kesukaran, daya beda kelompok atas/bawah, efektivitas pengecoh) dan halaman `koreksi/[sesiId]/analisis`.
 - Leger nilai (#10): `src/lib/leger.ts` dan `susunLeger()` di `src/lib/aturanNilai.ts`. Halamannya ada di admin (`src/app/admin/(app)/leger`, ekspor Excel di `api/admin/leger`) dan dibatasi `grupIds`, jadi perubahannya ikut ditinjau Raka.
 - Gambar soal (#13): `/api/gambar/[nama]` memakai `bolehLihatGambar()` (`src/lib/aksesGambar.ts`) dan membalas 404 bila tidak berhak. Unggahan guru diberi awalan `g<idGuru>-` (`awalanPengunggah()`), supaya pengunggah tetap bisa melihat gambar yang belum tersimpan di soal.
+- Ekspor PDF soal (Saran #2): halaman cetak `guru/(app)/paket/[id]/cetak` (`LembarSoalCetak.tsx`, server component agar KaTeX dirender di server), disimpan lewat dialog cetak browser. Hanya pemilik paket, dan hanya bila paket Final dan semua sesi yang memakainya sudah ditutup (`alasanTolakCetakSoal()` di `src/lib/cetakSoal.ts`, ditegakkan di halaman cetak, tidak hanya di tombol editor). Kunci jawaban opsional lewat `?kunci=1`. Urutan soal dan opsi mengikuti paket asli.
 - Lapisan layar penuh (modal, pratinjau, pembesar gambar, lampiran, token besar) dirender lewat `<Portal>` (`src/components/Portal.tsx`) ke `document.body`. Animasi `[data-masuk]` memakai `backwards`, karena `transform` yang tertinggal membuat `position: fixed` hanya selebar `main` (Gusti #12).
 
 ### Model data (`prisma/schema/`)

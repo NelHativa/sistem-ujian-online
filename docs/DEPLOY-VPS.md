@@ -9,7 +9,7 @@ Nilai di dalam `<...>` dan `GANTI-DENGAN-...` harus diisi sendiri. Jangan menyim
 | Komponen | Peran |
 |---|---|
 | Caddy | Menerima HTTPS di port 80 dan 443, mengurus sertifikat Let's Encrypt, dan meneruskan ke aplikasi |
-| Aplikasi (`npm run start`) | Next.js di port 3000. Port ini tidak dibuka di firewall |
+| Aplikasi (`npm run start:produksi`) | Next.js di `127.0.0.1:3000`, hanya dapat diakses dari server itu sendiri (lewat Caddy). Port ini tidak dibuka di firewall |
 | Penjadwal (`npm run penjadwal`) | Proses terpisah untuk paksa kumpul dan penutupan sesi. Hanya boleh satu instance |
 | PostgreSQL 17 | Database di VPS yang sama, hanya mendengarkan di localhost |
 

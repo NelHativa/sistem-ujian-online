@@ -169,11 +169,17 @@ describe('pengacakan opsi (SOAL-10)', () => {
 });
 
 describe('password baru', () => {
-  it('cukup minimal 8 karakter, tanpa syarat campuran huruf/angka', () => {
-    expect(validasiPasswordBaru('1234567')).not.toBeNull();
-    expect(validasiPasswordBaru('')).not.toBeNull();
-    expect(validasiPasswordBaru('12345678')).toBeNull();
-    expect(validasiPasswordBaru('abcdefgh')).toBeNull();
-    expect(validasiPasswordBaru('ab cd ef')).toBeNull();
+  it('siswa cukup minimal 8 karakter, tanpa syarat campuran huruf/angka', () => {
+    expect(validasiPasswordBaru('1234567', 'SISWA')).not.toBeNull();
+    expect(validasiPasswordBaru('', 'SISWA')).not.toBeNull();
+    expect(validasiPasswordBaru('12345678', 'SISWA')).toBeNull();
+    expect(validasiPasswordBaru('abcdefgh', 'SISWA')).toBeNull();
+    expect(validasiPasswordBaru('ab cd ef', 'SISWA')).toBeNull();
+  });
+  it('guru minimal 10 karakter dan admin minimal 12 karakter', () => {
+    expect(validasiPasswordBaru('123456789', 'GURU')).not.toBeNull();
+    expect(validasiPasswordBaru('1234567890', 'GURU')).toBeNull();
+    expect(validasiPasswordBaru('12345678901', 'ADMIN')).not.toBeNull();
+    expect(validasiPasswordBaru('123456789012', 'ADMIN')).toBeNull();
   });
 });

@@ -1,29 +1,12 @@
 import { redirect } from 'next/navigation';
-import { LoginForm } from '@/components/LoginForm';
-import { LoginShell } from '@/components/LoginShell';
+import { PilihPeran } from '@/components/PilihPeran';
 import { siswaLogin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginSiswa() {
+/** Halaman utama: pilih login sebagai Murid atau Guru (Saran #1). Login siswa ada di `/siswa`, guru di `/guru`. */
+export default async function Beranda() {
+  // Siswa yang masih login langsung kembali ke ujian, seperti sebelumnya (mis. browser tertutup di tengah ujian).
   if (await siswaLogin()) redirect('/ujian');
-  return (
-    <LoginShell
-      judul="Masuk sebagai siswa"
-      peranLabel="Siswa"
-      tautan={[
-        { href: '/guru', label: 'Login guru' },
-        { href: '/admin', label: 'Login admin' },
-      ]}
-    >
-      <LoginForm
-        peran="SISWA"
-        labelId="NISN"
-        placeholderId="10 digit NISN"
-        labelPassword="Password"
-        placeholderPassword="Tanggal lahir, mis. 20100315"
-        bantuan="Belum punya NISN? Masukkan NIS. Password adalah tanggal lahir dengan format TahunBulanTanggal (YYYYMMDD)."
-      />
-    </LoginShell>
-  );
+  return <PilihPeran />;
 }
