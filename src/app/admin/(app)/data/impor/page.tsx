@@ -42,7 +42,7 @@ export default async function ImporData({ searchParams }: { searchParams: Promis
           )}
         </ol>
         <a href={`/api/admin/impor/templat?jenis=${jenis}`} className="btn-garis inline-flex" download>
-          Unduh templat Excel
+          Unduh template Excel
         </a>
       </div>
 
