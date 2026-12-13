@@ -340,7 +340,8 @@
         <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
         <tbody>
           <tr><td><span class="jalur">src/instrumentation.ts</span></td><td>Dijalankan sekali saat server menyala: memulai penjadwal di dalam aplikasi, kecuali <code>PENJADWAL_TERPISAH=1</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
-          <tr><td><span class="jalur">src/global.d.ts</span></td><td>Deklarasi tipe kecil supaya TypeScript menerima impor file <code>.css</code>.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">src/global.d.ts</span></td><td>Deklarasi tipe kecil supaya TypeScript menerima impor file <code>.css</code> dan gambar statis (seperti <code>.png</code>) bahkan sebelum <code>next-env.d.ts</code> dibuat.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">src/assets/logo-sekolah.png</span></td><td>Logo YASPEND Bina Taruna Jaya Medan (PNG berlatar transparan) yang ditampilkan <code>Logo.tsx</code> di semua header, halaman login, dan lembar cetak. Ganti berkas ini untuk mengganti logo.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -354,6 +355,7 @@
         <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
         <tbody>
           <tr><td><span class="jalur">layout.tsx</span></td><td>Bingkai HTML untuk seluruh situs (font, judul tab).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">icon.png</span></td><td>Ikon tab browser (favicon): logo sekolah, dipasang otomatis oleh Next.js.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">globals.css</span></td><td>CSS global dan kelas bersama: <code>kartu</code>, <code>btn</code>, <code>btn-primer</code>, <code>input</code>, <code>tabel</code>, <code>lencana</code>, <code>mode-ujian</code>, ukuran teks soal.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">page.tsx</span></td><td><b>URL <code>/</code></b>: halaman pilih peran (Murid atau Guru). Login admin tersembunyi di sini: ketuk logo 5 kali dalam 3 detik (Saran #1).</td><td><span class="pemilik jo">Jo</span></td></tr>
           <tr><td><span class="jalur">siswa/page.tsx</span></td><td><b>URL <code>/siswa</code></b>: login siswa.</td><td><span class="pemilik jo">Jo</span></td></tr>
@@ -525,7 +527,7 @@
           <tr><td><span class="jalur">LogTimeline.tsx</span></td><td>Lini masa log aktivitas siswa.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">HitungMundur.tsx</span></td><td>Hitung mundur berbasis jam server; memuat ulang halaman saat nol.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">BeritaAcaraCetak.tsx, TombolCetak.tsx</span></td><td>Tampilan cetak berita acara.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
-          <tr><td><span class="jalur">Logo.tsx, TombolKeluar.tsx</span></td><td>Logo sekolah dan tombol logout.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
+          <tr><td><span class="jalur">Logo.tsx, TombolKeluar.tsx</span></td><td>Logo sekolah (gambar dari <code>src/assets/logo-sekolah.png</code>) dan tombol logout.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
         </tbody>
       </table>
 

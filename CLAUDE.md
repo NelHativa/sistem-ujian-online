@@ -127,6 +127,7 @@ Versi full memakai **log minimal dari sisi siswa** (Jo #5): hanya login, mulai u
 
 - Semua file unggahan lewat folder dasar di `src/lib/penyimpanan.ts`: `UPLOAD_DIR` di `.env`, default `data/uploads/` (di-gitignore). Gambar soal disimpan langsung di folder dasar dan disajikan oleh `/api/gambar/[nama]` (nama divalidasi `namaAman()`). Lampiran hitungan di `lampiran/<sesiId>/` dengan nama acak, tidak pernah disajikan sebagai file publik. Seed menyalin aset contoh dari `prisma/aset/`.
 - Aset dipasang lokal (font lewat `@fontsource`), tanpa CDN. Dengan server di VPS aturan ini tidak lagi wajib secara teknis, tetapi tetap dipertahankan agar halaman ujian tidak bergantung pada layanan pihak ketiga. Pustaka baru (mis. editor rumus) juga harus bisa dipasang lokal.
+- Logo sekolah (YASPEND Bina Taruna Jaya Medan) ada di `src/assets/logo-sekolah.png`, ditampilkan `<Lambang>` (`src/components/Logo.tsx`) di semua header, halaman login, dan lembar cetak; favicon-nya `src/app/icon.png`. Untuk mengganti logo, cukup ganti kedua berkas itu dengan PNG **berlatar transparan**, karena logo tampil di atas header navy maupun kertas putih.
 - Warna Tailwind `navy`/`emas`, dan kelas bersama (`kartu`, `btn`, `btn-primer`, `input`, `tabel`, `lencana`, `mode-ujian`) didefinisikan di `src/app/globals.css`.
 
 ## Aturan kerja tim
