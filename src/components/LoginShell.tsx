@@ -20,7 +20,7 @@ export function LoginShell({
           <Lambang className="h-12 w-12" />
           <div>
             <div className="font-heading text-lg font-bold">SMAS Bina Taruna</div>
-            <div className="text-sm text-emas">Yayasan Pendidikan Bina Taruna Medan</div>
+            <div className="text-sm text-emas">Yayasan Pendidikan Bina Taruna Jaya Medan</div>
           </div>
         </div>
         <div className="max-w-md">

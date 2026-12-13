@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { EditorPaket } from '@/components/guru/EditorPaket';
 import { wajibGuru } from '@/lib/auth';
+import { alasanTolakCetakSoal } from '@/lib/cetakSoal';
 import { prisma } from '@/lib/db';
 import { daftarTeks } from '@/lib/kolomJson';
 import { paketMilikGuru, paketTerkunci, validasiPaket } from '@/lib/paket';
@@ -27,6 +28,7 @@ export default async function HalamanPaket({ params }: { params: Promise<{ id: s
         pgkParsial: paket.pgkParsial,
         terkunci: await paketTerkunci(id),
         jumlahSesi: paket.sesi.length,
+        alasanTolakPdf: alasanTolakCetakSoal(paket),
       }}
       soal={paket.soal.map((s) => ({
         id: s.id,

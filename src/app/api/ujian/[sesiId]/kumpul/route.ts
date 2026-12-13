@@ -24,8 +24,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
         sesiId: k.sesi.id,
         ctx: konteksDari(req),
       });
+      return NextResponse.json({ ok: true, jamKumpul: k.now.toISOString() });
     }
-    return NextResponse.json({ ok: true, jamKumpul: k.now.toISOString() });
+    // P3-10: penjadwal (OTOMATIS) atau admin (PAKSA_ADMIN) sudah mengumpulkan lebih dulu, jadi kirim jam yang tersimpan di DB.
+    const { jamKumpul } = await prisma.pesertaSesi.findUniqueOrThrow({ where: { id: k.peserta.id }, select: { jamKumpul: true } });
+    return NextResponse.json({ ok: true, jamKumpul: (jamKumpul ?? k.now).toISOString() });
   } catch (e) {
     return jawabGalat(e);
   }

@@ -402,7 +402,7 @@ function LoginBerakhir() {
       <p className="mt-1 text-slate-600">
         Sesi login di perangkat ini sudah tidak berlaku (misalnya karena admin mereset login). Jawaban Anda yang sudah tersimpan tetap aman di server.
       </p>
-      <Link href="/" className="btn-primer mt-5 w-full">
+      <Link href="/siswa" className="btn-primer mt-5 w-full">
         Login kembali
       </Link>
     </Bingkai>

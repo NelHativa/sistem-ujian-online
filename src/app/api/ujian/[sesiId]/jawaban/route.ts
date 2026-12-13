@@ -1,8 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
-import type { IsiJawaban } from '@/components/ujian/tipe';
 import { prisma } from '@/lib/db';
 import { sedangTerkunci } from '@/lib/kunciLayar';
+import type { IsiJawaban } from '@/lib/tipeUjian';
 import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 import { bolehUbahJawaban } from '@/lib/waktu';
 

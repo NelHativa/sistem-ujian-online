@@ -92,8 +92,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
       p = hasil.p;
       if (hasil.dur != null) await catatLog({ ...aktor, kode, data: { urutan: p.pelanggaran, durasiDetik: hasil.dur } });
     } else if (kode === 'SIRINE_DIBUNYIKAN') {
+      // P3-11, Jo #5: log minimal, sirine tidak dicatat ke log. Penanda sirine tetap diisi untuk notifikasi Pantau.
       p = await prisma.pesertaSesi.update({ where: { id: p.id }, data: { sirine: true }, select: pilih });
-      await catatLog({ ...aktor, kode, data: { urutan: p.pelanggaran } });
     }
     return jawab();
   } catch (e) {

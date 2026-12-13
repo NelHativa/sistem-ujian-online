@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { acakDeterministik, acakPerTipe } from './acak';
 import { siswaLogin } from './auth';
 import { prisma } from './db';
+import { idSah } from './idParam';
 import { daftarTeks } from './kolomJson';
 import { parseIsi } from './penilaian';
 import { getPengaturan } from './settings';
@@ -29,6 +30,8 @@ export function jawabGalat(e: unknown) {
 export async function konteksUjian(sesiId: number) {
   const login = await siswaLogin();
   if (!login) throw new GalatUjian(401, 'Sesi login berakhir. Silakan login kembali.', 'LOGIN');
+  // P3-15: `sesiId` dari URL yang bukan bilangan bulat positif (mis. NaN) dijawab seperti peserta tidak ditemukan, bukan galat 500 dari Prisma.
+  if (!idSah(sesiId)) throw new GalatUjian(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
   const peserta = await prisma.pesertaSesi.findUnique({
     where: { sesiId_siswaId: { sesiId, siswaId: login.siswa.id } },
     include: { sesi: { include: { paket: { include: { mapel: true } } } } },
@@ -90,6 +93,20 @@ export async function soalUntukSiswa(paketId: number, seed: number) {
       opsi: paket.acakOpsi && (s.tipe === 'PG' || s.tipe === 'PGK') ? acakDeterministik(opsi, seed, s.id) : opsi,
     };
   });
+}
+
+/** Apakah paket punya soal hitungan (Jo #2). Cukup satu baris, tanpa memuat isi soal (P3-45). */
+export async function adaSoalHitungan(paketId: number) {
+  return (await prisma.soal.findFirst({ where: { paketId, hitungan: true }, select: { id: true } })) !== null;
+}
+
+/**
+ * Jumlah soal dan penanda soal hitungan untuk langkah KONFIRMASI (P3-45). Langkah itu tidak butuh isi soal,
+ * jadi cukup query ringan yang berjalan paralel, bukan `soalUntukSiswa()` yang memuat semua soal dan opsi.
+ */
+export async function ringkasanSoal(paketId: number) {
+  const [jumlahSoal, adaHitungan] = await Promise.all([prisma.soal.count({ where: { paketId } }), adaSoalHitungan(paketId)]);
+  return { jumlahSoal, adaHitungan };
 }
 
 export async function jawabanPeserta(pesertaId: number) {

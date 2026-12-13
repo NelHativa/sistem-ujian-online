@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from './db';
 
 export type Peran = 'SISWA' | 'GURU' | 'ADMIN';
@@ -11,7 +11,11 @@ export const NAMA_COOKIE: Record<Peran, string> = {
   ADMIN: 'sid_admin',
 };
 
-export const LOGIN_PERAN: Record<Peran, string> = { SISWA: '/', GURU: '/guru', ADMIN: '/admin' };
+/**
+ * Halaman tujuan bila belum/tidak lagi login (logout, ganti password). Admin tidak punya halaman login sendiri (Saran #1):
+ * form-nya tersembunyi di halaman utama, jadi alamat apa pun yang dikirim ke klien tidak boleh menunjuk ke sana.
+ */
+export const LOGIN_PERAN: Record<Peran, string> = { SISWA: '/siswa', GURU: '/guru', ADMIN: '/' };
 export const BERANDA_PERAN: Record<Peran, string> = { SISWA: '/ujian', GURU: '/guru/beranda', ADMIN: '/admin/beranda' };
 /** Halaman wajib ganti password. Akun dengan `harusGantiPassword` hanya diarahkan ke sini. */
 export const GANTI_PASSWORD_PERAN: Record<Peran, string> = {
@@ -107,21 +111,22 @@ export async function akunLoginPeran(peran: Peran) {
 
 export async function wajibSiswa() {
   const a = await siswaLogin();
-  if (!a) redirect('/');
+  if (!a) redirect(LOGIN_PERAN.SISWA);
   if (a.siswa.harusGantiPassword) redirect(GANTI_PASSWORD_PERAN.SISWA);
   return a;
 }
 
 export async function wajibGuru() {
   const a = await guruLogin();
-  if (!a) redirect('/guru');
+  if (!a) redirect(LOGIN_PERAN.GURU);
   if (a.guru.harusGantiPassword) redirect(GANTI_PASSWORD_PERAN.GURU);
   return a;
 }
 
+/** Belum login: 404, bukan redirect, supaya halaman admin tampak tidak ada bagi yang tidak berhak (Saran #1). */
 export async function wajibAdmin() {
   const a = await adminLogin();
-  if (!a) redirect('/admin');
+  if (!a) notFound();
   if (a.admin.harusGantiPassword) redirect(GANTI_PASSWORD_PERAN.ADMIN);
   return a;
 }

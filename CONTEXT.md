@@ -4,18 +4,18 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka #1–#2 (PostgreSQL + skema banyak file) sudah masuk ke `god-is-good` (`b88b4e9`). Jo mulai mengerjakan bagiannya per gelombang (lihat bagian Jo di bawah).
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan belum masuk git.
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-09 (Gusti)_
+_Terakhir diperbarui: 2026-12-12 (Gusti)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
-- Branch kerja `god-is-good` di `4d97f35` (commit kosong catatan rapat 7 Des), di atas `b88b4e9` (fondasi Raka: PostgreSQL, skema banyak file, deploy VPS, CI). Fondasi Raka sudah di-commit dan di-push.
-- `main` di GitHub masih di `477091a` (roadmap versi full), tertinggal 11 commit dari `god-is-good`. Belum ada PR `god-is-good` → `main`. Rencananya lewat PR supaya CI dan tinjauan berjalan.
-- Titik cabang untuk branch tugas: `god-is-good` (diputuskan 8 Des, menggantikan tag `v0.9.1` yang tidak pernah dibuat).
-- **Pekerjaan Jo gelombang 1 dan 2 belum di-commit** (sengaja, di-commit setelah gelombang selesai dan ditinjau Jo). `git mv contoh-gambar/ → docs/arsip/aset-demo/` sudah ter-stage.
+- `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
+- `god-is-good` masih di `4d97f35` dan tertinggal 17 commit dari `main` (tidak punya commit sendiri). Aturan "bercabang dari `god-is-good`" (8 Des) tidak lagi diikuti dalam praktik; lihat Pertanyaan terbuka.
+- **`beta.6`** (branch kerja Jo, 10 Des) = `main` + `fd3f818` (`docs/List Problem 3.md`) + `b470b99` (perbaikan P3 Kelompok 1) + `df2b0fb` (P3-45, P3-52, P3-09) + `bdeca06` (`PETA-PROYEK.html` dan tautannya di `README.md`). Semuanya sudah di-push ke `origin/beta.6`, dan working tree bersih (11 Des).
 - **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
+- **Salinan ZIP `beta.6` di laptop Gusti** (12 Des): `~\Downloads\sistem-ujian-online-beta.6\sistem-ujian-online-beta.6`, hasil unduhan ZIP, bukan clone (tanpa `.git`). Isinya `beta.6` sesudah `bdeca06` (`CONTEXT.md` di dalamnya bertanggal 11 Des); hash pastinya tidak diketahui. Saran #1 dan #2 dikerjakan di folder ini dan **belum masuk git mana pun**.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -23,13 +23,20 @@ _Terakhir diperbarui: 2026-12-09 (Gusti)_
   - `.env` sudah memakai PostgreSQL. `.env` SQLite lama dicadangkan di `~/env-sistem-ujian.sqlite-lama` (di luar repo).
   - Migrasi awal sudah diterapkan (`db:deploy`) dan data contoh sudah diisi (`npx tsx prisma/seed.ts`). `npm run dev:reset` ditolak Prisma bila dijalankan oleh AI tanpa persetujuan eksplisit; jalankan sendiri bila perlu.
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
-  - Migrasi konsep Jo `20261207193801_konsep_jo_gelombang2` sudah diterapkan di DB lokal. Jadwal sesi 1 di DB lokal sempat diubah untuk pengujian; jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Ketiga migrasi sudah diterapkan di DB lokal. Data lokal sudah tidak segar: sesi 1 ditutup penjadwal pada 10 Des, dan ada **sesi uji 5** (paket 4, kelas XI IPS 2, 10 Des 15:00–16:30) dengan peserta 0081230021 dan 0081230022 yang sudah mulai/kumpul. Jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Uji coba bersama (10 Des): Raka dan Gusti membuka `npm run dev` yang berjalan di laptop Jo lewat LAN, di `http://192.168.1.10:3000`. IP itu diberi router lewat DHCP (Ethernet, gateway/DHCP `192.168.1.1`), jadi bisa berubah saat pindah jaringan atau router di-restart; cek dengan `hostname -I`. WSL memakai `networkingMode=Mirrored` (`.wslconfig` di Windows), jadi IP WSL = IP Windows. Bila perangkat lain tidak bisa membuka, buat aturan firewall Hyper-V `WSL-Ujian-SMAS` (perintahnya di `docs/arsip/demo-2026-11.md`).
+  - Semua data uji coba bersama tersimpan di laptop Jo: PostgreSQL (`/var/lib/postgresql/18/main`, ~10 MB) dan `data/uploads/` (gambar soal dan foto hitungan). `npm run dev:reset` ikut menghapus data yang dimasukkan Raka dan Gusti, jadi kabari mereka dulu.
+  - `npm run dev:https` memakai port **3000** (`next dev --experimental-https`, sertifikat bawaan Next.js hanya untuk `localhost`). Port 3443 dan sertifikat mkcert untuk `192.168.18.100` di arsip demo sudah tidak berlaku; buat ulang mkcert untuk `192.168.1.10` bila HP perlu HTTPS (Wake Lock).
+  - Server uji Claude: `COOKIE_SECURE=0 TZ=Asia/Jakarta npx next start -H 127.0.0.1 -p 3917` setelah `npm run build`. Jawaban captcha dibaca dari tabel `Captcha` lewat `psql` (`PGPASSWORD=ujian psql -h localhost -U ujian -d ujian`). Browser bawaan Claude tidak tersedia di laptop ini, jadi tampilan tidak bisa dicek oleh Claude.
 - Laptop Raka (WSL): `origin` = fork, `upstream` = repo `NelHativa`. Sejak 9 Des PostgreSQL berjalan lewat Docker (`PORT_DB=5433 npm run db:up`), karena port 5432 dipakai container proyek lain. Migrasi + data contoh sudah diterapkan. `.env` masih SQLite; perintah dijalankan dengan `DATABASE_URL="postgresql://ujian:ujian@localhost:5433/ujian?schema=public"` inline. Port 3100 juga dipakai aplikasi lain; server uji Claude memakai 3917. Raka bekerja di branch `like-a-dragon` tanpa commit (Raka sendiri yang commit dan push).
 - Laptop Gusti (Windows 11, `origin` = fork `Falih16/sistem-ujian-online`, `nelhativa` = repo tim):
   - PostgreSQL 18 dipasang lewat apt di WSL (distro `Ubuntu-26.04`), user/DB/password `ujian`. Node berjalan di Windows dan menyambung ke `localhost:5432`.
   - Distro WSL berhenti sendiri bila tidak ada proses yang memakainya, dan `localhost:5432` ikut putus. PostgreSQL menyala lagi tanpa sudo begitu distro dinyalakan (systemd), mis. dengan `wsl -d Ubuntu-26.04 -- true`. Selama bekerja dengan DB, biarkan satu terminal WSL terbuka.
   - Skrip npm memakai Git Bash (`npm config set script-shell "C:\Program Files\Git\bin\bash.exe"`), karena awalan `TZ=Asia/Jakarta` di `package.json` gagal di cmd.
   - Ketiga migrasi (sampai `20261208134447_konsep_gusti_gelombang1`) sudah diterapkan, dan data contoh sudah diisi. Cadangan versi SQLite ada di tag lokal `cadangan/sqlite-824065f`.
+  - Jangan `npm run build` selagi `npm run dev` berjalan di folder yang sama: keduanya memakai `.next`, dan server dev lalu membalas 500 (terjadi 12 Des). Pemulihannya: hentikan dev, hapus `.next`, lalu `npm run dev` lagi.
+  - Server uji Claude di laptop ini: salinan proyek di folder scratchpad Claude (`node_modules` lewat junction, dilepas dengan `cmd /c rmdir`, jangan `rm -r`), `npm run build`, lalu `next start` di 127.0.0.1:3917 dengan `PENJADWAL_TERPISAH=1 COOKIE_SECURE=0`. Jawaban captcha dibaca lewat skrip Prisma kecil (tidak ada `psql` di Windows). Browser bawaan Claude tidak tersedia, tetapi Edge headless lewat DevTools protocol bisa dipakai untuk screenshot, klik, dan cetak PDF. Selama pengujian, distro WSL dijaga hidup dengan `wsl -d Ubuntu-26.04 -- sleep 1200` di latar belakang.
+  - Data lokal (12 Des): paket yang bisa diekspor PDF hanya paket 2 (Final, guru `161234567890`, sesi 4 ditutup) dan paket 4 (Final, Maria, sesi 1 ditutup). Tidak ada paket Final yang berisi rumus atau gambar; gambar hanya ada di paket 1 (Draf, Rina).
 - `data/ujian.db*` dan `.next/` lama adalah sisa demo 26 Nov dan tidak dipakai lagi.
 
 ## Status per bagian
@@ -95,23 +102,43 @@ Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat
 
 ### Jo: murid
 
-Daftar tugas disetujui Jo pada 8 Des 2026. Dikerjakan per gelombang, tanpa commit sampai ditinjau Jo.
+Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0` (8 Des) dan sudah ada di `main`.
 
 | # | Tugas | Gelombang | Status |
 |---|---|---|---|
-| 3 | Zoom dan mode gelap | 1 | Selesai, belum di-commit, **belum dicek di HP**: `KontrolTampilan.tsx` (zoom teks 90–150%, mode gelap, localStorage `ujian-tampilan`), kelas `ujian-gelap` hanya di pembungkus layar ujian (`darkMode` selector di `tailwind.config.ts`). Pratinjau guru tidak berubah |
-| 5 | Log minimal | 1, 2 | Selesai, belum di-commit: log jawaban, token, PrintScreen, layar penuh, koneksi, dan wake lock dihentikan. Server tetap menerima kode lama dari antrean offline tanpa mencatatnya. Label lama di `LABEL_LOG` dipertahankan |
-| 8 | Percepat simpan jawaban | 1 | Selesai, belum di-commit: satu transaksi untuk semua item, cache daftar soal per paket (5 menit, dimuat ulang bila ada soal tak dikenal), duplikat dalam satu antrean diambil yang terakhir. Diuji lewat alur siswa sungguhan di PostgreSQL |
-| 9 | Hapus "demo" | 1 | Selesai, belum di-commit: komentar/keluaran seed dirapikan (`jamAcuan`, env `JAM_MULAI_DEV`), `contoh-gambar/` dipindah ke `docs/arsip/aset-demo/`. Teks UI sudah dibersihkan Raka (#19) |
-| 4, 7 | Aturan pelanggaran baru + kunci layar (pengganti sirine) | 2 | Selesai, belum di-commit, **belum dicek di HP**: `src/lib/kunciLayar.ts`, route `peristiwa` (update bersyarat), `jawaban` menolak 423 `TERKUNCI_PELANGGARAN` selama terkunci, lapisan merah `LapisanKunci` di `LayarUjian.tsx` (kunci optimistis, hitung mundur jam server, `inert`). Sirine hanya berbunyi bila `suaraSirine` aktif. Diuji lewat API: 1 mnt/1 mnt/5 mnt, pindah tab saat terkunci tidak dihitung, kunci tetap setelah reload, peristiwa tertahan offline tidak mengunci dua kali |
-| 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai, belum di-commit: `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
-| 1 | Acak soal per jenis | 2 | Selesai, belum di-commit: `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
-| 2 | Unggah foto lembar hitungan | 2 | Selesai, belum di-commit, **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
-| 10 | Test integrasi dan end-to-end | 3 | Belum. Playwright tidak dipasang dulu (8 Des); mulai dari test integrasi tanpa browser |
+| 3 | Zoom dan mode gelap | 1 | Selesai (`58a6fe0`), **belum dicek di HP**: `KontrolTampilan.tsx` (zoom teks 90–150%, mode gelap, localStorage `ujian-tampilan`), kelas `ujian-gelap` hanya di pembungkus layar ujian (`darkMode` selector di `tailwind.config.ts`). Pratinjau guru tidak berubah |
+| 5 | Log minimal | 1, 2 | Selesai (`58a6fe0`): log jawaban, token, PrintScreen, layar penuh, koneksi, dan wake lock dihentikan. Server tetap menerima kode lama dari antrean offline tanpa mencatatnya. Label lama di `LABEL_LOG` dipertahankan |
+| 8 | Percepat simpan jawaban | 1 | Selesai (`58a6fe0`): satu transaksi untuk semua item, cache daftar soal per paket (5 menit, dimuat ulang bila ada soal tak dikenal), duplikat dalam satu antrean diambil yang terakhir. Diuji lewat alur siswa sungguhan di PostgreSQL |
+| 9 | Hapus "demo" | 1 | Selesai (`58a6fe0`): komentar/keluaran seed dirapikan (`jamAcuan`, env `JAM_MULAI_DEV`), `contoh-gambar/` dipindah ke `docs/arsip/aset-demo/`. Teks UI sudah dibersihkan Raka (#19) |
+| 4, 7 | Aturan pelanggaran baru + kunci layar (pengganti sirine) | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/kunciLayar.ts`, route `peristiwa` (update bersyarat), `jawaban` menolak 423 `TERKUNCI_PELANGGARAN` selama terkunci, lapisan merah `LapisanKunci` di `LayarUjian.tsx` (kunci optimistis, hitung mundur jam server, `inert`). Sirine hanya berbunyi bila `suaraSirine` aktif. Diuji lewat API: 1 mnt/1 mnt/5 mnt, pindah tab saat terkunci tidak dihitung, kunci tetap setelah reload, peristiwa tertahan offline tidak mengunci dua kali |
+| 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai (`58a6fe0`): `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
+| 1 | Acak soal per jenis | 2 | Selesai (`58a6fe0`): `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
+| 2 | Unggah foto lembar hitungan | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
+| 10 | Test integrasi dan end-to-end | 3 | Belum. Playwright tidak dipasang dulu (8 Des); mulai dari test integrasi tanpa browser. Penghalangnya (alias `@/` di vitest) sudah dibuka lewat P3-09 (10 Des) |
+
+**Perbaikan dari `docs/List Problem 3.md`** (10 Des, branch `beta.6`, lewat subagen lalu ditinjau Claude). Kolom Status di dokumen itu juga sudah diisi.
+
+| No | Isi | Status |
+|---|---|---|
+| P3-10 | Respons `kumpul` mengirim `jamKumpul` dari DB bila penjadwal/admin mengumpulkan lebih dulu | Di-commit `b470b99`. Diuji: 8 kumpul bersamaan, semua jam = DB, log `KUMPUL_MANUAL` tepat 1 |
+| P3-11 | `SIRINE_DIBUNYIKAN` tidak lagi dicatat ke log; flag `sirine` tetap diisi | Di-commit `b470b99`. Diuji lewat API |
+| P3-15 | Id URL tidak sah (NaN, pecahan, ≤0, di luar int4) → 404 di route siswa dan lampiran (`idSah()` di `src/lib/idParam.ts`) | Di-commit `b470b99`, hanya bagian Jo. Route guru/admin belum |
+| P3-20 | Tipe data ujian pindah ke `src/lib/tipeUjian.ts`; `components/ujian/tipe.ts` me-re-export | Di-commit `b470b99` |
+| P3-45 | Langkah KONFIRMASI memakai `ringkasanSoal()` (dua query hitung), bukan `soalUntukSiswa()`; `adaSoalHitungan()` juga dipakai route lampiran | Di-commit `df2b0fb`. Diuji lewat API dan dibandingkan dengan SQL untuk keempat paket |
+| P3-52 | `LayarUjian` tidak lagi dirender ulang tiap 250 ms: state jam diganti `fase`/`terkunci`/`tingkat`; hitung mundur di `SisaWaktu.tsx` (`useJamServer()`, tik bersama `langgananJam()` di `jamServer.ts`); logika murni di `src/lib/faseUjian.ts`. Detak saat DITUTUP: 2/4/8 s + jitter 0–1 s | Di-commit `df2b0fb`, **belum dicek di HP/browser** |
+| P3-09 | `vitest.config.ts` (alias `@/`), contoh test route `tests/ruteTanpaLogin.test.ts` dengan `vi.mock('next/headers')`; catatan di `CLAUDE.md` | Di-commit `df2b0fb`. Route + DB juga terbukti jalan di vitest (percobaan sementara, sudah dihapus). Perlu ditinjau Raka (file root/CI) |
+
+Hasil uji terakhir (10 Des, dengan semua perubahan di atas): typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
+
+Temuan terbuka di bagian Jo (belum diubah, menunggu keputusan Jo):
+- `KEMBALI_TAB` masih dicatat ke log, jadi satu kali pindah tab = dua baris log (`peristiwa/route.ts`).
+- Cabang `SIRINE_DIBUNYIKAN` di route `peristiwa` menerima kode dari klien tanpa syarat, padahal flag `sirine` sudah diisi server pada pelanggaran ke-3. Bisa dihapus.
+- `src/app/ujian/[sesiId]/page.tsx` belum memanggil `notFound()` untuk id tidak sah (API-nya sudah 404).
+- P3-52: ketikan di jendela ≤250 ms sebelum batas fase kini langsung ditolak di perangkat (sebelumnya diterima di perangkat lalu ditolak server). Detak pertama saat DITUTUP tetap serentak untuk semua perangkat.
 
 ### Gusti: guru
 
-Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah sudah di-commit.
+Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah sudah di-commit, kecuali Saran #1 dan #2 (12 Des, di salinan ZIP `beta.6`, lihat Git).
 
 | # | Tugas | Status |
 |---|---|---|
@@ -130,12 +157,19 @@ Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah s
 | 13 | Hak akses gambar soal | Selesai. `bolehLihatGambar()` (`src/lib/aksesGambar.ts`) untuk `/api/gambar/[nama]` hanya meloloskan guru pemilik paket, guru pengampu (untuk koreksi), pengunggah, admin sesuai grup, dan siswa yang sedang mengerjakan. Selain itu dijawab 404. Filternya diperbaiki untuk kolom Json PostgreSQL pada 9 Des. Entri `.svg` sengaja dipertahankan karena gambar contoh di seed berformat SVG, dan CSP route itu memblokir skrip |
 | 14 | Hapus "demo" di halaman guru | Selesai. Teks "demo" sudah tidak ada di `src/app/guru`, `src/components/guru`, dan `api/guru` (dicek dengan grep 9 Des) |
 | 15 | Test hak akses guru dan penilaian | Sebagian. Test penilaian sudah ada: `tests/aturan.test.ts` (skor sebagian PGK, koreksi per nomor), `tests/aturanNilai.test.ts` (kunci nilai, leger), `tests/analisisButir.test.ts`, `tests/imporSoal.test.ts`, dan `tests/nomorLayar.test.ts`. Test hak akses guru belum, karena route memakai alias `@/` yang belum dikenali vitest. Sebaiknya digabung dengan kerangka test integrasi Jo #10 |
+| Saran #2 | Ekspor PDF soal | Selesai (12 Des), **belum di-commit**. `src/lib/cetakSoal.ts` (+ `tests/cetakSoal.test.ts`), halaman `guru/(app)/paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol Ekspor PDF di `EditorPaket.tsx`. Diuji lewat server uji: paket 2 → 200 dan `?kunci=1` menambah kunci, paket Draf → "belum tersedia", paket guru lain dan id tidak sah → 404. PDF 3 halaman A4 dicetak lewat Edge. **Belum dicek:** rumus KaTeX dan gambar di PDF |
+| Saran #1 | Halaman pilih peran + login admin tersembunyi | Selesai (12 Des), **belum di-commit**, belum dicek di HP. Dikerjakan Gusti, tetapi file intinya milik Jo dan Raka (lihat catatan 12 Des di bawah). Diuji lewat server uji dan Edge headless (4 ketukan tidak membuka, 5 ketukan cepat membuka form admin) |
 
 **Catatan ketergantungan dari Gusti (9 Des), mohon ditinjau Jo:**
 - `src/app/api/lampiran/[id]/route.ts`: ditambah izin untuk guru pengampu, yaitu guru yang mengajar mapel paket itu di kelas siswa. Aturannya sama dengan hak membuka halaman koreksi. Tanpa ini, guru pengampu yang bukan pembuat paket bisa membuka halaman koreksi, tetapi fotonya ditolak 403.
 - `src/app/ujian/page.tsx`: tombol "Unggah foto hitungan" di beranda siswa dipertahankan dari versi Gusti, tetapi sekarang memakai aturan jendela Jo (`statusUnggah()`, `durasiUnggahEfektif()`). Dengan tombol ini, siswa yang sudah kumpul bisa kembali ke panel unggah.
 - `src/lib/acak.ts`: ditambah `nomorLayarSiswa()` untuk menampilkan nomor layar siswa di halaman koreksi. `tests/nomorLayar.test.ts` memastikan hasilnya sama dengan urutan `soalUntukSiswa()`. `urutkanSoal` versi Gusti dibuang, diganti `acakPerTipe()`.
 - `src/components/ujian/TampilanSoal.tsx`: teks soal dan opsi ditampilkan lewat `<TeksKaya>`, dan pembesar gambar dirender lewat `<Portal>`.
+
+**Catatan ketergantungan dari Gusti (12 Des, Saran #1), mohon ditinjau Jo dan Raka:**
+- Jo: `src/app/page.tsx` kini halaman pilih peran (`src/components/PilihPeran.tsx`). Login siswa pindah ke file baru `src/app/siswa/page.tsx` (isi lama `page.tsx`), dan siswa yang masih login tetap diarahkan dari `/` ke `/ujian`. Tautan "Login kembali" di `AlurUjian.tsx` kini ke `/siswa`. Aturan ketukan ada di `src/lib/ketukRahasia.ts`. Baris kepemilikan Jo di `CLAUDE.md` ditambah `src/app/siswa/`.
+- Raka: di `src/lib/auth.ts`, `LOGIN_PERAN` = `/siswa`, `/guru`, `/` (admin), dan `wajibAdmin()` memanggil `notFound()` (bukan redirect), jadi semua halaman admin menjawab 404 bagi yang belum login. `src/app/admin/page.tsx` dihapus. Logout admin dan `/ganti-password/admin` kini kembali ke `/`. `scripts/setup-produksi.ts` mencetak cara login admin. `api/auth/login` (captcha, batas percobaan) tidak diubah.
+- Semua: bookmark `/admin` tidak berlaku lagi. Admin masuk dari `/` dengan mengetuk logo sekolah 5 kali dalam 3 detik.
 
 ## Keputusan & batasan
 
@@ -148,6 +182,11 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Sirine diganti **kunci layar** (8 Des): 1 menit untuk pelanggaran ke-1 dan ke-2, 5 menit untuk ke-3 dan seterusnya, ditegakkan di server, tanpa buka kunci manual, waktu ujian tetap berjalan. Suara sirine tetap bisa diatur admin, default mati.
 - Jendela foto hitungan ditutup 15 menit setelah jam selesai sesi, terpisah dari toleransi edit dan kumpul (8 Des).
 - Konsep skema boleh dibuat pemilik tugas, lalu ditinjau Raka (8 Des). Titik cabang branch tugas: `god-is-good`.
+- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah. Commit dan push hanya bila Jo memintanya.
+- Peta folder dan file proyek ada di `PETA-PROYEK.html` di root repo (keputusan Jo, 10 Des): format HTML yang bisa diedit (tombol Mode edit lalu Simpan, atau teks editor), berisi setiap folder dan file penting saja beserta pemiliknya, tanpa CDN. Peta diperbarui manual bila ada folder atau file penting baru. Pemilik file `src/lib` yang tidak tercantum di tabel `CLAUDE.md` (mis. `token.ts`, `unggahan.ts`, `format.ts`) ditentukan dari pemakainya dan belum dikonfirmasi tim.
+- Saran dan masukan di luar analisis kode dicatat di `docs/PERMASALAHAN-DAN-SARAN.md` dengan nomor `Saran #N`, dan nomor itu dirujuk di komentar kode selama PRD belum ada (12 Des).
+- Saran #1 (keputusan Gusti, 12 Des): `/` menjadi halaman pilih peran, dengan Murid di atas dan Guru di bawah. Admin tidak punya halaman login; form-nya muncul setelah logo diketuk 5 kali dalam 3 detik. Cara ini hanya penyamar, keamanannya tetap dari password, captcha, dan batas percobaan.
+- Saran #2 (keputusan Gusti, 12 Des): ekspor PDF soal hanya untuk pemilik paket, dan hanya bila paket Final dan semua sesi yang memakainya sudah ditutup. PDF dibuat lewat dialog cetak browser (tanpa pustaka PDF), kunci jawaban opsional, urutan mengikuti paket asli, dan tidak dicatat di log.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
 
 ## Pertanyaan terbuka
@@ -160,6 +199,11 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Database di VPS atau Supabase, penyedia VPS, domain, dan siapa yang mengelola server.
 - Apakah sesi lintas grup (temuan no. 6) memang boleh dibuat?
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
+- Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
+- Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
+- Test yang butuh PostgreSQL (hak akses Gusti #15/Raka #20, integrasi Jo #10): dijadikan bagian `npm test` (CI sudah punya DB) atau dipisah supaya laptop tanpa DB tetap bisa menjalankan test murni?
+- Saran #1 dan #2 ada di salinan ZIP tanpa git. Dipindah ke branch mana, dan oleh siapa? Usulnya dua PR terpisah: Saran #1 ditinjau Jo dan Raka, Saran #2 ditinjau Jo (karena Gusti yang mengerjakan).
+- Apakah ekspor PDF soal perlu dibuka juga untuk guru pengampu yang bukan pemilik paket, atau untuk admin? Sekarang hanya pemilik paket.
 
 ## Glosarium
 
@@ -188,6 +232,65 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-12: Saran #1 halaman pilih peran + login admin tersembunyi, Saran #2 ekspor PDF soal (Gusti)
+
+- **Cara kerja:** dikerjakan langsung oleh Claude di salinan ZIP `beta.6` (bukan repo git), dengan test ditulis lebih dulu untuk logika murni. Sumbernya file `saran perbaikan.pdf`. Tiga keputusan diambil Gusti: ketuk logo 5 kali, PDF setelah semua sesi selesai, dan Murid di atas.
+- **Dikerjakan:**
+  - Saran #1: `/` menjadi halaman pilih peran (`PilihPeran.tsx`, latar `.latar-pola`), login siswa di `/siswa`, dan form admin muncul setelah logo diketuk 5 kali (`ketukRahasia.ts`). `/admin` dihapus, dan `wajibAdmin()` kini memanggil `notFound()`. Tautan login di `/guru`, `AlurUjian.tsx`, dan `setup-produksi.ts` disesuaikan.
+  - Saran #2: ekspor PDF soal (`cetakSoal.ts`, halaman `paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol di `EditorPaket.tsx`).
+  - Dokumen: `docs/PERMASALAHAN-DAN-SARAN.md` (sebelumnya kosong) kini mencatat kedua saran dan keputusannya. `CLAUDE.md`, `README.md`, `docs/README.md`, dan `PETA-PROYEK.html` ikut diperbarui.
+  - Hasil uji: typecheck lolos, 328/328 test (17 baru), build lolos. Uji lewat server uji di 127.0.0.1:3917 mencakup `/`, `/siswa`, `/guru`, admin 404 tanpa login, login/logout admin, halaman cetak (paket 2, Draf, guru lain, id tidak sah), PDF sungguhan lewat Edge, dan ketukan logo lewat Edge headless (rinciannya di tabel bagian Gusti).
+- **Masalah selama sesi:**
+  - `npm run build` dijalankan Claude saat `npm run dev` milik Gusti masih berjalan, sehingga `.next` tertimpa dan server dev membalas 500 di `/`. Server dev perlu dihentikan, `.next` dihapus, lalu `npm run dev` dijalankan lagi. Pengujian berikutnya memakai salinan terpisah (lihat Lingkungan lokal).
+  - PostgreSQL ikut mati karena distro WSL berhenti sendiri di tengah pengujian, lalu dinyalakan lagi.
+  - Login uji sebagai `admin.utama` dan guru `161234567890` meninggalkan baris `SesiLogin`, log, dan `PercobaanLogin` di DB lokal. Sesi browser guru itu yang sudah ada sebelumnya ikut dinonaktifkan.
+- **Belum selesai:**
+  - Semua perubahan belum masuk git, karena folder ini tidak punya `.git`. File baru: `src/lib/ketukRahasia.ts`, `src/lib/cetakSoal.ts`, `src/components/PilihPeran.tsx`, `src/components/guru/LembarSoalCetak.tsx`, `src/app/siswa/page.tsx`, `src/app/guru/(app)/paket/[id]/cetak/page.tsx`, `tests/ketukRahasia.test.ts`, `tests/cetakSoal.test.ts`. File diubah: `src/app/page.tsx`, `src/app/guru/page.tsx`, `src/app/guru/(app)/paket/[id]/page.tsx`, `src/components/guru/EditorPaket.tsx`, `src/components/ujian/AlurUjian.tsx`, `src/lib/auth.ts`, `src/app/globals.css`, `scripts/setup-produksi.ts`, `CLAUDE.md`, `README.md`, `docs/README.md`, `docs/PERMASALAHAN-DAN-SARAN.md`, `PETA-PROYEK.html`, dan file ini. File dihapus: `src/app/admin/page.tsx`. `package-lock.json` dan `next-env.d.ts` juga bertanggal 12 Des karena `npm install` dan build, bukan karena Saran; bandingkan dulu dengan git sebelum ikut di-commit.
+  - Rumus KaTeX dan gambar di PDF belum dicek, karena tidak ada paket yang bisa dicetak dan berisi keduanya.
+  - Halaman pilih peran dan ketukan logo belum dicek di HP sungguhan; Edge headless hanya bisa sampai lebar ±500 px.
+- **Berikutnya:**
+  1. Gusti menjalankan ulang `npm run dev` (hapus `.next` dulu), lalu mencoba `/` di HP: urutan tombol, ketuk logo 5 kali, dan login admin.
+  2. Buat paket berisi rumus dan gambar, finalkan, jalankan dan tutup sesinya, lalu cek PDF-nya (Ctrl+P → Simpan sebagai PDF).
+  3. Pindahkan perubahan ke clone git sebagai dua PR (lihat Pertanyaan terbuka). Saran #1 ditinjau Jo dan Raka, Saran #2 ditinjau Jo.
+  4. Kabari tim bahwa `/admin` sudah tidak ada dan cara login admin berubah.
+
+### 2026-12-11: Akses LAN untuk uji coba bersama dan peta proyek (Jo)
+
+- **Dikerjakan:**
+  - P3-45, P3-52, dan P3-09 sudah di-commit Jo (`df2b0fb`) dan di-push ke `origin/beta.6`. Tabel bagian Jo diperbarui.
+  - Uji coba bersama Raka dan Gusti lewat `npm run dev` di laptop Jo: alamat LAN `http://192.168.1.10:3000` dicek (server membalas 200). Asal IP (DHCP router), lokasi data (PostgreSQL dan `data/uploads` di laptop Jo), dan cara memakai `psql` dijelaskan; rinciannya dicatat di Lingkungan lokal.
+  - Koreksi: `dev:https` memakai port 3000, bukan 3443 (lihat Lingkungan lokal).
+  - `PETA-PROYEK.html` dibuat di root repo (fungsi setiap folder dan file penting, pemilik, pencarian, mode edit + simpan, tanpa CDN), dan tautannya ditambahkan ke bagian Struktur di `README.md`. Di-commit Jo `bdeca06` dan di-push. Kerangka HTML dan skripnya sudah dicek, tetapi tampilannya belum dilihat Claude di browser.
+- **Belum selesai:**
+  - Tampilan `PETA-PROYEK.html` di browser belum dicek, termasuk tombol Mode edit, Simpan, dan pencarian.
+  - Pemilik beberapa file `src/lib` di peta masih tebakan (lihat Keputusan).
+  - Alamat tetap untuk uji coba LAN belum diputuskan (lihat Pertanyaan terbuka).
+  - Butir 2–5 di "Berikutnya" pada entri 10 Des masih berlaku (cek di HP, temuan terbuka bagian Jo, sisa butir List Problem 3, Jo #10).
+- **Berikutnya:**
+  1. Jo membuka `PETA-PROYEK.html`, lalu Raka dan Gusti mengoreksi pemilik dan deskripsi bagiannya masing-masing.
+  2. Manfaatkan uji coba bersama untuk cek di HP: P3-52 (timer, pita toleransi, detak), zoom/mode gelap, kunci layar, dan unggah foto. Untuk Wake Lock, perlu HTTPS dengan mkcert untuk `192.168.1.10`.
+  3. Lanjutkan butir 3–5 dari entri 10 Des.
+
+### 2026-12-10: Perbaikan List Problem 3 bagian murid (Jo)
+
+- **Cara kerja:** Claude sebagai orkestrator, subagen paralel dengan file yang tidak beririsan, lalu diff ditinjau Claude, `/cek`, dan uji API ke PostgreSQL lokal (server uji `next start` di 127.0.0.1:3917).
+- **Dikerjakan:**
+  - Memilah butir `docs/List Problem 3.md` yang menyentuh file Jo dan mencocokkannya dengan kode (semua klaim terbukti benar).
+  - Kelompok 1 (P3-10, P3-11, P3-15 bagian siswa, P3-20): di-commit `b470b99` dan di-push ke `origin/beta.6`.
+  - P3-45 (KONFIRMASI ringan), P3-52 (render layar ujian + detak DITUTUP bertahap), P3-09 (`vitest.config.ts` + contoh test route). Rinciannya di tabel bagian Jo.
+  - Status P3-09/10/11/15/20/45/52 diisi di `docs/List Problem 3.md`; satu butir baru di `CLAUDE.md` (Perintah) tentang alias `@/` dan mock `next/headers`.
+  - Hasil akhir: typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
+- **Belum selesai:**
+  - P3-45, P3-52, P3-09 belum di-commit (Jo menunda commit): `src/lib/ujianSiswa.ts`, `api/ujian/[sesiId]/route.ts`, `api/ujian/[sesiId]/lampiran/route.ts`, `LayarUjian.tsx`, `jamServer.ts`, file baru `SisaWaktu.tsx`, `faseUjian.ts`, `vitest.config.ts`, `tests/faseUjian.test.ts`, `tests/ruteTanpaLogin.test.ts`, serta `CLAUDE.md`, `docs/List Problem 3.md`, dan file ini.
+  - P3-52 belum dicek di HP atau browser (browser bawaan Claude tidak tersedia).
+  - Temuan terbuka di bagian Jo (KEMBALI_TAB, cabang SIRINE, `notFound()`) belum diputuskan.
+- **Berikutnya:**
+  1. Commit dan push P3-45, P3-52, P3-09 ke `beta.6` (bila Jo setuju).
+  2. Cek di HP: P3-52 (hitung mundur, warna timer 10/5 menit, pita toleransi, layar "Waktu berakhir", detak 2/4/8 s di tab Network) sekaligus zoom/mode gelap, kunci layar, dan unggah foto yang juga belum dicek.
+  3. Putuskan temuan terbuka bagian Jo, lalu kerjakan sisa butir Jo di List Problem 3: P3-46 (token dibaca ulang), P3-43 (cache Pengaturan, bersama Raka), duplikasi P3-25/27/29/35.
+  4. Jo #10: test integrasi alur ujian di atas `vitest.config.ts`, setelah pertanyaan test-ber-DB diputuskan.
+  5. Raka meninjau `vitest.config.ts`; tim memutuskan alur branch (`god-is-good` vs `main`).
 
 ### 2026-12-09: Fitur admin P0 lewat subagen (Raka)
 

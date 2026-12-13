@@ -80,6 +80,7 @@ async function main(): Promise<void> {
   await catatLog({ kode: 'ADMIN_DIBUAT_SETUP', aktorTipe: 'SISTEM', data: { username, nama } });
 
   console.log(`Admin Utama "${username}" dibuat. Pengaturan awal ditambahkan untuk ${jumlahPengaturan} kunci.`);
+  console.log('Login admin: buka halaman utama, lalu ketuk logo sekolah 5 kali dalam 3 detik.');
 }
 
 main()

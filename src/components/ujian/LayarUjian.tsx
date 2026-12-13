@@ -18,11 +18,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Modal } from '@/components/Modal';
-import { formatSisa, jamServerSekarang } from '@/lib/jamServer';
+import { batasHitungMundur, bisaUbahJawaban, jedaDetakDitutup, keadaanLayar, samaWaktu, type TingkatTimer, type WaktuUjian } from '@/lib/faseUjian';
+import { formatSisa, jamServerSekarang, jamTerakhir, langgananJam } from '@/lib/jamServer';
 import { hitungTerkunciSampai, pelanggaranBerat, perpanjangKunci, sedangTerkunci } from '@/lib/kunciLayar';
 import { bunyikanSirine, pastikanAudioAktif } from '@/lib/sirine';
 import { KontrolTampilan, useTampilanUjian } from './KontrolTampilan';
 import { PengelolaSimpan, StatusSimpan } from './pengelolaSimpan';
+import { INTERVAL_JAM_MS, SisaWaktu, useJamServer } from './SisaWaktu';
 import { TampilanSoal } from './TampilanSoal';
 import { IsiJawaban, JawabanSiswa, SoalSiswa, terjawab } from './tipe';
 import { Watermark } from './Watermark';
@@ -37,8 +39,7 @@ export type Identitas = {
   jenisUjian: string;
   tipeSesi: string;
 };
-type Waktu = { mulai: string; selesai: string; batasEdit: string; batasKumpul: string };
-type FaseLokal = 'BERLANGSUNG' | 'TOLERANSI_EDIT' | 'TOLERANSI_KUMPUL' | 'DITUTUP';
+type Waktu = WaktuUjian;
 
 type Props = {
   sesiId: number;
@@ -63,18 +64,18 @@ const BATAS_TUNGGU_DITUTUP_MS = 20_000;
 /** Satu tekan PrintScreen memicu keydown dan keyup; pemicu dalam jendela ini dihitung satu kejadian. */
 const JEDA_DEDUP_TANGKAP_MS = 1_000;
 
-function hitungFase(w: Waktu, now: number): FaseLokal {
-  if (now < Date.parse(w.selesai)) return 'BERLANGSUNG';
-  if (now < Date.parse(w.batasEdit)) return 'TOLERANSI_EDIT';
-  if (now < Date.parse(w.batasKumpul)) return 'TOLERANSI_KUMPUL';
-  return 'DITUTUP';
-}
+/** Warna timer header per tingkat (P3-52: tingkatnya dihitung di `tingkatTimer()`, kelasnya tetap sama). */
+const WARNA_TIMER: Record<TingkatTimer, string> = {
+  KRITIS: 'bg-rose-600 text-white',
+  WASPADA: 'bg-amber-400 text-slate-900',
+  NORMAL: 'bg-navy text-white',
+};
 
 const iOS = () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 export function LayarUjian(p: Props) {
-  const [waktu, setWaktu] = useState(p.waktuAwal);
-  const [now, setNow] = useState(() => jamServerSekarang());
+  const [waktu, setWaktuState] = useState(p.waktuAwal);
+  const waktuRef = useRef(waktu);
   const [idx, setIdx] = useState(0);
   const [jawaban, setJawaban] = useState<Record<string, JawabanSiswa>>(p.jawabanAwal);
   const [status, setStatus] = useState<StatusSimpan>('tersimpan');
@@ -86,12 +87,20 @@ export function LayarUjian(p: Props) {
   /** Akhir kunci layar pelanggaran dalam jam server (ms) (Jo #4). */
   const [kunciSampai, setKunciSampaiState] = useState<number | null>(() => (p.terkunciSampaiAwal ? Date.parse(p.terkunciSampaiAwal) : null));
   const kunciSampaiRef = useRef(kunciSampai);
+  // P3-52: LayarUjian tidak lagi menyimpan jam sebagai state. Yang disimpan hanya turunan primitif yang jarang berubah
+  // (fase, terkunci, tingkat warna timer), sehingga setState dengan nilai sama tidak memicu render ulang.
+  const [keadaanAwal] = useState(() => keadaanLayar(p.waktuAwal, kunciSampai, jamServerSekarang()));
+  const [fase, setFase] = useState(keadaanAwal.fase);
+  const [terkunci, setTerkunci] = useState(keadaanAwal.terkunci);
+  const [tingkat, setTingkat] = useState(keadaanAwal.tingkat);
   const suaraSirineRef = useRef(p.suaraSirine);
   suaraSirineRef.current = p.suaraSirine;
   const [tutupLayar, setTutupLayar] = useState(false);
   const [bukanLayarPenuh, setBukanLayarPenuh] = useState(false);
   const pengelola = useRef<PengelolaSimpan | null>(null);
   const pelanggaran = useRef(p.pelanggaranAwal);
+  /** Salinan `pelanggaran.current` untuk ditampilkan di lapisan kunci (P3-52: tidak lagi ikut render tiap 250 ms). */
+  const [jumlahPelanggaran, setJumlahPelanggaran] = useState(p.pelanggaranAwal);
   const keluarSejak = useRef<number | null>(null);
   const selesaiRef = useRef(false);
   const timerTutupLayar = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -100,14 +109,42 @@ export function LayarUjian(p: Props) {
   const [offline, setOffline] = useState(false);
   const tampilan = useTampilanUjian();
 
-  const fase = hitungFase(waktu, now);
-  // Setelah waktu ditutup tidak ada yang bisa dijawab lagi; lapisan kunci tidak boleh menutupi layar "Waktu berakhir".
-  const terkunci = fase !== 'DITUTUP' && sedangTerkunci(kunciSampai, now);
-  const bisaUbah = (fase === 'BERLANGSUNG' || fase === 'TOLERANSI_EDIT') && !terkunci;
+  // Setelah waktu ditutup tidak ada yang bisa dijawab lagi; lapisan kunci tidak boleh menutupi layar "Waktu berakhir"
+  // (lihat `terkunciDiFase()`).
+  const bisaUbah = bisaUbahJawaban(fase, terkunci);
 
-  const setKunciSampai = useCallback((t: number | null) => {
-    kunciSampaiRef.current = t;
-    setKunciSampaiState(t);
+  /** P3-52: hitung ulang turunan jam dari ref (tanpa nilai basi) dan simpan hanya bila berubah. */
+  const perbaruiKeadaan = useCallback((now: number = jamServerSekarang()) => {
+    const k = keadaanLayar(waktuRef.current, kunciSampaiRef.current, now);
+    setFase(k.fase);
+    setTerkunci(k.terkunci);
+    setTingkat(k.tingkat);
+  }, []);
+  /** Keadaan saat ini untuk handler event, dibaca langsung dari jam server (P3-52). */
+  const keadaanSekarang = useCallback(() => keadaanLayar(waktuRef.current, kunciSampaiRef.current, jamServerSekarang()), []);
+
+  const setKunciSampai = useCallback(
+    (t: number | null) => {
+      kunciSampaiRef.current = t;
+      setKunciSampaiState(t);
+      // Kunci baru langsung menutup layar tanpa menunggu tik jam berikutnya.
+      perbaruiKeadaan();
+    },
+    [perbaruiKeadaan],
+  );
+  const setWaktu = useCallback(
+    (w: Waktu) => {
+      // Detak berkala membawa jadwal yang biasanya sama; jangan merender ulang bila tidak berubah (P3-52).
+      if (samaWaktu(waktuRef.current, w)) return;
+      waktuRef.current = w;
+      setWaktuState(w);
+      perbaruiKeadaan();
+    },
+    [perbaruiKeadaan],
+  );
+  const setPelanggaran = useCallback((n: number) => {
+    pelanggaran.current = n;
+    setJumlahPelanggaran(n);
   }, []);
 
   const selesai = useCallback(
@@ -124,9 +161,7 @@ export function LayarUjian(p: Props) {
   useEffect(() => {
     const m = new PengelolaSimpan(p.sesiId, p.pesertaId, {
       status: setStatus,
-      pelanggaran: (n) => {
-        pelanggaran.current = Math.max(pelanggaran.current, n);
-      },
+      pelanggaran: (n) => setPelanggaran(Math.max(pelanggaran.current, n)),
       kunci: (iso, final) => {
         const dariServer = iso ? Date.parse(iso) : null;
         // Selama siswa masih di luar halaman atau peristiwa berikutnya belum terkirim, kunci optimistis jangan diperpendek.
@@ -146,10 +181,9 @@ export function LayarUjian(p: Props) {
   }, [p.sesiId, p.pesertaId]);
 
   // ---------- Jam ----------
-  useEffect(() => {
-    const id = setInterval(() => setNow(jamServerSekarang()), 250);
-    return () => clearInterval(id);
-  }, []);
+  // P3-52: tik bersama dengan hitung mundur di <SisaWaktu>. LayarUjian hanya dirender ulang bila fase, status kunci,
+  // atau tingkat warna timer berubah; angka hitung mundur dirender ulang sendiri oleh komponen kecilnya.
+  useEffect(() => langgananJam(INTERVAL_JAM_MS, () => perbaruiKeadaan(jamTerakhir(INTERVAL_JAM_MS))), [perbaruiKeadaan]);
 
   // Saat waktu ditutup: server memaksa kumpul; tunggu konfirmasinya.
   // Overlay "Waktu berakhir" tidak boleh menetap tanpa jalan keluar: setelah BATAS_TUNGGU_DITUTUP_MS
@@ -159,11 +193,22 @@ export function LayarUjian(p: Props) {
     // Tutup overlay lain agar layar tidak bertumpuk gelap.
     setKonfirmasiKumpul(false);
     setPanelBuka(false);
-    const id = setInterval(() => pengelola.current?.detak(), 2000);
+    // P3-52: detak pertama langsung, lalu jeda bertahap 2 s, 4 s, 8 s (tetap 8 s) + jitter, agar ratusan perangkat
+    // yang ditutup bersamaan tidak membanjiri server.
+    let percobaan = 0;
+    let timerDetak: ReturnType<typeof setTimeout> | null = null;
+    const jadwalkan = () => {
+      percobaan += 1;
+      timerDetak = setTimeout(() => {
+        pengelola.current?.detak();
+        jadwalkan();
+      }, jedaDetakDitutup(percobaan));
+    };
     pengelola.current?.detak();
+    jadwalkan();
     const tunggu = setTimeout(() => setTungguLama(true), BATAS_TUNGGU_DITUTUP_MS);
     return () => {
-      clearInterval(id);
+      if (timerDetak) clearTimeout(timerDetak);
       clearTimeout(tunggu);
     };
   }, [fase]);
@@ -235,7 +280,7 @@ export function LayarUjian(p: Props) {
       // Jo #4: pindah tab selama layar terkunci tidak dihitung dan tidak memperpanjang kunci.
       if (masihTerkunci()) return;
       keluarSejak.current = performance.now();
-      pelanggaran.current += 1;
+      setPelanggaran(pelanggaran.current + 1);
       // Kunci dipasang sejak keluar agar halaman sudah tertutup merah saat siswa kembali; diperpanjang lagi di kembali().
       setKunciSampai(hitungTerkunciSampai(pelanggaran.current, jamServerSekarang()));
       catat('KELUAR_TAB', { jenis });
@@ -327,7 +372,7 @@ export function LayarUjian(p: Props) {
       document.removeEventListener('fullscreenchange', fs);
       kunci?.release().catch(() => undefined);
     };
-  }, [catat, setKunciSampai]);
+  }, [catat, setKunciSampai, setPelanggaran]);
 
   // Setelah kunci berakhir, kirim jawaban yang tertahan selama terkunci (Jo #4).
   const sempatTerkunci = useRef(terkunci);
@@ -340,21 +385,25 @@ export function LayarUjian(p: Props) {
   const soal = p.soal[idx];
   const ubah = useCallback(
     (s: SoalSiswa, isi: IsiJawaban, segera: boolean) => {
-      if (!bisaUbah) return;
+      // P3-52: dibaca dari jam server saat ini, bukan dari render terakhir.
+      const k = keadaanSekarang();
+      if (!bisaUbahJawaban(k.fase, k.terkunci)) return;
       setJawaban((j) => {
         const ragu = j[s.id]?.ragu ?? false;
         pengelola.current?.ubah(s.id, isi, ragu, segera);
         return { ...j, [s.id]: { isi, ragu } };
       });
     },
-    [bisaUbah],
+    [keadaanSekarang],
   );
   const toggleRagu = () => {
-    if (terkunci) return;
+    const k = keadaanSekarang();
+    if (k.terkunci) return;
+    const boleh = bisaUbahJawaban(k.fase, k.terkunci);
     setJawaban((j) => {
       const cur = j[soal.id] ?? { isi: null, ragu: false };
       const baru = { ...cur, ragu: !cur.ragu };
-      if (bisaUbah) pengelola.current?.ubah(soal.id, baru.isi, baru.ragu, true);
+      if (boleh) pengelola.current?.ubah(soal.id, baru.isi, baru.ragu, true);
       return { ...j, [soal.id]: baru };
     });
   };
@@ -389,15 +438,7 @@ export function LayarUjian(p: Props) {
   }
 
   // ---------- Tampilan ----------
-  const sisaSelesai = Date.parse(waktu.selesai) - now;
-  const warnaTimer =
-    fase !== 'BERLANGSUNG'
-      ? 'bg-rose-600 text-white'
-      : sisaSelesai <= 5 * 60_000
-        ? 'bg-rose-600 text-white'
-        : sisaSelesai <= 10 * 60_000
-          ? 'bg-amber-400 text-slate-900'
-          : 'bg-navy text-white';
+  const warnaTimer = WARNA_TIMER[tingkat];
 
   return (
     <div
@@ -418,7 +459,9 @@ export function LayarUjian(p: Props) {
             </div>
             <div className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-base font-semibold ${warnaTimer}`} aria-live="polite">
               <Timer className="h-4 w-4" />
-              <span className="angka">{fase === 'BERLANGSUNG' ? formatSisa(sisaSelesai) : fase === 'TOLERANSI_EDIT' ? formatSisa(Date.parse(waktu.batasEdit) - now) : formatSisa(Date.parse(waktu.batasKumpul) - now)}</span>
+              <span className="angka">
+                <SisaWaktu sampai={batasHitungMundur(fase, waktu)} />
+              </span>
             </div>
           </div>
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 pb-2 text-xs sm:px-4">
@@ -434,12 +477,12 @@ export function LayarUjian(p: Props) {
 
         {fase === 'TOLERANSI_EDIT' && (
           <Pita warna="bg-amber-400 text-slate-900" ikon={<AlertTriangle className="h-4 w-4" />}>
-            <strong>Waktu habis.</strong> Anda masih dapat menyelesaikan jawaban yang sedang diketik selama {formatSisa(Date.parse(waktu.batasEdit) - now)}.
+            <strong>Waktu habis.</strong> Anda masih dapat menyelesaikan jawaban yang sedang diketik selama <SisaWaktu sampai={Date.parse(waktu.batasEdit)} />.
           </Pita>
         )}
         {fase === 'TOLERANSI_KUMPUL' && (
           <Pita warna="bg-rose-600 text-white" ikon={<Lock className="h-4 w-4" />}>
-            <strong>Jawaban terkunci.</strong> Tekan <strong>Kumpulkan</strong> sebelum {formatSisa(Date.parse(waktu.batasKumpul) - now)}. Setelah itu sistem mengumpulkan otomatis.
+            <strong>Jawaban terkunci.</strong> Tekan <strong>Kumpulkan</strong> sebelum <SisaWaktu sampai={Date.parse(waktu.batasKumpul)} />. Setelah itu sistem mengumpulkan otomatis.
           </Pita>
         )}
         {status === 'offline' && (
@@ -589,7 +632,7 @@ export function LayarUjian(p: Props) {
       </div>
 
       {terkunci && kunciSampai != null && (
-        <LapisanKunci sisaMs={kunciSampai - now} pelanggaran={pelanggaran.current} />
+        <LapisanKunci sampai={kunciSampai} pelanggaran={jumlahPelanggaran} />
       )}
     </div>
   );
@@ -599,7 +642,9 @@ export function LayarUjian(p: Props) {
  * Lapisan merah penuh selama layar dikunci karena pelanggaran (Jo #4). Berada di atas semua elemen,
  * termasuk header, modal, layar penutup tangkapan layar, dan tidak bisa ditutup siswa maupun pengawas.
  */
-function LapisanKunci({ sisaMs, pelanggaran }: { sisaMs: number; pelanggaran: number }) {
+function LapisanKunci({ sampai, pelanggaran }: { sampai: number; pelanggaran: number }) {
+  // P3-52: hanya lapisan ini yang dirender ulang tiap tik selama terkunci, bukan seluruh layar ujian.
+  const sisaMs = sampai - useJamServer();
   const sisa = formatSisa(sisaMs).replace(/^0(\d:)/, '$1');
   return (
     <div
