@@ -3,7 +3,7 @@
 import { prisma } from './db';
 import { catatLog } from './log';
 import { getPengaturan } from './settings';
-import { batasKumpul } from './waktu';
+import { batasKumpul, toleransiSesi } from './waktu';
 
 let berjalan = false;
 
@@ -11,10 +11,11 @@ export async function sapuSesi(now = new Date()) {
   if (berjalan) return;
   berjalan = true;
   try {
-    const t = await getPengaturan();
+    const pengaturan = await getPengaturan();
     const terbuka = await prisma.sesiUjian.findMany({ where: { ditutupAt: null } });
     for (const sesi of terbuka) {
-      if (now < batasKumpul(sesi.selesai, t)) continue;
+      // WAKTU-05: toleransi kumpul per sesi.
+      if (now < batasKumpul(sesi.selesai, toleransiSesi(sesi, pengaturan))) continue;
       await tutupSesi(sesi.id, now);
     }
   } finally {

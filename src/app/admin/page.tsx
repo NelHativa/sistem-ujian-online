@@ -1,22 +1,10 @@
-import { redirect } from 'next/navigation';
-import { LoginForm } from '@/components/LoginForm';
-import { LoginShell } from '@/components/LoginShell';
+import { notFound, redirect } from 'next/navigation';
 import { adminLogin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginAdmin() {
+/** Alamat login admin sengaja tidak diungkap: tanpa login admin, /admin tampil 404. */
+export default async function Admin() {
   if (await adminLogin()) redirect('/admin/beranda');
-  return (
-    <LoginShell
-      judul="Masuk sebagai admin"
-      peranLabel="Admin"
-      tautan={[
-        { href: '/', label: 'Login siswa' },
-        { href: '/guru', label: 'Login guru' },
-      ]}
-    >
-      <LoginForm peran="ADMIN" labelId="ID admin" placeholderId="mis. admin.xi" labelPassword="Password" placeholderPassword="Password admin" />
-    </LoginShell>
-  );
+  notFound();
 }

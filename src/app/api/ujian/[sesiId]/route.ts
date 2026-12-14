@@ -27,9 +27,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
       jamKumpul: k.peserta.jamKumpul?.toISOString() ?? null,
       pelanggaran: k.peserta.pelanggaran,
       adaHitungan: false,
-      toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit },
+      toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit, masukAwal: k.sesi.masukAwalMenit },
     };
-    if (k.langkah === 'KONFIRMASI') {
+    // Ruang tunggu (MENUNGGU) juga hanya menerima jumlah soal, tanpa isi soal (WAKTU-05).
+    if (k.langkah === 'KONFIRMASI' || k.langkah === 'MENUNGGU') {
       const soal = await soalUntukSiswa(k.sesi.paketId, k.peserta.seed);
       return NextResponse.json({ ...base, jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) });
     }

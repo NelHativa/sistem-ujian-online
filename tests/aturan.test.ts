@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { acakDeterministik } from '../src/lib/acak';
 import { validasiPasswordBaru } from '../src/lib/password';
 import { cekBenar, hitungNilai, validasiNilaiAkhir } from '../src/lib/penilaian';
-import { faseSesi, statusKehadiran } from '../src/lib/waktu';
+import { bukaMasuk, faseSesi, statusKehadiran, toleransiSesi } from '../src/lib/waktu';
 
 const M = 60_000;
 const t = { toleransiEditMenit: 1, toleransiKumpulMenit: 15 };
@@ -64,5 +64,22 @@ describe('password baru', () => {
     expect(validasiPasswordBaru('12345678')).toBeNull();
     expect(validasiPasswordBaru('abcdefgh')).toBeNull();
     expect(validasiPasswordBaru('ab cd ef')).toBeNull();
+  });
+});
+
+describe('toleransi per sesi (WAKTU-05)', () => {
+  it('toleransi kumpul mengikuti sesi, toleransi edit tetap global', () => {
+    expect(toleransiSesi({ toleransiKumpulMenit: 3 }, { toleransiEditMenit: 1 })).toEqual({ toleransiEditMenit: 1, toleransiKumpulMenit: 3 });
+  });
+  it('toleransi edit dipotong agar tidak melebihi toleransi kumpul sesi', () => {
+    expect(toleransiSesi({ toleransiKumpulMenit: 3 }, { toleransiEditMenit: 5 })).toEqual({ toleransiEditMenit: 3, toleransiKumpulMenit: 3 });
+  });
+  it('ruang tunggu dibuka masukAwalMenit sebelum jam mulai', () => {
+    expect(bukaMasuk({ mulai, masukAwalMenit: 3 }).getTime()).toBe(mulai.getTime() - 3 * M);
+  });
+  it('dengan toleransi kumpul 3 menit, sesi ditutup tepat 3 menit setelah jam selesai', () => {
+    const tSesi = toleransiSesi({ toleransiKumpulMenit: 3 }, { toleransiEditMenit: 1 });
+    expect(faseSesi(sesi, tSesi, new Date(selesai.getTime() + 2 * M))).toBe('TOLERANSI_KUMPUL');
+    expect(faseSesi(sesi, tSesi, new Date(selesai.getTime() + 3 * M))).toBe('DITUTUP');
   });
 });

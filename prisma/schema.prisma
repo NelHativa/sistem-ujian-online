@@ -46,6 +46,7 @@ model Siswa {
   kelasId      Int
   kelas        Kelas         @relation(fields: [kelasId], references: [id])
   passwordHash String
+  passwordTeks String? // password terbaca untuk ditampilkan ke admin; null bila belum tercatat
   peserta      PesertaSesi[]
 }
 
@@ -56,6 +57,7 @@ model Guru {
   nama         String
   tglLahir     String
   passwordHash String
+  passwordTeks String? // password terbaca untuk ditampilkan ke admin; null bila belum tercatat
   penugasan    Penugasan[]
   paket        PaketSoal[]
 }
@@ -138,19 +140,21 @@ model Opsi {
 }
 
 model SesiUjian {
-  id                  Int           @id @default(autoincrement())
-  paketId             Int
-  tipe                String        @default("REGULER") // REGULER | SUSULAN
-  mulai               DateTime
-  selesai             DateTime
-  batasTerlambatMenit Int           @default(10)
-  token               String
-  ditutupAt           DateTime?
-  sesiIndukId         Int?
-  createdAt           DateTime      @default(now())
-  paket               PaketSoal     @relation(fields: [paketId], references: [id])
-  kelas               SesiKelas[]
-  peserta             PesertaSesi[]
+  id                   Int           @id @default(autoincrement())
+  paketId              Int
+  tipe                 String        @default("REGULER") // REGULER | SUSULAN
+  mulai                DateTime
+  selesai              DateTime
+  batasTerlambatMenit  Int           @default(10)
+  masukAwalMenit       Int           @default(3) // siswa boleh masuk ruang tunggu (token & konfirmasi) sekian menit sebelum jam mulai
+  toleransiKumpulMenit Int           @default(3) // WAKTU-05: per sesi; server memaksa kumpul sekian menit setelah jam selesai
+  token                String
+  ditutupAt            DateTime?
+  sesiIndukId          Int?
+  createdAt            DateTime      @default(now())
+  paket                PaketSoal     @relation(fields: [paketId], references: [id])
+  kelas                SesiKelas[]
+  peserta              PesertaSesi[]
 }
 
 model SesiKelas {

@@ -10,7 +10,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const ctx = konteksDari(req);
     const k = await konteksUjian(Number(sesiId));
     if (k.langkah !== 'TOKEN') {
-      if (k.langkah === 'KONFIRMASI' || k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
+      if (k.langkah === 'KONFIRMASI' || k.langkah === 'MENUNGGU' || k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
       throw new GalatUjian(409, 'Ujian tidak dapat dimasuki saat ini.');
     }
     const body = await req.json().catch(() => ({}));

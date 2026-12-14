@@ -33,9 +33,9 @@ Next.js 15 App Router + Prisma (SQLite, mode WAL) + Tailwind 3. Semua identifier
 ### Pola halaman & API
 
 - Halaman adalah server component yang langsung memanggil `prisma` (dari `@/lib/db`) dan memakai `export const dynamic = 'force-dynamic'`. Proyek ini tidak memakai server actions. Semua mutasi melewati route handler di `src/app/api/**` yang dipanggil `fetch` dari client component (`src/components/**`).
-- `src/app/{guru,admin}/page.tsx` adalah halaman login. Halaman yang butuh login berada di route group `(app)/`, dan layout-nya memanggil `wajibGuru()`/`wajibAdmin()`. Siswa login di `/`, lalu masuk ke `/ujian` dan `/ujian/[sesiId]`.
+- Halaman login: siswa `/login`, guru `/guru`, admin `/admin/loginPage` (sengaja tidak ditautkan dari halaman mana pun). `/` hanya mengarahkan ke `/ujian` (siswa sudah login) atau `/login`. Halaman yang butuh login berada di route group `(app)/`, dan layout-nya memanggil `wajibGuru()`/`wajibAdmin()`. Siswa lalu masuk ke `/ujian` dan `/ujian/[sesiId]`.
 - Otorisasi dan galat per peran:
-  - Halaman: `wajibSiswa/wajibGuru/wajibAdmin()` (`src/lib/auth.ts`) melakukan redirect ke halaman login.
+  - Halaman: `wajibSiswa/wajibGuru()` (`src/lib/auth.ts`) melakukan redirect ke halaman login. `wajibAdmin()` memanggil `notFound()` agar alamat login admin tidak bocor; `/admin` tanpa login admin juga 404.
   - API guru/admin: `aksesPaket()` (`src/lib/guruApi.ts`), `aksesAdmin()` dan `aksesSesiAdmin()` (`src/lib/adminApi.ts`) melempar `GalatApi(status, pesan)`. Tangkap dengan `jawabGalatApi(e)`.
   - API ujian siswa: `konteksUjian(sesiId)` (`src/lib/ujianSiswa.ts`) melempar `GalatUjian`. Tangkap dengan `jawabGalat(e)`.
 - Cakupan admin: `adminLogin()` mengembalikan `grupIds`. Admin `UTAMA` mencakup semua grup, sedangkan admin `GRUP` hanya grupnya sendiri. Setiap query admin harus dibatasi oleh `grupIds` (lihat `kelasIdsAdmin`, `aksesSesiAdmin`).
@@ -49,9 +49,10 @@ Next.js 15 App Router + Prisma (SQLite, mode WAL) + Tailwind 3. Semua identifier
 ### Aturan waktu (inti sistem)
 
 - `src/lib/waktu.ts` menentukan fase sesi dari jam server: `BELUM_MULAI → BERLANGSUNG → TOLERANSI_EDIT → TOLERANSI_KUMPUL → DITUTUP`. `bolehUbahJawaban()` dan `bolehKumpul()` adalah satu-satunya sumber keputusan, dan setiap route wajib memeriksanya di server.
-- `konteksUjian()` menghitung `Langkah` siswa (`BELUM_MULAI | TOKEN | KONFIRMASI | KERJAKAN | SELESAI | TERTUTUP | BELUM_FINAL`). Halaman ujian (`AlurUjian` → `LayarUjian`) hanya menampilkan langkah yang dikirim server.
+- `konteksUjian()` menghitung `Langkah` siswa (`BELUM_MULAI | TOKEN | MENUNGGU | KONFIRMASI | KERJAKAN | SELESAI | TERTUTUP | BELUM_FINAL`). Halaman ujian (`AlurUjian` → `LayarUjian`) hanya menampilkan langkah yang dikirim server.
+- Ruang tunggu: sejak `bukaMasuk(sesi)` (jam mulai − `masukAwalMenit`) siswa boleh memasukkan token. Bila token benar sebelum jam mulai, langkahnya `MENUNGGU` (tanpa isi soal, `/mulai` menjawab 409 kode `BELUM_MULAI`). Klien memanggil `/mulai` sendiri tepat jam mulai, jadi soal terbuka tanpa refresh.
 - Penjadwal: `src/instrumentation.ts` memanggil `mulaiPenjadwal()` (`src/lib/penutupan.ts`), yang menjalankan `sapuSesi()` setiap 5 detik di runtime Node. Penjadwal ini memaksa kumpul (`OTOMATIS`), menandai `TIDAK_HADIR`, dan menutup sesi setelah batas kumpul. Penjadwal dijaga lewat `globalThis` agar tidak terduplikasi saat HMR, dan diasumsikan hanya ada **satu proses server**.
-- Toleransi disimpan di tabel `Pengaturan` (`getPengaturan()` di `src/lib/settings.ts`). `TOLERANSI_*_MENIT` di `.env` **hanya dibaca oleh seed**. Mengubah `.env` baru berpengaruh setelah `demo:reset`, atau ubah lewat menu Pengaturan Admin Utama.
+- Toleransi edit bersifat global di tabel `Pengaturan` (`getPengaturan()` di `src/lib/settings.ts`, menu Pengaturan Admin Utama). Toleransi kumpul dan masuk lebih awal disimpan **per sesi** (`SesiUjian.toleransiKumpulMenit`, `SesiUjian.masukAwalMenit`, default 3) dan diubah lewat aksi `ATUR_WAKTU` di Pantau. Selalu gabungkan dengan `toleransiSesi(sesi, pengaturan)` sebelum memanggil `faseSesi()`/`batasKumpul()`. `TOLERANSI_*_MENIT` di `.env` **hanya dibaca oleh seed**.
 
 ### Klien ujian
 
@@ -63,6 +64,7 @@ Next.js 15 App Router + Prisma (SQLite, mode WAL) + Tailwind 3. Semua identifier
 ### Model data (`prisma/schema.prisma`)
 
 - SQLite tidak punya enum atau tipe Json. Status disimpan sebagai `String`, dengan daftar nilainya di komentar skema (mis. `kehadiran: BELUM | HADIR | TERLAMBAT | TIDAK_HADIR`). Kolom JSON disimpan sebagai string: `Soal.gambar`, `Jawaban.isi` (opsiId, array opsiId, atau teks esai), `Nilai.poinEsai`, `LogAktivitas.data`. Baca `Jawaban.isi` dengan `parseIsi()`.
+- `Siswa.passwordTeks` dan `Guru.passwordTeks` menyimpan password terbaca untuk ditampilkan di Data master (keputusan tim, Des 2026). Setiap kode yang mengubah `passwordHash` siswa/guru wajib ikut mengisi `passwordTeks`. Edit akun oleh admin lewat `PUT /api/admin/akun`.
 - `PesertaSesi` adalah pusat ujian per siswa: kehadiran, jam masuk/kumpul, `seed` pengacakan, jumlah pelanggaran, dan status sirine.
 - Paket soal: `DRAF` → `FINAL`. Soal hanya bisa diubah saat Draf (409 bila Final), dan paket terkunci permanen setelah sesi pertama yang memakainya dimulai (`paketTerkunci()`). Validasi sebelum finalisasi ada di `validasiPaket()` (`src/lib/paket.ts`).
 - Penilaian (`src/lib/penilaian.ts`): `hitungNilai()` menghasilkan nilai saran, dan `validasiNilaiAkhir()` hanya menerima bilangan bulat 0–100. Ekspor Excel ada di `src/lib/excel.ts`, dengan sheet sesuai Lampiran A PRD.

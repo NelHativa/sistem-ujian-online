@@ -4,7 +4,10 @@ import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { setPengaturan } from '@/lib/settings';
 
-/** WAKTU-05: toleransi diatur Admin Utama. Juga sakelar fitur ganti password. Hanya bagian yang dikirim yang diubah. */
+/**
+ * WAKTU-05: toleransi edit global, diatur Admin Utama. Toleransi kumpul dan masuk lebih awal diatur per sesi di halaman Pantau.
+ * Juga sakelar fitur ganti password. Hanya bagian yang dikirim yang diubah.
+ */
 export async function POST(req: Request) {
   try {
     const a = await aksesAdmin();
@@ -12,13 +15,11 @@ export async function POST(req: Request) {
     const b = await req.json();
     const diubah: Record<string, unknown> = {};
 
-    if (b.toleransiEditMenit !== undefined || b.toleransiKumpulMenit !== undefined) {
-      const edit = Math.round(Number(b.toleransiEditMenit));
-      const kumpul = Math.round(Number(b.toleransiKumpulMenit));
-      if (!(edit >= 0 && edit <= 30) || !(kumpul > edit && kumpul <= 60)) throw new GalatApi(400, 'Toleransi kumpul harus lebih besar dari toleransi edit (maks. 60 menit).');
+    if (b.toleransiEditMenit !== undefined) {
+      const edit = Number(b.toleransiEditMenit);
+      if (!Number.isInteger(edit) || edit < 0 || edit > 30) throw new GalatApi(400, 'Toleransi edit harus bilangan bulat 0–30 menit.');
       await setPengaturan('toleransiEditMenit', edit);
-      await setPengaturan('toleransiKumpulMenit', kumpul);
-      Object.assign(diubah, { toleransiEditMenit: edit, toleransiKumpulMenit: kumpul });
+      diubah.toleransiEditMenit = edit;
     }
 
     if (b.gantiPasswordAktif !== undefined) {

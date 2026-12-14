@@ -6,6 +6,22 @@ export type Toleransi = { toleransiEditMenit: number; toleransiKumpulMenit: numb
 
 const MENIT = 60_000;
 
+/**
+ * WAKTU-05: toleransi kumpul diatur per sesi, toleransi edit tetap global
+ * dan tidak boleh melebihi toleransi kumpul sesi.
+ */
+export function toleransiSesi(sesi: { toleransiKumpulMenit: number }, global: { toleransiEditMenit: number }): Toleransi {
+  return {
+    toleransiEditMenit: Math.min(global.toleransiEditMenit, sesi.toleransiKumpulMenit),
+    toleransiKumpulMenit: sesi.toleransiKumpulMenit,
+  };
+}
+
+/** WAKTU-05: awal ruang tunggu (token & konfirmasi) sebelum jam mulai. Soal tetap terbuka tepat pada jam mulai. */
+export function bukaMasuk(sesi: { mulai: Date; masukAwalMenit: number }) {
+  return new Date(sesi.mulai.getTime() - sesi.masukAwalMenit * MENIT);
+}
+
 export function batasEdit(selesai: Date, t: Toleransi) {
   return new Date(selesai.getTime() + t.toleransiEditMenit * MENIT);
 }

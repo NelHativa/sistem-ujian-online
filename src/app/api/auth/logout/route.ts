@@ -4,7 +4,7 @@ import { NAMA_COOKIE, Peran } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 
-const LOGIN: Record<Peran, string> = { SISWA: '/', GURU: '/guru', ADMIN: '/admin' };
+const LOGIN: Record<Peran, string> = { SISWA: '/login', GURU: '/guru', ADMIN: '/admin/loginPage' };
 
 export async function POST(req: Request) {
   const { peran } = (await req.json().catch(() => ({}))) as { peran: Peran };

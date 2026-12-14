@@ -5,7 +5,7 @@ import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB, jam, tanggal } from '@/lib/format';
 import { getPengaturan } from '@/lib/settings';
-import { FaseSesi, LABEL_FASE, faseSesi } from '@/lib/waktu';
+import { FaseSesi, LABEL_FASE, faseSesi, toleransiSesi } from '@/lib/waktu';
 
 const WARNA_FASE: Record<FaseSesi, string> = {
   BELUM_MULAI: 'bg-slate-100 text-slate-700',
@@ -40,7 +40,7 @@ export default async function BerandaAdmin() {
     <>
       <JudulHalaman
         judul="Jadwal sesi ujian"
-        sub={`Toleransi aktif: edit ${t.toleransiEditMenit} menit, kumpul ${t.toleransiKumpulMenit} menit setelah jam selesai.`}
+        sub={`Toleransi edit ${t.toleransiEditMenit} menit (semua sesi). Masuk lebih awal dan toleransi kumpul diatur per sesi di halaman Pantau.`}
         aksi={
           <Link href="/admin/sesi/baru" className="btn-primer">
             <Plus className="h-4 w-4" /> Buat sesi
@@ -68,7 +68,7 @@ export default async function BerandaAdmin() {
               </thead>
               <tbody>
                 {grup.get(tgl)!.map((s) => {
-                  const fase = faseSesi(s, t, now);
+                  const fase = faseSesi(s, toleransiSesi(s, t), now);
                   const final = s.paket.status === 'FINAL';
                   const kumpul = s.peserta.filter((p) => p.jamKumpul).length;
                   const masuk = s.peserta.filter((p) => p.jamMasuk).length;

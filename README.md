@@ -39,16 +39,16 @@ npm run demo:reset -- --mulai 09:00
 
 | Peran | Halaman | ID | Password |
 |---|---|---|---|
-| Siswa: Andi Pratama, XI IPA 1 No. 1 | `/` | `0081230001` (NISN) | `20100315` |
-| Siswa: Siti Rahma, XI IPA 1 No. 2 | `/` | `0081230002` | `20100722` |
-| Siswa tanpa NISN: Oktaviani, XI IPS 1 | `/` | `2324015` (NIS) | `20101104` |
-| Siswa yang masuk terlambat: Rizky Hutapea | `/` | `0081230010` | `20100203` |
+| Siswa: Andi Pratama, XI IPA 1 No. 1 | `/login` | `0081230001` (NISN) | `20100315` |
+| Siswa: Siti Rahma, XI IPA 1 No. 2 | `/login` | `0081230002` | `20100722` |
+| Siswa tanpa NISN: Oktaviani, XI IPS 1 | `/login` | `2324015` (NIS) | `20101104` |
+| Siswa yang masuk terlambat: Rizky Hutapea | `/login` | `0081230010` | `20100203` |
 | Guru Biologi | `/guru` | `3456789012345678` (NUPTK) | `19850412` |
 | Guru Matematika | `/guru` | `161234567890` (NRG) | `19880921` |
 | Guru Sejarah | `/guru` | `2019045` (NPK) | `19900517` |
-| Admin Angkatan XI | `/admin` | `admin.xi` | `BinaTaruna2026` (`ADMIN_PASSWORD`) |
-| Admin Angkatan X | `/admin` | `admin.x` | sama |
-| Admin Utama | `/admin` | `admin.utama` | sama |
+| Admin Angkatan XI | `/admin/loginPage` | `admin.xi` | `BinaTaruna2026` (`ADMIN_PASSWORD`) |
+| Admin Angkatan X | `/admin/loginPage` | `admin.x` | sama |
+| Admin Utama | `/admin/loginPage` | `admin.utama` | sama |
 
 Siswa lain: NISN `0081230003` s.d. `0081230030` dan `0091240001` s.d. `0091240010`. Passwordnya tanggal lahir (lihat Admin → Data master).
 
@@ -70,7 +70,7 @@ Gambar contoh untuk diunggah guru saat segmen 2 ada di `contoh-gambar/penampang-
 | Segmen | Yang dibuka |
 |---|---|
 | 2. Menyusun soal | `/guru` (Guru Biologi) → paket Biologi → Tambah soal (Benar/Salah + soal bergambar) → Pratinjau HP/Desktop → Finalkan |
-| 3. Menyiapkan sesi | `/admin` (`admin.xi`) → sesi Biologi kini "Final · siap" → Pantau → token tampil besar / Edit |
+| 3. Menyiapkan sesi | `/admin/loginPage` (`admin.xi`) → sesi Biologi kini "Final · siap" → Pantau → token tampil besar / Edit |
 | 4. Mengerjakan | Siswa login sebelum T+15: Biologi menampilkan hitung mundur dan tombol nonaktif. Andi & Siti berdampingan menampilkan urutan opsi berbeda. Rizky masuk belakangan dan tercatat Terlambat. Login Andi di perangkat lain ditolak → admin Reset → Andi melanjutkan dengan jawaban utuh. Wi-Fi dimatikan → indikator Offline → dinyalakan → tersinkron |
 | 5. Anti-kecurangan | Klik kanan/salin mati, watermark nama·NIS·jam, PrintScreen di laptop menutup layar. Keluar tab 3× → 2 peringatan + sirine, baris merah & notifikasi di dashboard |
 | 6. Aturan waktu | Sesi Sejarah: pita "Waktu habis" (1 menit) → "Jawaban terkunci", tombol Kumpulkan tetap aktif → server memaksa kumpul (Otomatis) dan menandai Tidak hadir |
@@ -81,9 +81,11 @@ Gambar contoh untuk diunggah guru saat segmen 2 ada di `contoh-gambar/penampang-
 
 Sudah dibangun: AUTH-01..07 dan 09 (captcha gambar buatan server sendiri), satu sesi aktif + reset admin, penyusunan 4 tipe soal + gambar + bobot + soal hitungan, pratinjau, validasi, Draf/Final dan penguncian paket, opsi diacak per siswa (deterministik), sesi + token (otomatis/edit/buat ulang, token lama langsung tidak berlaku), seluruh halaman ujian (UJI-01..15), simpan otomatis + antrean offline + pemulihan setelah reload, aturan waktu dan paksa kumpul di server (berjalan tiap 5 detik, tidak bergantung pada HP siswa), absensi Hadir/Terlambat/Tidak hadir, susulan dengan paket yang sama, anti-kecurangan AMAN-01..10, log + lini masa per siswa, dashboard pemantauan (polling 5 detik, filter, notifikasi pelanggaran ke-3), koreksi + Nilai Akhir + riwayat perubahan, dan ekspor Excel (sheet Rekap Nilai, Ringkasan, Pelanggaran sesuai Lampiran A).
 
-Disederhanakan atau ditunda sesuai dokumen MVP: data master hanya dapat dilihat (diisi lewat seed), tanpa halaman kelola admin, tanpa import Excel/Dapodik, tanpa salin/import paket, tanpa rekap semua mapel, dan tanpa ekspor log. Skala 1.000 pengguna, cloud, dan backup masuk Fase Pilot.
+Disederhanakan atau ditunda sesuai dokumen MVP: data master diisi lewat seed dan dapat diedit admin (tanpa tambah/hapus akun), tanpa import Excel/Dapodik, tanpa salin/import paket, tanpa rekap semua mapel, dan tanpa ekspor log. Skala 1.000 pengguna, cloud, dan backup masuk Fase Pilot.
 
 **Ganti password (mati secara default):** Admin Utama dapat menyalakannya di menu **Pengaturan**. Saat aktif, siswa, guru, dan admin dapat mengganti password sendiri lewat tombol di header (aturan satu-satunya: minimal 8 karakter). Bila siswa atau guru lupa password, admin dapat menekan **Reset password** di Data master, dan password kembali ke tanggal lahir (YYYYMMDD). Admin Grup hanya dapat mereset siswa di grupnya, dan password guru hanya dapat direset Admin Utama. Semua perubahan tercatat di log. Setelah `demo:reset`, fitur kembali mati.
+
+**Kelola akun:** menu **Data master** menampilkan username dan password siswa serta guru, dan tombol **Edit** untuk mengubah data akun termasuk password. Admin Grup hanya untuk siswa di grupnya; akun guru hanya untuk Admin Utama. Agar bisa ditampilkan, password siswa dan guru juga disimpan sebagai teks biasa (kolom `passwordTeks`), jadi jaga akses ke database dan layar admin. Setiap perubahan tercatat di log.
 
 Catatan perilaku:
 - Satu sesi aktif berlaku ketat untuk **siswa**. Untuk guru dan admin, login terbaru menggantikan sesi sebelumnya agar presenter mudah berpindah perangkat.

@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from './db';
 
 export type Peran = 'SISWA' | 'GURU' | 'ADMIN';
@@ -65,7 +65,7 @@ export async function adminLogin() {
 
 export async function wajibSiswa() {
   const a = await siswaLogin();
-  if (!a) redirect('/');
+  if (!a) redirect('/login');
   return a;
 }
 
@@ -75,9 +75,10 @@ export async function wajibGuru() {
   return a;
 }
 
+/** Alamat login admin sengaja tidak diungkap; tanpa login admin halaman admin tampil 404. */
 export async function wajibAdmin() {
   const a = await adminLogin();
-  if (!a) redirect('/admin');
+  if (!a) notFound();
   return a;
 }
 

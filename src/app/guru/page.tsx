@@ -11,10 +11,7 @@ export default async function LoginGuru() {
     <LoginShell
       judul="Masuk sebagai guru"
       peranLabel="Guru"
-      tautan={[
-        { href: '/', label: 'Login siswa' },
-        { href: '/admin', label: 'Login admin' },
-      ]}
+      tautan={[{ href: '/login', label: 'Login siswa' }]}
     >
       <LoginForm
         peran="GURU"

@@ -20,9 +20,10 @@ async function akunLogin(peran: Peran) {
   return a && { id: a.admin.id, hash: a.admin.passwordHash };
 }
 
-async function simpanHash(peran: Peran, id: number, passwordHash: string) {
-  if (peran === 'SISWA') await prisma.siswa.update({ where: { id }, data: { passwordHash } });
-  else if (peran === 'GURU') await prisma.guru.update({ where: { id }, data: { passwordHash } });
+/** Admin tidak punya kolom `passwordTeks`, jadi hanya siswa dan guru yang menyimpan teks biasanya. */
+async function simpanHash(peran: Peran, id: number, passwordHash: string, passwordTeks: string) {
+  if (peran === 'SISWA') await prisma.siswa.update({ where: { id }, data: { passwordHash, passwordTeks } });
+  else if (peran === 'GURU') await prisma.guru.update({ where: { id }, data: { passwordHash, passwordTeks } });
   else await prisma.admin.update({ where: { id }, data: { passwordHash } });
 }
 
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     const galat = validasiPasswordBaru(baru);
     if (galat) throw new GalatApi(400, galat);
 
-    await simpanHash(peran, akun.id, await bcrypt.hash(baru, 10));
+    await simpanHash(peran, akun.id, await bcrypt.hash(baru, 10), baru);
     await catatLog({ kode: 'PASSWORD_DIUBAH', aktorTipe: peran, aktorId: akun.id, ctx: konteksDari(req) });
     return NextResponse.json({ ok: true });
   } catch (e) {

@@ -128,7 +128,6 @@ async function main() {
     tahunAjaran: '2026/2027',
     semester: 'Ganjil',
     toleransiEditMenit: process.env.TOLERANSI_EDIT_MENIT ?? '1',
-    toleransiKumpulMenit: process.env.TOLERANSI_KUMPUL_MENIT ?? '15',
     batasTerlambatDefault: '10',
     // Fitur ganti password dimatikan untuk demo; Admin Utama dapat menyalakannya di menu Pengaturan.
     gantiPasswordAktif: '0',
@@ -225,6 +224,7 @@ async function main() {
           noUrut: i + 1,
           kelasId: kelas[namaKelas],
           passwordHash: hash(tgl),
+          passwordTeks: tgl,
         },
       });
       siswaPerKelas[namaKelas].push(s);
@@ -233,13 +233,13 @@ async function main() {
 
   // Guru
   const guruBio = await prisma.guru.create({
-    data: { nomorInduk: '3456789012345678', jenisNomor: 'NUPTK', nama: 'Rina Simanjuntak, S.Pd.', tglLahir: '19850412', passwordHash: hash('19850412') },
+    data: { nomorInduk: '3456789012345678', jenisNomor: 'NUPTK', nama: 'Rina Simanjuntak, S.Pd.', tglLahir: '19850412', passwordHash: hash('19850412'), passwordTeks: '19850412' },
   });
   const guruMat = await prisma.guru.create({
-    data: { nomorInduk: '161234567890', jenisNomor: 'NRG', nama: 'Budi Santoso, S.Pd.', tglLahir: '19880921', passwordHash: hash('19880921') },
+    data: { nomorInduk: '161234567890', jenisNomor: 'NRG', nama: 'Budi Santoso, S.Pd.', tglLahir: '19880921', passwordHash: hash('19880921'), passwordTeks: '19880921' },
   });
   const guruSej = await prisma.guru.create({
-    data: { nomorInduk: '2019045', jenisNomor: 'NPK', nama: 'Maria Sitompul, S.Pd.', tglLahir: '19900517', passwordHash: hash('19900517') },
+    data: { nomorInduk: '2019045', jenisNomor: 'NPK', nama: 'Maria Sitompul, S.Pd.', tglLahir: '19900517', passwordHash: hash('19900517'), passwordTeks: '19900517' },
   });
 
   // Admin
@@ -488,7 +488,8 @@ async function main() {
   });
 
   // ---------- Sesi ujian ----------
-  const t = { edit: Number(pengaturan.toleransiEditMenit), kumpul: Number(pengaturan.toleransiKumpulMenit) };
+  // WAKTU-05: toleransi kumpul diatur per sesi (kolom SesiUjian), dibaca dari .env saat seed.
+  const kumpulSesi = Number(process.env.TOLERANSI_KUMPUL_MENIT ?? '3');
 
   async function buatSesi(a: { paketId: number; mulai: Date; selesai: Date; token: string; kelasNama: string[]; ditutup?: boolean }) {
     const sesi = await prisma.sesiUjian.create({
@@ -498,7 +499,9 @@ async function main() {
         selesai: a.selesai,
         token: a.token,
         batasTerlambatMenit: 10,
-        ditutupAt: a.ditutup ? new Date(a.selesai.getTime() + t.kumpul * MENIT) : null,
+        masukAwalMenit: 3,
+        toleransiKumpulMenit: kumpulSesi,
+        ditutupAt: a.ditutup ? new Date(a.selesai.getTime() + kumpulSesi * MENIT) : null,
         kelas: { create: a.kelasNama.map((k) => ({ kelasId: kelas[k] })) },
       },
     });

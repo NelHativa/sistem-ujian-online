@@ -8,7 +8,7 @@ import { wajibSiswa } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB, jam, tanggal } from '@/lib/format';
 import { getPengaturan } from '@/lib/settings';
-import { faseSesi } from '@/lib/waktu';
+import { bukaMasuk, faseSesi, toleransiSesi } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,9 +66,11 @@ export default async function BerandaSiswa() {
         )}
         <ul className="space-y-3">
           {ujian.map((p) => {
-            const fase = faseSesi(p.sesi, t, now);
+            const fase = faseSesi(p.sesi, toleransiSesi(p.sesi, t), now);
             const sudah = !!p.jamKumpul;
-            const bisaMasuk = !sudah && (fase === 'BERLANGSUNG' || (!!p.jamMasuk && fase !== 'BELUM_MULAI' && fase !== 'DITUTUP'));
+            const buka = bukaMasuk(p.sesi);
+            const ruangTunggu = !sudah && fase === 'BELUM_MULAI' && now >= buka;
+            const bisaMasuk = !sudah && (fase === 'BERLANGSUNG' || ruangTunggu || (!!p.jamMasuk && fase !== 'BELUM_MULAI' && fase !== 'DITUTUP'));
             return (
               <li key={p.id} className="kartu overflow-hidden">
                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -87,13 +89,23 @@ export default async function BerandaSiswa() {
                       <span className="lencana bg-emerald-100 text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Sudah dikumpulkan {jam(p.jamKumpul)}
                       </span>
-                    ) : fase === 'BELUM_MULAI' ? (
+                    ) : ruangTunggu ? (
                       <div>
-                        <span className="lencana bg-amber-100 text-amber-800">Belum dimulai</span>
+                        <span className="lencana bg-blue-100 text-navy">Ruang tunggu dibuka</span>
                         <div className="mt-1 text-sm text-slate-600">
                           Dimulai dalam{' '}
                           <strong className="text-slate-900">
                             <HitungMundur target={p.sesi.mulai.toISOString()} serverNow={now.toISOString()} />
+                          </strong>
+                        </div>
+                      </div>
+                    ) : fase === 'BELUM_MULAI' ? (
+                      <div>
+                        <span className="lencana bg-amber-100 text-amber-800">Belum dimulai</span>
+                        <div className="mt-1 text-sm text-slate-600">
+                          {p.sesi.masukAwalMenit > 0 ? 'Ruang ujian dibuka dalam' : 'Dimulai dalam'}{' '}
+                          <strong className="text-slate-900">
+                            <HitungMundur target={(p.sesi.masukAwalMenit > 0 ? buka : p.sesi.mulai).toISOString()} serverNow={now.toISOString()} />
                           </strong>
                         </div>
                       </div>
@@ -107,7 +119,7 @@ export default async function BerandaSiswa() {
                 <div className="border-t border-slate-100 bg-slate-50 px-4 py-3">
                   {bisaMasuk ? (
                     <Link href={`/ujian/${p.sesi.id}`} className="btn-primer w-full sm:w-auto">
-                      {p.jamMasuk ? 'Lanjutkan ujian' : 'Masuk ujian'} <ChevronRight className="h-4 w-4" />
+                      {p.jamMasuk ? 'Lanjutkan ujian' : ruangTunggu ? 'Masuk ruang tunggu' : 'Masuk ujian'} <ChevronRight className="h-4 w-4" />
                     </Link>
                   ) : (
                     <button className="btn-primer w-full sm:w-auto" disabled>

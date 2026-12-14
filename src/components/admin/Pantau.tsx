@@ -14,6 +14,7 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
+  Timer,
   UserPlus,
   Wifi,
   WifiOff,
@@ -47,7 +48,21 @@ type Baris = {
 };
 type Data = {
   serverNow: string;
-  sesi: { id: number; token: string; fase: string; paketFinal: boolean; mulai: string; selesai: string; batasEdit: string; batasKumpul: string; ditutup: boolean };
+  sesi: {
+    id: number;
+    token: string;
+    fase: string;
+    paketFinal: boolean;
+    mulai: string;
+    selesai: string;
+    batasEdit: string;
+    batasKumpul: string;
+    ditutup: boolean;
+    bukaMasuk: string;
+    masukAwalMenit: number;
+    toleransiKumpulMenit: number;
+    toleransiEditMenit: number;
+  };
   baris: Baris[];
   ringkas: { terdaftar: number; belumMasuk: number; mengerjakan: number; sudahKumpul: number; tidakHadir: number; online: number; pelanggar: number };
 };
@@ -71,7 +86,7 @@ const STATUS: Record<Baris['status'], [string, string]> = {
 };
 const CARA: Record<string, string> = { MANUAL: 'manual', OTOMATIS: 'otomatis', PAKSA_ADMIN: 'dipaksa admin' };
 
-type Aksi = { aksi: string; pesertaId?: number; judul: string; isi: string; token?: string };
+type Aksi = { aksi: string; pesertaId?: number; judul: string; isi: string; token?: string; masukAwalMenit?: number; toleransiKumpulMenit?: number };
 
 export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
   const [d, setD] = useState<Data | null>(null);
@@ -85,6 +100,9 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
   const [tokenBesar, setTokenBesar] = useState(false);
   const [editToken, setEditToken] = useState(false);
   const [tokenBaru, setTokenBaru] = useState('');
+  const [editWaktu, setEditWaktu] = useState(false);
+  const [masukAwalBaru, setMasukAwalBaru] = useState('');
+  const [kumpulBaru, setKumpulBaru] = useState('');
   const [notif, setNotif] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
   const sebelumnya = useRef<Map<number, number> | null>(null);
@@ -136,13 +154,14 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
       const r = await fetch(`/api/admin/sesi/${sesiId}/aksi`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi: a.aksi, pesertaId: a.pesertaId, token: a.token }),
+        body: JSON.stringify({ aksi: a.aksi, pesertaId: a.pesertaId, token: a.token, masukAwalMenit: a.masukAwalMenit, toleransiKumpulMenit: a.toleransiKumpulMenit }),
       });
       const j = await r.json();
       setPesan(j.pesan ?? (r.ok ? 'Berhasil.' : 'Gagal.'));
       if (r.ok) {
         setAksi(null);
         setEditToken(false);
+        setEditWaktu(false);
       }
       await muat();
     } finally {
@@ -163,8 +182,9 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
 
   const s = d.sesi;
   const nowS = now + offset.current;
-  const target = s.fase === 'BELUM_MULAI' ? s.mulai : s.fase === 'BERLANGSUNG' ? s.selesai : s.fase === 'TOLERANSI_EDIT' ? s.batasEdit : s.batasKumpul;
-  const labelTarget = s.fase === 'BELUM_MULAI' ? 'mulai dalam' : s.fase === 'BERLANGSUNG' ? 'sisa waktu' : s.fase === 'TOLERANSI_EDIT' ? 'jawaban terkunci dalam' : 'paksa kumpul otomatis dalam';
+  const menungguRuangTunggu = s.fase === 'BELUM_MULAI' && nowS < Date.parse(s.bukaMasuk);
+  const target = s.fase === 'BELUM_MULAI' ? (menungguRuangTunggu ? s.bukaMasuk : s.mulai) : s.fase === 'BERLANGSUNG' ? s.selesai : s.fase === 'TOLERANSI_EDIT' ? s.batasEdit : s.batasKumpul;
+  const labelTarget = s.fase === 'BELUM_MULAI' ? (menungguRuangTunggu ? 'ruang tunggu dibuka dalam' : 'mulai dalam') : s.fase === 'BERLANGSUNG' ? 'sisa waktu' : s.fase === 'TOLERANSI_EDIT' ? 'jawaban terkunci dalam' : 'paksa kumpul otomatis dalam';
   const R = d.ringkas;
 
   return (
@@ -195,36 +215,62 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
             </span>
           </div>
         </div>
-        <div className="kartu flex items-center gap-3 p-3">
-          <div>
-            <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <KeyRound className="h-3.5 w-3.5" /> Token
+        <div className="flex flex-col gap-3">
+          <div className="kartu flex items-center gap-3 p-3">
+            <div>
+              <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <KeyRound className="h-3.5 w-3.5" /> Token
+              </div>
+              <div className="angka font-mono text-3xl font-bold tracking-[0.2em] text-navy">{s.token}</div>
             </div>
-            <div className="angka font-mono text-3xl font-bold tracking-[0.2em] text-navy">{s.token}</div>
+            <div className="flex flex-col gap-1">
+              <button className="btn-garis btn-kecil" onClick={() => setTokenBesar(true)}>
+                <Expand className="h-3.5 w-3.5" /> Tampilkan besar
+              </button>
+              <div className="flex gap-1">
+                <button
+                  className="btn-garis btn-kecil flex-1"
+                  onClick={() => {
+                    setTokenBaru(s.token);
+                    setEditToken(true);
+                  }}
+                  disabled={s.ditutup}
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </button>
+                <button
+                  className="btn-garis btn-kecil flex-1"
+                  disabled={s.ditutup}
+                  onClick={() => setAksi({ aksi: 'TOKEN_BUAT_ULANG', judul: 'Buat ulang token?', isi: 'Sistem membuat token 6 digit baru. Token lama langsung tidak berlaku bagi siswa yang belum masuk.' })}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Baru
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <button className="btn-garis btn-kecil" onClick={() => setTokenBesar(true)}>
-              <Expand className="h-3.5 w-3.5" /> Tampilkan besar
-            </button>
-            <div className="flex gap-1">
-              <button
-                className="btn-garis btn-kecil flex-1"
-                onClick={() => {
-                  setTokenBaru(s.token);
-                  setEditToken(true);
-                }}
-                disabled={s.ditutup}
-              >
-                <Pencil className="h-3.5 w-3.5" /> Edit
-              </button>
-              <button
-                className="btn-garis btn-kecil flex-1"
-                disabled={s.ditutup}
-                onClick={() => setAksi({ aksi: 'TOKEN_BUAT_ULANG', judul: 'Buat ulang token?', isi: 'Sistem membuat token 6 digit baru. Token lama langsung tidak berlaku bagi siswa yang belum masuk.' })}
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> Baru
-              </button>
+          <div className="kartu p-3">
+            <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <Timer className="h-3.5 w-3.5" /> Waktu masuk & kumpul
             </div>
+            <p className="mt-1 text-sm text-slate-700">
+              Masuk lebih awal: <strong className="angka">{s.masukAwalMenit} menit</strong> <span className="text-slate-500">(ruang tunggu dibuka {jam(s.bukaMasuk)})</span>
+            </p>
+            <p className="text-sm text-slate-700">
+              Toleransi kumpul: <strong className="angka">{s.toleransiKumpulMenit} menit</strong> <span className="text-slate-500">(paksa kumpul {jam(s.batasKumpul)})</span>
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Toleransi edit {s.toleransiEditMenit} menit berlaku untuk semua sesi.</p>
+            <button
+              className="btn-garis btn-kecil mt-2"
+              disabled={s.ditutup}
+              onClick={() => {
+                setMasukAwalBaru(String(s.masukAwalMenit));
+                setKumpulBaru(String(s.toleransiKumpulMenit));
+                setPesan(null);
+                setEditWaktu(true);
+              }}
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </button>
           </div>
         </div>
       </div>
@@ -475,6 +521,41 @@ export function Pantau({ sesiId, info }: { sesiId: number; info: Info }) {
               onClick={() => jalankan({ aksi: 'TOKEN_EDIT', token: tokenBaru, judul: '', isi: '' })}
             >
               Simpan token
+            </button>
+          </div>
+        </Modal>
+      )}
+      {editWaktu && (
+        <Modal label="Edit waktu masuk dan kumpul" onTutup={() => setEditWaktu(false)}>
+          <h3 className="text-lg font-bold">Edit waktu masuk dan kumpul</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Siswa dapat memasukkan token sejak sekian menit sebelum jam mulai; soal terbuka otomatis tepat jam mulai. Server mengumpulkan otomatis sekian menit setelah jam selesai.
+          </p>
+          <div className="mt-4 space-y-3">
+            <div>
+              <label className="label" htmlFor="masuk-awal-menit">
+                Masuk lebih awal (menit)
+              </label>
+              <input id="masuk-awal-menit" type="number" min={0} max={60} className="input" value={masukAwalBaru} onChange={(e) => setMasukAwalBaru(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="toleransi-kumpul-menit">
+                Toleransi kumpul (menit)
+              </label>
+              <input id="toleransi-kumpul-menit" type="number" min={1} max={60} className="input" value={kumpulBaru} onChange={(e) => setKumpulBaru(e.target.value)} />
+            </div>
+          </div>
+          {pesan && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{pesan}</p>}
+          <div className="mt-5 flex gap-2">
+            <button className="btn-garis flex-1" onClick={() => setEditWaktu(false)}>
+              Batal
+            </button>
+            <button
+              className="btn-primer flex-1"
+              disabled={proses || masukAwalBaru === '' || kumpulBaru === ''}
+              onClick={() => jalankan({ aksi: 'ATUR_WAKTU', masukAwalMenit: Number(masukAwalBaru), toleransiKumpulMenit: Number(kumpulBaru), judul: '', isi: '' })}
+            >
+              Simpan
             </button>
           </div>
         </Modal>

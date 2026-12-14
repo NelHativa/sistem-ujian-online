@@ -24,13 +24,13 @@ export async function POST(req: Request) {
       const s = await prisma.siswa.findUnique({ where: { id } });
       if (!s) throw new GalatApi(404, 'Siswa tidak ditemukan.');
       if (!(await kelasIdsAdmin(a.grupIds)).includes(s.kelasId)) throw new GalatApi(403, 'Siswa ini di luar grup Anda.');
-      await prisma.siswa.update({ where: { id }, data: { passwordHash: await bcrypt.hash(s.tglLahir, 10) } });
+      await prisma.siswa.update({ where: { id }, data: { passwordHash: await bcrypt.hash(s.tglLahir, 10), passwordTeks: s.tglLahir } });
       nama = s.nama;
     } else if (b.tipe === 'GURU') {
       if (a.admin.peran !== 'UTAMA') throw new GalatApi(403, 'Hanya Admin Utama yang dapat mereset password guru.');
       const g = await prisma.guru.findUnique({ where: { id } });
       if (!g) throw new GalatApi(404, 'Guru tidak ditemukan.');
-      await prisma.guru.update({ where: { id }, data: { passwordHash: await bcrypt.hash(g.tglLahir, 10) } });
+      await prisma.guru.update({ where: { id }, data: { passwordHash: await bcrypt.hash(g.tglLahir, 10), passwordTeks: g.tglLahir } });
       nama = g.nama;
     } else {
       throw new GalatApi(400, 'Permintaan tidak valid.');

@@ -4,21 +4,21 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Persiapan demo Sabtu, 28 November 2026.** Prioritasnya stabilitas: perbaikan bug dan latihan skenario demo (segmen 2–8 di README). Fitur baru dan upgrade versi mayor ditunda sampai demo selesai.
+Tanggal demo MVP (Sabtu, 28 November 2026) sudah lewat. Sejak 14 Des, branch lokal **`beta.7`** dipakai untuk menyesuaikan bagian admin (toleransi per sesi + ruang tunggu, kelola akun, rute login). Prioritas berikutnya: tinjau dan commit perubahan itu, perbarui DB lokal, lalu uji di browser dan HP.
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-11-26 (sore)_
+_Terakhir diperbarui: 2026-12-14 (malam)_
 
 **Git**
-- Branch `kolaborasi-natan` di `7ae8829` (commit dokumentasi agen) sudah di-push dan melacak `origin/kolaborasi-natan`. PR ke `upstream/main` belum dicek atau dibuat.
-- `main`, `origin/main`, dan `upstream/main` (pada fetch terakhir, 26 Nov), serta tag `v1.1-demo`, masih di `09e164a`.
-- `CONTEXT.md` punya perubahan yang belum di-commit (update sesi ini).
+- Branch `beta.7` di `a3cbee7` ("testing commit"), melacak `upstream/beta.7`. Checkout ini hanya punya remote `upstream` (NelHativa), tanpa `origin`.
+- Working tree berisi perubahan sesi 14 Des (31 file diubah, 4 file/folder baru), **belum di-commit**. Raka meninjau dan meng-commit sendiri.
+- `main` lokal di `feb1cc8` (merge PR #11). Branch lokal lain: `beta.6`, `Anak-CFO-ini-lagi-brach` (tertinggal 20 commit dari upstream).
 
 **Lingkungan lokal (laptop WSL Ubuntu-26.04)**
-- Pemeriksaan 26 Nov: `typecheck` lolos, `test` lolos 7/7, dan `build` berhasil (build terakhir sekitar 16:45).
-- `.env` (isi sama dengan `.env.example`) dan `data/ujian.db` dibuat 26 Nov sekitar 13:48. Jadwal dummy relatif ke jam itu, jadi **sesi Sejarah sudah lewat**. Jalankan `demo:reset` sebelum gladi, dan matikan server dulu.
-- Server `npm run start:https` sedang berjalan di terminal pengguna (port 3443), tidak dikelola Claude.
+- 14 Des: `npx prisma generate` dijalankan (client sebelumnya tertinggal dari branch lain). `typecheck` lolos, `test` lolos 11/11, `build` berhasil, jadi `.next` sudah berisi kode baru.
+- **`data/ujian.db` masih skema lama** (dibuat 26 Nov): belum punya `SesiUjian.masukAwalMenit`, `SesiUjian.toleransiKumpulMenit`, `Siswa.passwordTeks`, `Guru.passwordTeks`. Query sesi dan akun akan gagal sampai `npm run db:push` atau `demo:reset` dijalankan (matikan server dulu).
+- `.env` (isi sama dengan `.env.example`) masih dari 26 Nov. Tidak ada server yang berjalan saat sesi 14 Des berakhir.
 
 **HTTPS & jaringan**
 - Sertifikat mkcert 1.4.4 (dipasang lewat apt) untuk `localhost`, `127.0.0.1`, dan `192.168.18.100`. Lokasinya `certs/cert.pem` dan `certs/key.pem` (di-gitignore), berlaku sampai Feb 2029. Root CA: `~/.local/share/mkcert/rootCA.pem` (di Windows: `\\wsl.localhost\Ubuntu-26.04\home\asus\.local\share\mkcert\rootCA.pem`), berlaku sampai 2036. **Jangan bagikan `rootCA-key.pem`.**
@@ -35,7 +35,7 @@ _Terakhir diperbarui: 2026-11-26 (sore)_
 
 ## Checklist menuju demo
 
-Disusun dari README. Centang setelah dilakukan.
+Disusun dari README. Centang setelah dilakukan. Tanggal demo sudah lewat; status item di bawah tidak diperiksa ulang sejak 26 Nov.
 
 - [x] `cp .env.example .env`, lalu cek `ADMIN_PASSWORD` dan `TOLERANSI_KUMPUL_MENIT=3`
 - [x] Pasang `mkcert` di WSL
@@ -57,12 +57,19 @@ Disusun dari README. Centang setelah dilakukan.
 - Demo harus berjalan tanpa internet, jadi tidak boleh ada dependensi atau CDN eksternal.
 - Dokumentasi agen (`CLAUDE.md`, `CONTEXT.md`, `.claude/`, `docs/`) di-commit ke `kolaborasi-natan` agar ikut terbagi lewat PR.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat (apt dan sejenisnya) serta perintah yang butuh hak Administrator Windows dijalankan oleh pengguna, misalnya lewat `! <perintah>` atau PowerShell Admin.
+- Toleransi **kumpul** dan **masuk lebih awal** disimpan per sesi (default 3 menit), diatur di Pantau di bawah kartu Token. Toleransi edit tetap global di menu Pengaturan. Diputuskan 14 Des.
+- "Masuk lebih awal" berarti ruang tunggu: siswa memasukkan token dan membaca tata tertib, lalu soal terbuka otomatis tepat jam mulai tanpa refresh atau konfirmasi. Durasi ujian tidak bertambah. Diputuskan 14 Des.
+- Password siswa dan guru juga disimpan sebagai teks biasa (`passwordTeks`) supaya tampil di Data master. Raka memilih ini dengan sadar akan risikonya. Diputuskan 14 Des.
+- Login siswa di `/login`. Login admin hanya lewat `/admin/loginPage`, tidak ditautkan dari mana pun; tanpa login admin, halaman admin tampil 404 (bukan redirect). Diputuskan 14 Des.
+- Edit akun: Admin Grup hanya untuk siswa di grupnya, akun guru hanya Admin Utama, tanpa fitur tambah/hapus akun.
 
 ## Pertanyaan terbuka
 
 - File PRD v1.0 dan Dokumen MVP Demo belum ada di repo. Simpan di `docs/` (lihat `docs/README.md`) agar arti kode kebutuhan (AUTH-01, UJI-09, dst.) bisa dicek.
 - Apakah demo memakai Wi-Fi yang sama ("Ramu Saji Office 5G 2")? Kalau berbeda: buat ulang sertifikat untuk IP baru, lalu uji ulang akses dari HP. Wi-Fi tempat lain bisa memakai *client isolation*, yaitu perangkat di jaringan itu tidak bisa saling terhubung.
 - Apakah root CA sudah dipasang di Windows dan HP? Belum dikonfirmasi; status di checklist masih belum dicentang.
+- Soal terbuka otomatis tanpa gestur pengguna, sehingga izin suara (sirine) dan layar penuh bisa belum aktif bila siswa tidak menekan "Saya siap" di ruang tunggu. Perlu diuji di HP Android dan iOS.
+- Sesi baru dari "Buat sesi" memakai toleransi kumpul 3 menit, padahal nilai produksi sebelumnya 15 menit (global). Perlukah default ini dibuat bisa diatur, atau dikembalikan ke 15 untuk pemakaian nyata?
 
 ## Glosarium
 
@@ -84,10 +91,27 @@ Disusun dari README. Centang setelah dilakukan.
 | Penugasan | Relasi guru, mapel, dan kelas yang diajarnya |
 | Pantau | Dashboard pemantauan sesi untuk admin (polling 5 detik) |
 | `Galat*`, `wajib*`, `akses*`, `sapu*` | Error, guard halaman (redirect), guard API, penyapuan terjadwal |
+| Ruang tunggu, langkah `MENUNGGU` | Token sudah benar tetapi jam mulai belum tiba. Dibuka sejak `bukaMasuk` = jam mulai − `masukAwalMenit` |
+| `passwordTeks` | Salinan password terbaca siswa/guru untuk Data master; diisi setiap kali password berubah |
 
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-14: Penyesuaian fitur admin di beta.7
+
+- **Dikerjakan** (Claude sebagai orkestrator, 4 subagen Haiku xhigh berurutan, hasil tiap agen ditinjau dan diuji ulang):
+  - Rute login: `/login` (siswa), `/` hanya mengarahkan, `/admin/loginPage` (admin), halaman admin tanpa login tampil 404, semua tautan "Login admin" dihapus.
+  - Toleransi per sesi + ruang tunggu: kolom baru di `SesiUjian`, helper `toleransiSesi()`/`bukaMasuk()` di `waktu.ts`, langkah `MENUNGGU`, aksi `ATUR_WAKTU` (log `WAKTU_SESI_DIUBAH`), kartu "Waktu masuk & kumpul" di Pantau. `AlurUjian` membuka soal sendiri tepat jam mulai (jeda acak ≤1,5 detik, mencoba ulang saat 409 `BELUM_MULAI`, maksimal 15 kali). Beranda siswa menampilkan "Masuk ruang tunggu". Pengaturan kini hanya berisi toleransi edit.
+  - Kelola akun: kolom `passwordTeks`, `PUT /api/admin/akun` (log `AKUN_DIUBAH` tanpa nilai password), `src/components/admin/EditAkun.tsx`, kolom Username/Password/Aksi di Data master. Reset dan ganti password ikut mengisi `passwordTeks`.
+  - `CLAUDE.md` dan `README.md` diperbarui sesuai perilaku baru.
+  - Verifikasi: typecheck, test 11/11, build. Uji runtime dengan curl ke `next start` di port 3917 dan DB sementara (bukan `data/ujian.db`): rute dan 404 admin, ruang tunggu sampai soal terbuka di jam mulai (siswa tercatat HADIR), validasi `ATUR_WAKTU`/pengaturan/edit akun, hash password tidak muncul di HTML.
+- **Ditemukan:** client Prisma di `node_modules` tertinggal dari branch lain, sehingga typecheck gagal sampai `npx prisma generate`. `prisma format` ikut merapikan model lain, jadi hanya blok model yang diubah yang diratakan manual.
+- **Belum selesai:**
+  - Semua perubahan belum di-commit (menunggu tinjauan Raka).
+  - `data/ujian.db` belum diperbarui ke skema baru.
+  - Buka otomatis di browser/HP belum diuji langsung; baru transisi di server dan tinjauan kode.
+- **Berikutnya:** tinjau diff lalu commit. Matikan server, lalu `npm run db:push` (data tetap, password lama tampil "belum tercatat") atau `npm run demo:reset` (data diisi ulang). Nyalakan `npm run start:https`, lalu uji di HP: ruang tunggu → soal terbuka sendiri, tombol "Saya siap" dan sirine, edit akun di Data master, edit waktu di Pantau.
 
 ### 2026-11-26: HTTPS lokal & akses dari HP
 
