@@ -4,11 +4,10 @@ import { notFound } from 'next/navigation';
 import { JudulHalaman } from '@/components/StafShell';
 import { TeksKaya } from '@/components/TeksKaya';
 import { analisisButir } from '@/lib/analisisButir';
+import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { angkaDesimal, desimal2, LABEL_TIPE_SOAL } from '@/lib/format';
-import { poinEsaiDariJson } from '@/lib/kolomJson';
-import { parseIsi } from '@/lib/penilaian';
 import { rekapKelas } from '@/lib/rekap';
 
 export const dynamic = 'force-dynamic';
@@ -39,26 +38,16 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
   const { guru } = await wajibGuru();
   const sesiId = Number((await params).sesiId);
   const kelasId = Number((await searchParams).kelas);
-  const sesi = await prisma.sesiUjian.findUnique({
-    where: { id: sesiId },
-    include: { paket: { include: { soal: { include: { opsi: { orderBy: { urutan: 'asc' } } }, orderBy: { nomor: 'asc' } } } } },
-  });
+  const sesi = await prisma.sesiUjian.findUnique({ where: { id: sesiId }, include: { paket: true } });
   // Akses sama dengan daftar koreksi kelas: sesi sudah ditutup dan guru mengajar mapel ini di kelas tersebut.
-  if (!sesi || !sesi.ditutupAt || !guru.penugasan.some((t) => t.kelasId === kelasId && t.mapelId === sesi.paket.mapelId)) notFound();
+  if (!sesi || !sesi.ditutupAt || !mengampuKelas(guru.penugasan, kelasId, sesi.paket.mapelId)) notFound();
 
+  // P3-47: soal (opsi terurut, untuk huruf pengecoh), jawaban, dan poin esai diambil dari rekap, tanpa memuat ulang.
   const r = await rekapKelas(sesiId, kelasId);
-  const peserta = await prisma.pesertaSesi.findMany({
-    where: { id: { in: r.baris.filter((b) => b.jamMasuk).map((b) => b.pesertaId) } },
-    include: { jawaban: true, nilai: true },
-  });
   const hasil = analisisButir(
-    sesi.paket.soal,
-    peserta.map((p) => ({
-      id: p.id,
-      jawaban: new Map(p.jawaban.map((j) => [j.soalId, parseIsi(j.isi)])),
-      poinEsai: poinEsaiDariJson(p.nilai?.poinEsai),
-    })),
-    sesi.paket,
+    r.soal,
+    r.baris.filter((b) => b.jamMasuk).map((b) => ({ id: b.pesertaId, jawaban: b.jawaban, poinEsai: b.poinEsai })),
+    r.sesi.paket,
   );
   const jumlah = (f: (b: (typeof hasil.butir)[number]) => boolean) => hasil.butir.filter(f).length;
 

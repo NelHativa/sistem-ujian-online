@@ -4,6 +4,7 @@ import {
   bacaPeriode,
   nilaiPeriode,
   periodeDariTanggal,
+  pilihPesertaPerSiswa,
   susunLeger,
   urutPeriode,
   validasiAlasanBuka,
@@ -60,5 +61,43 @@ describe('leger', () => {
     expect(b.sel.map((x) => x.keadaan)).toEqual(['TIDAK_HADIR', 'BELUM_DINILAI', 'TIDAK_TERDAFTAR']);
     expect(b.rataRata).toBeNull();
     expect(c.sel.every((x) => x.keadaan === 'TIDAK_TERDAFTAR')).toBe(true);
+  });
+});
+
+describe('pilihPesertaPerSiswa (SUS-04)', () => {
+  const tipe = new Map([
+    [1, 'REGULER'],
+    [2, 'SUSULAN'],
+    [3, 'SUSULAN'],
+  ]);
+  const [A, B, C] = [{ id: 10 }, { id: 20 }, { id: 30 }];
+  const masuk = new Date('2026-12-10T01:00:00Z');
+
+  it('urut mengikuti siswa, susulan diutamakan, siswa tanpa peserta dilewati', () => {
+    const bSusulan = { id: 101, siswaId: 20, sesiId: 2, jamMasuk: null };
+    const aReguler = { id: 102, siswaId: 10, sesiId: 1, jamMasuk: masuk };
+    const bReguler = { id: 103, siswaId: 20, sesiId: 1, jamMasuk: null };
+    expect(pilihPesertaPerSiswa([A, B, C], [bSusulan, aReguler, bReguler], tipe)).toEqual([
+      { siswa: A, peserta: aReguler },
+      { siswa: B, peserta: bSusulan },
+    ]);
+  });
+
+  it('kelas tanpa peserta menghasilkan daftar kosong', () => {
+    expect(pilihPesertaPerSiswa([A, B], [], tipe)).toEqual([]);
+  });
+
+  it('tidak hadir di reguler dan susulan-1, ikut susulan-2: memakai susulan-2 (T-1)', () => {
+    const reguler = { id: 1, siswaId: 10, sesiId: 1, jamMasuk: null };
+    const susulan1 = { id: 2, siswaId: 10, sesiId: 2, jamMasuk: null };
+    const susulan2 = { id: 3, siswaId: 10, sesiId: 3, jamMasuk: masuk };
+    expect(pilihPesertaPerSiswa([A], [reguler, susulan1, susulan2], tipe)).toEqual([{ siswa: A, peserta: susulan2 }]);
+  });
+
+  it('tidak hadir di semua susulan: memakai susulan terakhir (T-1)', () => {
+    const reguler = { id: 1, siswaId: 10, sesiId: 1, jamMasuk: null };
+    const susulan1 = { id: 2, siswaId: 10, sesiId: 2, jamMasuk: null };
+    const susulan2 = { id: 3, siswaId: 10, sesiId: 3, jamMasuk: null };
+    expect(pilihPesertaPerSiswa([A], [reguler, susulan1, susulan2], tipe)).toEqual([{ siswa: A, peserta: susulan2 }]);
   });
 });

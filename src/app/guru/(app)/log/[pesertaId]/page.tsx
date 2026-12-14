@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DaftarLampiran } from '@/components/LampiranHitungan';
 import { LogTimeline } from '@/components/LogTimeline';
+import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { lampiranPeserta } from '@/lib/lampiranHitungan';
@@ -12,7 +13,7 @@ export default async function LogGuru({ params }: { params: Promise<{ pesertaId:
   const id = Number((await params).pesertaId);
   const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { siswa: true, sesi: { include: { paket: true } } } });
   // Guru hanya melihat log siswa yang diajarnya (LOG-05).
-  if (!p || !guru.penugasan.some((t) => t.kelasId === p.siswa.kelasId && t.mapelId === p.sesi.paket.mapelId)) notFound();
+  if (!p || !mengampuKelas(guru.penugasan, p.siswa.kelasId, p.sesi.paket.mapelId)) notFound();
   const lampiran = (await lampiranPeserta([id])).get(id) ?? [];
   return (
     <>

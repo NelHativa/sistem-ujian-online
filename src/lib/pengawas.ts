@@ -1,7 +1,6 @@
-import { PESAN_GANTI_PASSWORD_API, guruLogin } from './auth';
 import { parseRekap } from './beritaAcara';
 import { prisma } from './db';
-import { GalatApi } from './guruApi';
+import { GalatApi, aksesGuru } from './guruApi';
 
 const includeSesi = {
   kelas: { include: { kelas: true } },
@@ -37,9 +36,7 @@ export async function sesiDiawasi(sesiId: number, guruId: number) {
  * Pengawas memantau peserta, tidak pernah mendapat isi soal maupun hak mengubah paket.
  */
 export async function aksesSesiPengawas(sesiId: number) {
-  const a = await guruLogin();
-  if (!a) throw new GalatApi(401, 'Harus login sebagai guru.');
-  if (a.guru.harusGantiPassword) throw new GalatApi(403, PESAN_GANTI_PASSWORD_API);
+  const a = await aksesGuru();
   const sesi = await sesiDiawasi(sesiId, a.guru.id);
   if (!sesi) throw new GalatApi(403, 'Anda tidak ditugaskan sebagai pengawas sesi ini.');
   return { ...a, sesi };

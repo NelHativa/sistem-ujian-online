@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { GalatApi, aksesPaket, jawabGalatApi, normalSoal } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
-import { paketTerkunci, validasiPaket } from '@/lib/paket';
+import { kunciBarisPaket, paketTerkunci, validasiPaket } from '@/lib/paket';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -12,19 +12,24 @@ export async function POST(req: Request, { params }: Ctx) {
     const id = Number((await params).id);
     await aksesPaket(id, true);
     const s = normalSoal(await req.json());
-    const max = await prisma.soal.aggregate({ where: { paketId: id }, _max: { nomor: true } });
-    const soal = await prisma.soal.create({
-      data: {
-        paketId: id,
-        nomor: (max._max.nomor ?? 0) + 1,
-        tipe: s.tipe,
-        teks: s.teks,
-        bobot: s.bobot,
-        hitungan: s.hitungan,
-        pedoman: s.pedoman,
-        gambar: s.gambar,
-        opsi: { create: s.opsi.map((o, urutan) => ({ ...o, urutan })) },
-      },
+    // P3-49: nomor maks + 1 dibaca dan dipakai dalam satu transaksi dengan baris paket terkunci,
+    // supaya dua tab atau impor yang berjalan bersamaan tidak memberi nomor yang sama.
+    const soal = await prisma.$transaction(async (tx) => {
+      await kunciBarisPaket(tx, id);
+      const max = await tx.soal.aggregate({ where: { paketId: id }, _max: { nomor: true } });
+      return tx.soal.create({
+        data: {
+          paketId: id,
+          nomor: (max._max.nomor ?? 0) + 1,
+          tipe: s.tipe,
+          teks: s.teks,
+          bobot: s.bobot,
+          hitungan: s.hitungan,
+          pedoman: s.pedoman,
+          gambar: s.gambar,
+          opsi: { create: s.opsi.map((o, urutan) => ({ ...o, urutan })) },
+        },
+      });
     });
     return NextResponse.json({ id: soal.id });
   } catch (e) {

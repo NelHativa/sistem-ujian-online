@@ -627,7 +627,7 @@
             <tbody>
               <tr><td><span class="jalur">auth.ts</span> <span class="tanda penting">inti</span></td><td>Sesi login dan cookie per peran; penjaga halaman <code>wajibSiswa/wajibGuru/wajibAdmin()</code>.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">adminApi.ts</span></td><td>Penjaga API admin (<code>aksesAdmin()</code>, <code>aksesSesiAdmin()</code>), dibatasi grup admin.</td><td><span class="pemilik raka">Raka</span></td></tr>
-              <tr><td><span class="jalur">guruApi.ts</span></td><td>Penjaga API guru (<code>aksesPaket()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">guruApi.ts</span></td><td>Penjaga API guru (<code>aksesGuru()</code>, <code>aksesPaket()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">pengawas.ts</span></td><td>Penjaga API guru pengawas (<code>aksesSesiPengawas()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">batasLogin.ts</span></td><td>Batas percobaan login per akun dan per IP.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">captcha.ts</span></td><td>Membuat dan memeriksa captcha login.</td><td><span class="pemilik raka">Raka</span></td></tr>
@@ -647,6 +647,7 @@
             <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
             <tbody>
               <tr><td><span class="jalur">paket.ts</span></td><td>Validasi paket sebelum Final dan aturan kunci paket.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
+              <tr><td><span class="jalur">aturanPenugasan.ts</span></td><td>Aturan guru pengampu: <code>mengampuKelas()</code> dan <code>mengajarMapel()</code> (murni).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">aturanSoal.ts</span></td><td>Validasi isi soal, termasuk rumus yang tidak valid.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">penilaian.ts</span> <span class="tanda penting">inti</span></td><td><code>skorSoal()</code> dan <code>hitungNilai()</code>: satu-satunya sumber skor (termasuk skor sebagian PGK).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">aturanNilai.ts, kunciNilai.ts</span></td><td>Aturan dan penyimpanan kunci nilai per kelas; susunan leger.</td><td><span class="pemilik gusti">Gusti</span></td></tr>

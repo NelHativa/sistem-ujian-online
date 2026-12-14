@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { PESAN_GANTI_PASSWORD_API, adminLogin, guruLogin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { buatExcelRekap } from '@/lib/excel';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   if (g?.guru.harusGantiPassword || a?.admin.harusGantiPassword) return NextResponse.json({ pesan: PESAN_GANTI_PASSWORD_API }, { status: 403 });
 
   let pengekspor: string | null = null;
-  if (g && g.guru.penugasan.some((p) => p.kelasId === kelasId && p.mapelId === sesi.paket.mapelId)) pengekspor = g.guru.nama;
+  if (g && mengampuKelas(g.guru.penugasan, kelasId, sesi.paket.mapelId)) pengekspor = g.guru.nama;
   if (!pengekspor && a && a.grupIds.includes(kelas.grupId)) pengekspor = a.admin.nama;
   if (!pengekspor) return NextResponse.json({ pesan: 'Tidak berhak mengekspor kelas ini.' }, { status: 403 });
 

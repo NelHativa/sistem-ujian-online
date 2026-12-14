@@ -41,3 +41,11 @@ export async function paketMilikGuru(paketId: number, guruId: number) {
   const p = await prisma.paketSoal.findUnique({ where: { id: paketId } });
   return p && p.guruId === guruId ? p : null;
 }
+
+/**
+ * P3-49: kunci baris paket sampai transaksi selesai, supaya tambah, hapus, dan impor soal
+ * pada paket yang sama berjalan bergiliran dan nomor soal tidak kembar atau lompat.
+ */
+export async function kunciBarisPaket(tx: Prisma.TransactionClient, paketId: number): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "PaketSoal" WHERE id = ${paketId} FOR UPDATE`;
+}
