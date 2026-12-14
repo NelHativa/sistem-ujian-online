@@ -139,7 +139,6 @@ async function main() {
     tahunAjaran: '2026/2027',
     semester: 'Ganjil',
     toleransiEditMenit: String(TOLERANSI_EDIT_CONTOH_MENIT),
-    toleransiKumpulMenit: String(TOLERANSI_KUMPUL_CONTOH_MENIT),
     batasTerlambatDefault: '10',
     // Fitur ganti password dimatikan secara default; Admin Utama dapat menyalakannya di menu Pengaturan.
     gantiPasswordAktif: '0',
@@ -236,6 +235,7 @@ async function main() {
           noUrut: i + 1,
           kelasId: kelas[namaKelas],
           passwordHash: hash(tgl),
+          passwordTeks: tgl,
         },
       });
       siswaPerKelas[namaKelas].push(s);
@@ -244,13 +244,13 @@ async function main() {
 
   // Guru
   const guruBio = await prisma.guru.create({
-    data: { nomorInduk: '3456789012345678', jenisNomor: 'NUPTK', nama: 'Rina Simanjuntak, S.Pd.', tglLahir: '19850412', passwordHash: hash('19850412') },
+    data: { nomorInduk: '3456789012345678', jenisNomor: 'NUPTK', nama: 'Rina Simanjuntak, S.Pd.', tglLahir: '19850412', passwordHash: hash('19850412'), passwordTeks: '19850412' },
   });
   const guruMat = await prisma.guru.create({
-    data: { nomorInduk: '161234567890', jenisNomor: 'NRG', nama: 'Budi Santoso, S.Pd.', tglLahir: '19880921', passwordHash: hash('19880921') },
+    data: { nomorInduk: '161234567890', jenisNomor: 'NRG', nama: 'Budi Santoso, S.Pd.', tglLahir: '19880921', passwordHash: hash('19880921'), passwordTeks: '19880921' },
   });
   const guruSej = await prisma.guru.create({
-    data: { nomorInduk: '2019045', jenisNomor: 'NPK', nama: 'Maria Sitompul, S.Pd.', tglLahir: '19900517', passwordHash: hash('19900517') },
+    data: { nomorInduk: '2019045', jenisNomor: 'NPK', nama: 'Maria Sitompul, S.Pd.', tglLahir: '19900517', passwordHash: hash('19900517'), passwordTeks: '19900517' },
   });
 
   // Admin
@@ -498,8 +498,6 @@ async function main() {
   });
 
   // ---------- Sesi ujian ----------
-  const t = { edit: Number(pengaturan.toleransiEditMenit), kumpul: Number(pengaturan.toleransiKumpulMenit) };
-
   async function buatSesi(a: { paketId: number; mulai: Date; selesai: Date; token: string; kelasNama: string[]; pengawas: number[]; ditutup?: boolean }) {
     const sesi = await prisma.sesiUjian.create({
       data: {
@@ -508,7 +506,10 @@ async function main() {
         selesai: a.selesai,
         token: a.token,
         batasTerlambatMenit: 10,
-        ditutupAt: a.ditutup ? new Date(a.selesai.getTime() + t.kumpul * MENIT) : null,
+        // WAKTU-05: masuk awal dan toleransi kumpul diatur per sesi.
+        masukAwalMenit: 3,
+        toleransiKumpulMenit: TOLERANSI_KUMPUL_CONTOH_MENIT,
+        ditutupAt: a.ditutup ? new Date(a.selesai.getTime() + TOLERANSI_KUMPUL_CONTOH_MENIT * MENIT) : null,
         kelas: { create: a.kelasNama.map((k) => ({ kelasId: kelas[k] })) },
         pengawas: { create: a.pengawas.map((guruId) => ({ guruId })) },
       },
@@ -567,7 +568,7 @@ async function main() {
       rekap: rekapMat,
       status: 'FINAL',
       diisiOlehId: guruMat.id,
-      finalAt: new Date(selesaiMat.getTime() + (t.kumpul + 5) * MENIT),
+      finalAt: new Date(selesaiMat.getTime() + (TOLERANSI_KUMPUL_CONTOH_MENIT + 5) * MENIT),
     },
   });
 

@@ -23,7 +23,6 @@ const PENGATURAN_AWAL: [keyof Pengaturan, string | number | boolean][] = [
   ['tahunAjaran', '2026/2027'],
   ['semester', 'Ganjil'],
   ['toleransiEditMenit', 1],
-  ['toleransiKumpulMenit', 15],
   ['batasTerlambatDefault', 10],
   ['gantiPasswordAktif', true],
 ];

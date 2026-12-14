@@ -24,26 +24,30 @@ enum StatusBeritaAcara {
 }
 
 model SesiUjian {
-  id                  Int            @id @default(autoincrement())
-  paketId             Int
-  tipe                TipeSesi       @default(REGULER)
-  mulai               DateTime       @db.Timestamptz(3)
-  selesai             DateTime       @db.Timestamptz(3)
-  batasTerlambatMenit Int            @default(10)
-  token               String
+  id                   Int            @id @default(autoincrement())
+  paketId              Int
+  tipe                 TipeSesi       @default(REGULER)
+  mulai                DateTime       @db.Timestamptz(3)
+  selesai              DateTime       @db.Timestamptz(3)
+  batasTerlambatMenit  Int            @default(10)
+  // WAKTU-05: siswa boleh masuk ruang tunggu (token & konfirmasi) sekian menit sebelum jam mulai.
+  masukAwalMenit       Int            @default(3)
+  // WAKTU-05: toleransi kumpul per sesi; server memaksa kumpul sekian menit setelah jam selesai.
+  toleransiKumpulMenit Int            @default(3)
+  token                String
   // Ruang ujian yang ditetapkan admin (tugas #12).
-  ruang               String?
-  ditutupAt           DateTime?      @db.Timestamptz(3)
+  ruang                String?
+  ditutupAt            DateTime?      @db.Timestamptz(3)
   // Durasi jendela unggah foto hitungan setelah jam selesai, dalam menit (Jo #2). Null = default di Pengaturan.
   // Bisa diubah per sesi oleh admin dan pengawas. Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
-  durasiUnggahMenit   Int?
-  sesiIndukId         Int?
-  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
-  paket               PaketSoal      @relation(fields: [paketId], references: [id])
-  kelas               SesiKelas[]
-  peserta             PesertaSesi[]
-  pengawas            PengawasSesi[]
-  beritaAcara         BeritaAcara?
+  durasiUnggahMenit    Int?
+  sesiIndukId          Int?
+  createdAt            DateTime       @default(now()) @db.Timestamptz(3)
+  paket                PaketSoal      @relation(fields: [paketId], references: [id])
+  kelas                SesiKelas[]
+  peserta              PesertaSesi[]
+  pengawas             PengawasSesi[]
+  beritaAcara          BeritaAcara?
 
   @@index([ditutupAt])
 }

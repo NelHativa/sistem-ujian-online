@@ -32,10 +32,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
       // Batas percobaan token (Jo #6): agar hitung mundur tetap tampil setelah reload di langkah token.
       tokenTerkunciSampai: k.peserta.tokenTerkunciSampai?.toISOString() ?? null,
       adaHitungan: false,
-      toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit },
+      toleransi: { edit: k.t.toleransiEditMenit, kumpul: k.t.toleransiKumpulMenit, masukAwal: k.sesi.masukAwalMenit },
     };
-    if (k.langkah === 'KONFIRMASI') {
-      // P3-45: halaman konfirmasi hanya butuh jumlah soal dan penanda soal hitungan, bukan isi soal.
+    // P3-45: halaman konfirmasi hanya butuh jumlah soal dan penanda soal hitungan, bukan isi soal.
+    // Ruang tunggu (MENUNGGU) juga hanya menerima ringkasan soal, tanpa isi soal (WAKTU-05).
+    if (k.langkah === 'KONFIRMASI' || k.langkah === 'MENUNGGU') {
       return NextResponse.json({ ...base, ...(await ringkasanSoal(k.sesi.paketId)) });
     }
     if (k.langkah !== 'KERJAKAN') return NextResponse.json(base);

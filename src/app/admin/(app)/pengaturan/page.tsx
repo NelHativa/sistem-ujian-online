@@ -13,7 +13,6 @@ export default async function Pengaturan() {
       <JudulHalaman judul="Pengaturan global" sub={`${t.namaSekolah} · Tahun ajaran ${t.tahunAjaran} · Semester ${t.semester}`} />
       <FormPengaturan
         edit={t.toleransiEditMenit}
-        kumpul={t.toleransiKumpulMenit}
         gantiPasswordAktif={t.gantiPasswordAktif}
         suaraSirine={t.suaraSirine}
         durasiUnggahFotoMenit={t.durasiUnggahFotoMenit}

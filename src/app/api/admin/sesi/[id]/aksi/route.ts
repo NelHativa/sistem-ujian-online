@@ -94,6 +94,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             : `Durasi unggah foto hitungan diatur ${efektif.menit} menit setelah jam selesai.`,
         });
       }
+      case 'ATUR_WAKTU': {
+        // WAKTU-05: masuk awal & toleransi kumpul diatur per sesi.
+        if (sesi.ditutupAt) throw new GalatApi(409, 'Sesi sudah ditutup.');
+        const masukAwal = Number(b.masukAwalMenit);
+        const kumpul = Number(b.toleransiKumpulMenit);
+        if (!Number.isInteger(masukAwal) || masukAwal < 0 || masukAwal > 60) throw new GalatApi(400, 'Masuk lebih awal harus bilangan bulat 0–60 menit.');
+        if (!Number.isInteger(kumpul) || kumpul < 1 || kumpul > 60) throw new GalatApi(400, 'Toleransi kumpul harus bilangan bulat 1–60 menit.');
+        await prisma.sesiUjian.update({ where: { id: sesi.id }, data: { masukAwalMenit: masukAwal, toleransiKumpulMenit: kumpul } });
+        await catatLog({
+          ...aktor,
+          kode: 'WAKTU_SESI_DIUBAH',
+          data: {
+            admin: admin.username,
+            lama: { masukAwalMenit: sesi.masukAwalMenit, toleransiKumpulMenit: sesi.toleransiKumpulMenit },
+            baru: { masukAwalMenit: masukAwal, toleransiKumpulMenit: kumpul },
+          },
+        });
+        return NextResponse.json({ ok: true, pesan: `Waktu sesi disimpan: masuk ${masukAwal} menit lebih awal, toleransi kumpul ${kumpul} menit.` });
+      }
       default:
         throw new GalatApi(400, 'Aksi tidak dikenal.');
     }

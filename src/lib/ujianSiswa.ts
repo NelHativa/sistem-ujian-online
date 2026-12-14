@@ -6,9 +6,9 @@ import { idSah } from './idParam';
 import { daftarTeks } from './kolomJson';
 import { parseIsi } from './penilaian';
 import { getPengaturan } from './settings';
-import { batasEdit, batasKumpul, faseSesi } from './waktu';
+import { batasEdit, batasKumpul, bukaMasuk, faseSesi, Toleransi, toleransiSesi } from './waktu';
 
-export type Langkah = 'BELUM_MULAI' | 'TOKEN' | 'KONFIRMASI' | 'KERJAKAN' | 'SELESAI' | 'TERTUTUP' | 'BELUM_FINAL';
+export type Langkah = 'BELUM_MULAI' | 'TOKEN' | 'KONFIRMASI' | 'KERJAKAN' | 'SELESAI' | 'TERTUTUP' | 'BELUM_FINAL' | 'MENUNGGU';
 
 export class GalatUjian extends Error {
   constructor(
@@ -37,15 +37,22 @@ export async function konteksUjian(sesiId: number) {
     include: { sesi: { include: { paket: { include: { mapel: true } } } } },
   });
   if (!peserta) throw new GalatUjian(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
-  const t = await getPengaturan();
+  const pengaturan = await getPengaturan();
+  // Toleransi efektif sesi ini. Sakelar global yang dibaca konsumen konteks (suara sirine, durasi unggah) ikut dibawa.
+  const t = { ...toleransiSesi(peserta.sesi, pengaturan), suaraSirine: pengaturan.suaraSirine, durasiUnggahFotoMenit: pengaturan.durasiUnggahFotoMenit };
   const now = new Date();
   const fase = faseSesi(peserta.sesi, t, now);
   const tokenOk = peserta.tokenLoginId === login.sesiLogin.id;
 
   let langkah: Langkah;
   if (peserta.jamKumpul) langkah = 'SELESAI';
-  else if (fase === 'BELUM_MULAI') langkah = 'BELUM_MULAI';
-  else if (fase === 'DITUTUP') langkah = 'TERTUTUP';
+  else if (fase === 'BELUM_MULAI') {
+    // Ruang tunggu: token & konfirmasi dibuka masukAwalMenit sebelum jam mulai; soal tetap terbuka tepat jam mulai.
+    if (now < bukaMasuk(peserta.sesi)) langkah = 'BELUM_MULAI';
+    else if (peserta.sesi.paket.status !== 'FINAL') langkah = 'BELUM_FINAL';
+    else if (!tokenOk) langkah = 'TOKEN';
+    else langkah = 'MENUNGGU';
+  } else if (fase === 'DITUTUP') langkah = 'TERTUTUP';
   else if (!peserta.jamMasuk && fase !== 'BERLANGSUNG') langkah = 'TERTUTUP'; // WAKTU-04
   else if (peserta.sesi.paket.status !== 'FINAL') langkah = 'BELUM_FINAL';
   else if (!tokenOk) langkah = 'TOKEN';
@@ -55,10 +62,11 @@ export async function konteksUjian(sesiId: number) {
   return { login, peserta, sesi: peserta.sesi, t, now, fase, langkah };
 }
 
-export function waktuSesi(sesi: { mulai: Date; selesai: Date }, t: Awaited<ReturnType<typeof getPengaturan>>) {
+export function waktuSesi(sesi: { mulai: Date; selesai: Date; masukAwalMenit: number }, t: Toleransi) {
   return {
     mulai: sesi.mulai.toISOString(),
     selesai: sesi.selesai.toISOString(),
+    bukaMasuk: bukaMasuk(sesi).toISOString(),
     batasEdit: batasEdit(sesi.selesai, t).toISOString(),
     batasKumpul: batasKumpul(sesi.selesai, t).toISOString(),
   };

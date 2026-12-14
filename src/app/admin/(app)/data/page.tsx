@@ -63,7 +63,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas." />
+      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas. Username dan password ditampilkan apa adanya, jaga layar ini dari siswa." />
       <div className="mb-3 flex flex-wrap gap-1">
         {tabs.map(([k, l]) => (
           <a key={k} href={`?tab=${k}`} className={`btn btn-kecil ${tab === k ? 'bg-navy text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
@@ -139,6 +139,8 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   <th>Nama</th>
                   <th>L/P</th>
                   <th>Tgl lahir</th>
+                  <th>Username</th>
+                  <th>Password</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -153,6 +155,8 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                     <td className="font-semibold">{s.nama}</td>
                     <td>{s.jk}</td>
                     <td className="font-mono text-sm">{`${s.tglLahir.slice(6)}-${s.tglLahir.slice(4, 6)}-${s.tglLahir.slice(0, 4)}`}</td>
+                    <td className="font-mono text-sm">{s.nisn ?? s.nis}</td>
+                    <td className="font-mono">{s.passwordTeks ?? <span className="text-slate-400">belum tercatat</span>}</td>
                     <td>
                       <span className={`lencana ${WARNA_STATUS[s.status]}`}>{LABEL_STATUS_SISWA[s.status]}</span>
                     </td>
@@ -174,7 +178,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                 ))}
                 {siswa.rows.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="text-center text-slate-500">
+                    <td colSpan={11} className="text-center text-slate-500">
                       Tidak ada siswa yang cocok.
                     </td>
                   </tr>
@@ -218,6 +222,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   <th>Jenis nomor</th>
                   <th>Nomor induk</th>
                   <th>Penugasan</th>
+                  {utama && <th>Password</th>}
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -229,6 +234,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                     <td>{g.jenisNomor}</td>
                     <td className="font-mono text-sm">{g.nomorInduk}</td>
                     <td className="text-sm">{g.penugasan.map((p) => `${p.mapel.nama} ${p.kelas.nama}`).join(', ')}</td>
+                    {utama && <td className="font-mono">{g.passwordTeks ?? <span className="text-slate-400">belum tercatat</span>}</td>}
                     <td>
                       <span className={`lencana ${g.aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}`}>{g.aktif ? 'Aktif' : 'Nonaktif'}</span>
                     </td>
@@ -256,7 +262,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                 ))}
                 {guru.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="text-center text-slate-500">
+                    <td colSpan={utama ? 7 : 6} className="text-center text-slate-500">
                       Belum ada guru.
                     </td>
                   </tr>

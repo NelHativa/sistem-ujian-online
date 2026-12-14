@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const a = await aksesAdmin();
     const data = normalSiswa(objekBody(await req.json().catch(() => null)));
     await kelasDalamCakupan(a.grupIds, data.kelasId);
-    const siswa = await prisma.siswa.create({ data: { ...data, passwordHash: await bcrypt.hash(data.tglLahir, 10) } });
+    const siswa = await prisma.siswa.create({ data: { ...data, passwordHash: await bcrypt.hash(data.tglLahir, 10), passwordTeks: data.tglLahir } });
     await catatLog({ kode: 'MASTER_DITAMBAH', aktorTipe: 'ADMIN', aktorId: a.admin.id, data: { entitas: 'siswa', id: siswa.id, nama: siswa.nama }, ctx: konteksDari(req) });
     return NextResponse.json({ id: siswa.id });
   } catch (e) {

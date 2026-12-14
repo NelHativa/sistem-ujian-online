@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       // harusGantiPassword tidak diubah untuk siswa: kebijakan siswa diputuskan bersama fitur kartu peserta/password awal acak (Raka #9),
       // karena memaksa ratusan siswa mengganti password pada hari ujian berisiko.
       const [, akhir] = await prisma.$transaction([
-        prisma.siswa.update({ where: { id }, data: { passwordHash: await bcrypt.hash(s.tglLahir, 10) } }),
+        prisma.siswa.update({ where: { id }, data: { passwordHash: await bcrypt.hash(s.tglLahir, 10), passwordTeks: s.tglLahir } }),
         prisma.sesiLogin.updateMany({ where: { akunTipe: 'SISWA', akunId: id, aktif: true }, data: { aktif: false } }),
       ]);
       sesiDiakhiri = akhir.count;
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       const g = await prisma.guru.findUnique({ where: { id } });
       if (!g) throw new GalatApi(404, 'Guru tidak ditemukan.');
       const [, akhir] = await prisma.$transaction([
-        prisma.guru.update({ where: { id }, data: { passwordHash: await bcrypt.hash(g.tglLahir, 10), harusGantiPassword: true } }),
+        prisma.guru.update({ where: { id }, data: { passwordHash: await bcrypt.hash(g.tglLahir, 10), passwordTeks: g.tglLahir, harusGantiPassword: true } }),
         prisma.sesiLogin.updateMany({ where: { akunTipe: 'GURU', akunId: id, aktif: true }, data: { aktif: false } }),
       ]);
       sesiDiakhiri = akhir.count;

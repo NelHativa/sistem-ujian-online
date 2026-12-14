@@ -8,7 +8,7 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-14 (Gusti)_
+_Terakhir diperbarui: 2026-12-14 (Raka, malam; sebelumnya Gusti)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
@@ -17,6 +17,8 @@ _Terakhir diperbarui: 2026-12-14 (Gusti)_
 - **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
 - **Folder `~\Downloads\sistem-ujian-online-beta.6\sistem-ujian-online-beta.6` di laptop Gusti** (dulu salinan ZIP tanpa `.git`) kini berupa repo git dengan `origin` = fork `Falih16/sistem-ujian-online`, tanpa remote repo tim. `main` = `origin/main` di `d3b3551` (13 Des). Isinya: PR #1 (branch `2`), PR #2 (`beta.6`, commit `aba342a` 12 Des, berisi Saran #1 dan #2), `6af342f` (logo YASPEND dan favicon), dan `d3b3551` (typecheck CI untuk impor gambar). Belum dicek apakah isi ini sudah sampai ke repo tim `NelHativa`.
 - **Empat branch bertumpuk perbaikan List Problem 3 bagian Gusti** (14 Des, lokal, **belum di-push**): `main` → `gusti/guru-akses-guru` (`f930511`) → `gusti/guru-nomor-soal` (`87056ad`) → `gusti/guru-rekap-ringan` (`65ff22d`) → `gusti/guru-kerapian` (`2774524`). Setiap branch memuat branch sebelumnya, jadi PR-nya harus digabung berurutan. Isinya ada di tabel bagian Gusti. Working tree bersih, kecuali `CONTEXT.md` ini yang belum di-commit.
+
+- **Merge `beta.7` → `Anak-CFO-ini-lagi-brach`** (laptop Raka, 14 Des malam): `beta.7` (`5c83682`, fitur admin berbasis SQLite) di-merge ke `Anak-CFO-ini-lagi-brach` (`279a848`). Konflik sudah diselesaikan dan di-stage, **belum di-commit** (Raka yang commit). Rinciannya di Log sesi.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -217,6 +219,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Saran #1 (keputusan Gusti, 12 Des): `/` menjadi halaman pilih peran, dengan Murid di atas dan Guru di bawah. Admin tidak punya halaman login; form-nya muncul setelah logo diketuk 5 kali dalam 3 detik. Cara ini hanya penyamar, keamanannya tetap dari password, captcha, dan batas percobaan.
 - Saran #2 (keputusan Gusti, 12 Des): ekspor PDF soal hanya untuk pemilik paket, dan hanya bila paket Final dan semua sesi yang memakainya sudah ditutup. PDF dibuat lewat dialog cetak browser (tanpa pustaka PDF), kunci jawaban opsional, urutan mengikuti paket asli, dan tidak dicatat di log.
 - Perbaikan List Problem 3 bagian Gusti (keputusan Gusti, 13 Des): hanya butir yang pemiliknya Gusti seorang, ditambah butir bagian C yang semua filenya milik Gusti (P3-30, 34, 37, 38). Pekerjaannya dibagi empat tahap, satu branch dan satu PR per tahap. Branch-nya bertumpuk karena Tahap 3 mengubah baris yang juga diubah Tahap 1. Push dan PR hanya setelah Gusti menyetujui (14 Des: "lanjutkan tanpa push").
+- Merge `beta.7` (keputusan Raka, 14 Des): desain login tim tetap dipakai (`/` pilih peran, siswa di `/siswa`, admin lewat ketuk logo 5×, halaman admin 404 tanpa login); rute `/login` dan `/admin/loginPage` dari `beta.7` dibuang. Kelola akun memakai fitur tim; dari `beta.7` hanya diambil password terbaca (`passwordTeks`) di Data master. Toleransi kumpul dan masuk lebih awal kini per sesi (default 3 menit), toleransi edit tetap global.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
 
 ## Pertanyaan terbuka
@@ -235,6 +238,8 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Saran #1 dan #2 sudah masuk `main` fork `Falih16` lewat PR #2 (`aba342a`, 12 Des), digabung bersama perubahan lain dalam satu commit. Yang belum: apakah sudah sampai repo tim `NelHativa`, dan tinjauan Jo dan Raka untuk Saran #1 serta Jo untuk Saran #2.
 - T-1 (`c06e742`): siswa yang tidak hadir di reguler dan susulan-1, lalu ikut susulan-2, kini memakai nilai susulan-2 di rekap, leger, dan kunci nilai. Dipertahankan atau di-revert? (Gusti memutuskan, Raka meninjau karena leger admin ikut berubah)
 - Empat branch `gusti/guru-*`: kapan di-push, dan PR-nya ke mana (`main` fork `Falih16` atau repo tim)?
+- Merge `beta.7`: migrasi `20261214120000_toleransi_sesi_password_teks` belum diterapkan atau diuji di PostgreSQL mana pun (Docker tidak aktif di laptop Raka). Soal yang terbuka otomatis di ruang tunggu juga belum dicoba di browser/HP.
+- Password teks biasa (`passwordTeks`) berbenturan dengan semangat wajib ganti password (Tugas #16): password yang diganti pemiliknya tetap terlihat admin. Diterima Raka 14 Des; perlu ditinjau lagi sebelum produksi.
 - Apakah ekspor PDF soal perlu dibuka juga untuk guru pengampu yang bukan pemilik paket, atau untuk admin? Sekarang hanya pemilik paket.
 
 ## Glosarium
@@ -264,6 +269,22 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-14: Fitur admin `beta.7` dan merge ke `Anak-CFO-ini-lagi-brach` (Raka)
+
+- **Cara kerja:** Claude sebagai orkestrator, subagen Haiku (effort xhigh) berurutan, dan setiap hasil ditinjau serta diuji ulang. Tidak ada commit oleh Claude.
+- **Dikerjakan di `beta.7` (SQLite, di-commit Raka sebagai `5c83682`):** toleransi kumpul dan masuk lebih awal per sesi (kartu di Pantau di bawah Token, aksi `ATUR_WAKTU`), ruang tunggu (langkah `MENUNGGU`, soal terbuka otomatis tepat jam mulai), edit akun dengan password terbaca, dan rute login `/login` dan `/admin/loginPage`. Diuji runtime dengan curl pada DB SQLite sementara.
+- **Merge ke `Anak-CFO-ini-lagi-brach`:** 23 file berkonflik, dan sebagian hasil merge otomatis ternyata rusak (toleransi kumpul global terhapus, kolom skema hilang karena skema sudah pindah ke `prisma/schema/`). Penyelesaiannya:
+  - Login, auth, dan dokumen memakai versi tim. `src/app/login/`, `src/app/admin/loginPage/`, `EditAkun.tsx`, `api/admin/akun`, dan `prisma/schema.prisma` lama dibuang.
+  - Kolom baru di `prisma/schema/ujian.prisma` dan `akun.prisma`, plus migrasi `20261214120000_toleransi_sesi_password_teks`. Migrasi ini juga menyalin toleransi kumpul global lama ke sesi yang masih terbuka, lalu menghapus kunci global itu.
+  - Toleransi per sesi dipasang di `penutupan.ts`, `pantau.ts` (`responsPantau`), mengawas, berita acara, Pengaturan (kini hanya toleransi edit), seed, dan `scripts/setup-produksi.ts`.
+  - `Pantau.tsx` dibangun ulang dari versi tim, ditambah kartu waktu (tombol Edit hanya untuk admin) dan modalnya. `/ujian` menggabungkan ruang tunggu dengan unggah foto.
+  - `passwordTeks` diisi di ganti password, reset, buat siswa/guru, impor, dan seed. Kolom Username/Password ditambahkan di Data master (password guru hanya untuk Admin Utama).
+- **Belum selesai:**
+  - Merge belum di-commit.
+  - Migrasi belum diterapkan ke DB mana pun, dan tidak ada uji runtime di PostgreSQL.
+  - Ruang tunggu dan kartu waktu belum dicoba di browser.
+- **Berikutnya:** Raka meninjau `git diff --cached`, lalu `git commit`. Di laptop yang punya PostgreSQL (mis. Jo): `npm run db:deploy`, lalu uji ruang tunggu → soal terbuka sendiri, edit waktu di Pantau (admin dan pengawas), dan kolom password di Data master.
 
 ### 2026-12-14: Perbaikan List Problem 3 bagian Gusti (Gusti, 13–14 Des)
 

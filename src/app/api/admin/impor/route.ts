@@ -125,7 +125,7 @@ async function simpanSiswa(valid: BarisBersih<DataSiswa>[]) {
   for (const { data } of valid) {
     const passwordHash = hashPerTanggal.get(data.tglLahir) ?? (await bcrypt.hash(data.tglLahir, 10));
     hashPerTanggal.set(data.tglLahir, passwordHash);
-    siap.push({ ...data, passwordHash });
+    siap.push({ ...data, passwordHash, passwordTeks: data.tglLahir });
   }
   // createMany sudah satu pernyataan INSERT, jadi atomik. Transaksi dipakai supaya jelas bahwa semua baris ditulis bersama.
   await prisma.$transaction([prisma.siswa.createMany({ data: siap })]);
@@ -138,7 +138,7 @@ async function simpanGuru(valid: BarisBersih<DataGuru>[]) {
   for (const { data } of valid) {
     const passwordHash = hashPerTanggal.get(data.tglLahir) ?? (await bcrypt.hash(data.tglLahir, 10));
     hashPerTanggal.set(data.tglLahir, passwordHash);
-    siap.push({ ...data, passwordHash, harusGantiPassword: true });
+    siap.push({ ...data, passwordHash, passwordTeks: data.tglLahir, harusGantiPassword: true });
   }
   await prisma.$transaction([prisma.guru.createMany({ data: siap })]);
 }

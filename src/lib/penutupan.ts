@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
 import { ArgumenLog, dataLog } from './log';
 import { getPengaturan } from './settings';
-import { batasSelesaiUntukTutup } from './waktu';
+import { batasKumpul, toleransiSesi } from './waktu';
 
 export const INTERVAL_SAPU_MS = 5_000;
 
@@ -27,13 +27,15 @@ export async function sapuSesi(now = new Date()): Promise<number> {
   if (berjalan) return 0;
   berjalan = true;
   try {
-    const t = await getPengaturan();
-    const siap = await prisma.sesiUjian.findMany({
-      where: { ditutupAt: null, selesai: { lte: batasSelesaiUntukTutup(now, t) } },
-      select: { id: true },
+    const pengaturan = await getPengaturan();
+    // WAKTU-05: toleransi kumpul per sesi. Kandidat = sesi terbuka yang jam selesainya sudah lewat; batas pastinya dihitung per sesi.
+    const kandidat = await prisma.sesiUjian.findMany({
+      where: { ditutupAt: null, selesai: { lte: now } },
+      select: { id: true, selesai: true, toleransiKumpulMenit: true },
     });
     let ditutup = 0;
-    for (const sesi of siap) {
+    for (const sesi of kandidat) {
+      if (now < batasKumpul(sesi.selesai, toleransiSesi(sesi, pengaturan))) continue;
       if (await tutupSesi(sesi.id, now)) ditutup++;
     }
     return ditutup;

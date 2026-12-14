@@ -7,7 +7,7 @@ import { catatLog, konteksDari } from '@/lib/log';
 import { dataPantau } from '@/lib/pantau';
 import { aksesSesiPengawas } from '@/lib/pengawas';
 import { getPengaturan } from '@/lib/settings';
-import { faseSesi } from '@/lib/waktu';
+import { faseSesi, toleransiSesi } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,7 @@ export async function GET(_req: Request, { params }: Params) {
       ruang: ba?.ruang ?? '',
       catatan: ba?.catatan ?? '',
       finalAt: ba?.finalAt?.toISOString() ?? null,
-      fase: faseSesi(sesi, await getPengaturan()),
+      fase: faseSesi(sesi, toleransiSesi(sesi, await getPengaturan())),
       rekap,
     });
   } catch (e) {
@@ -46,7 +46,7 @@ export async function PUT(req: Request, { params }: Params) {
     if (tolakSimpan) throw new GalatApi(409, tolakSimpan);
     const final = b.final === true;
     if (final) {
-      const tolak = alasanTolakFinal(faseSesi(sesi, await getPengaturan()), statusLama);
+      const tolak = alasanTolakFinal(faseSesi(sesi, toleransiSesi(sesi, await getPengaturan())), statusLama);
       if (tolak) throw new GalatApi(409, tolak);
     }
     const ruang = String(b.ruang ?? '').trim().slice(0, BATAS_RUANG);
