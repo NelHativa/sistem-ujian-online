@@ -15,6 +15,7 @@ cp .env.example .env
 npm install
 npm run db:up          # PostgreSQL lokal di port 5432
 npm run db:deploy      # terapkan migrasi
+npm run db:generate    # buat Prisma Client
 npm run dev:reset      # hapus seluruh data, lalu isi data contoh
 npm run dev            # http://localhost:3000
 ```
@@ -29,6 +30,59 @@ sudo -u postgres psql -c "CREATE DATABASE ujian OWNER ujian;"
 ```
 
 `CREATEDB` dibutuhkan karena `prisma migrate dev` membuat database bayangan.
+
+### Cek kesiapan sistem
+
+Jalankan perintah ini untuk memastikan semua yang dibutuhkan sudah terpasang dan tersambung. Bila ada yang gagal, perbaiki dulu sebelum `npm run dev`.
+
+```bash
+# 1. Alat dasar
+node -v                  # v22 atau lebih baru (CI memakai v22)
+npm -v                   # muncul nomor versi
+git --version            # muncul nomor versi
+
+# 2. PostgreSQL
+psql --version           # muncul nomor versi (hanya bila dipasang langsung; Docker: docker ps, cari container db)
+pg_isready -h localhost -p 5432   # harus "accepting connections"; bila "no response", nyalakan PostgreSQL dulu
+
+# 3. Berkas proyek
+test -f .env && echo ".env ada" || echo ".env belum ada, jalankan: cp .env.example .env"
+test -d node_modules && echo "node_modules ada" || echo "node_modules belum ada, jalankan: npm install"
+
+# 4. Prisma dan database
+npx prisma -v | grep -E '^(prisma|@prisma/client) '   # kedua versi harus sama
+npx prisma validate      # harus "The schemas at prisma/schema are valid"
+npx prisma migrate status   # harus "Database schema is up to date!"; bila ada migrasi yang belum diterapkan, jalankan npm run db:deploy
+
+# 5. Kode (opsional, lebih lama)
+npm run typecheck        # tanpa error berarti Prisma Client sudah cocok dengan skema
+npm test                 # semua test harus lolos
+```
+
+Bila `npx prisma migrate status` gagal tersambung ke database, periksa `DATABASE_URL` di `.env` (user, password, port, dan nama database harus sesuai dengan PostgreSQL lokal) dan pastikan PostgreSQL menyala. Bila `npm run typecheck` menampilkan galat tentang kolom atau properti Prisma yang tidak ada, jalankan `npm run db:generate`.
+
+### Sebelum menjalankan web
+
+Jalankan urutan ini setiap kali habis `git pull`, pindah branch, atau menggabungkan branch lain, sebelum `npm run dev`:
+
+```bash
+sudo service postgresql start   # hanya bila PostgreSQL dipasang langsung dan belum menyala (Docker: npm run db:up)
+npm install                     # bila package.json atau package-lock.json berubah
+npm run db:deploy               # terapkan migrasi baru ke database
+npm run db:generate             # buat ulang Prisma Client agar mengenal kolom baru
+npm run dev                     # http://localhost:3000
+hostname -I                     # IP laptop untuk dibuka dari perangkat lain (lihat di bawah)
+```
+
+`npm run db:deploy` dan `npm run db:generate` wajib dijalankan berdua. `db:deploy` hanya mengubah database, sedangkan `db:generate` memperbarui kode client di `node_modules`. Keduanya tidak dijalankan otomatis oleh `npm run dev` maupun `npm install`. Bila salah satunya terlewat setelah ada migrasi baru, server dev menampilkan galat seperti `Unknown field ... for select statement` dari penjadwal, atau `Invalid time value` di halaman Pantau. Bila tidak ada migrasi baru, kedua perintah itu aman dijalankan dan tidak mengubah apa pun.
+
+Untuk mengecek apakah pull terakhir mengubah skema database:
+
+```bash
+git diff --stat HEAD@{1} HEAD -- prisma/schema/
+```
+
+Hentikan `npm run dev` lebih dulu (Ctrl+C) sebelum menjalankan `npm run db:generate`, lalu jalankan lagi setelahnya.
 
 **Akses dari perangkat lain di LAN.** `npm run dev` mendengarkan di `0.0.0.0:3000`, jadi HP atau laptop lain di jaringan yang sama bisa membukanya. Setiap kali selesai menjalankan `npm run dev`, cek dulu IP laptop:
 
@@ -52,6 +106,50 @@ Akun contoh, **hanya untuk pengembangan**. Daftar lengkapnya ada di `prisma/seed
 | Siswa Andi Pratama (XI IPA 1) | `/siswa` | `0081230001` | `20100315` |
 
 Halaman utama `/` hanya berisi pilihan Murid dan Guru. Admin tidak punya halaman login sendiri: form-nya muncul setelah logo sekolah di halaman utama diketuk 5 kali dalam 3 detik.
+
+### Melihat daftar akun lengkap (username dan password)
+
+Silakan merujuk ke file **`prisma/seed.ts`** untuk melihat semua akun contoh, atau ke **database PostgreSQL lokal** (tabel `Admin`, `Guru`, `Siswa`) untuk akun yang sedang berlaku, termasuk akun yang ditambahkan atau diubah lewat aplikasi.
+
+Aturan ID dan password akun contoh:
+
+| Peran | ID untuk login | Password awal | Letak di `prisma/seed.ts` |
+|---|---|---|---|
+| Admin (3 akun: `admin.utama`, `admin.x`, `admin.xi`) | `username` | `BinaTaruna2026` | konstanta `PASSWORD_ADMIN_CONTOH` dan bagian `// Admin` |
+| Guru (3 akun) | `nomorInduk` (NUPTK/NRG/NPK) | tanggal lahir `YYYYMMDD` (`tglLahir`) | bagian `// Guru` |
+| Siswa (40 akun, 4 kelas) | NISN, atau NIS bila NISN kosong | tanggal lahir `YYYYMMDD` (`tglLahir`) | objek `daftar` di bagian `// Siswa (fiktif)` |
+
+Contoh: siswa `['Andi Pratama', 'L', '20100315', '0081230001']` login dengan ID `0081230001` dan password `20100315`. NIS dibuat berurutan dari `nisAwal` kelasnya (mis. siswa pertama XI IPA 1 = `2324001`).
+
+Cara melihat akun yang ada di database, pilih salah satu:
+
+1. **Lewat aplikasi (paling mudah).** Login sebagai Admin Utama, lalu buka menu **Data master**. Tab Siswa dan Guru menampilkan ID dan password (kolom password guru hanya tampil untuk Admin Utama). Password admin tidak ditampilkan di mana pun.
+
+2. **Lewat Prisma Studio** (bisa di Linux, WSL, maupun Windows, tanpa `psql`):
+
+   ```bash
+   npx prisma studio      # lalu buka http://localhost:5555 dan pilih tabel Admin, Guru, atau Siswa
+   ```
+
+3. **Lewat `psql`** (data dari `DATABASE_URL` di `.env`; default user, password, dan database `ujian`):
+
+   ```bash
+   # Admin: password hanya tersimpan sebagai hash; akun contoh memakai BinaTaruna2026
+   PGPASSWORD=ujian psql -h localhost -U ujian -d ujian -c 'SELECT username, nama, peran, aktif FROM "Admin" ORDER BY id;'
+
+   # Guru: ID = nomorInduk
+   PGPASSWORD=ujian psql -h localhost -U ujian -d ujian -c 'SELECT "nomorInduk", nama, "tglLahir", "passwordTeks" FROM "Guru" ORDER BY id;'
+
+   # Siswa: ID = NISN atau NIS
+   PGPASSWORD=ujian psql -h localhost -U ujian -d ujian -c 'SELECT s.nisn, s.nis, s.nama, k.nama AS kelas, s."tglLahir", s."passwordTeks" FROM "Siswa" s JOIN "Kelas" k ON k.id = s."kelasId" ORDER BY k.nama, s."noUrut";'
+   ```
+
+Catatan:
+
+- `passwordTeks` adalah password yang sedang berlaku dalam bentuk terbaca. Kolom ini baru ada setelah migrasi `20261214120000_toleransi_sesi_password_teks` diterapkan (`npm run db:deploy`). Untuk data yang diisi sebelum migrasi itu, nilainya kosong; selama password belum di-reset, password-nya tetap tanggal lahir (`tglLahir`).
+- Bila password sudah diubah lewat Reset password atau Ganti password, yang berlaku adalah `passwordTeks`, bukan tanggal lahir.
+- Setelah `npm run dev:reset`, semua akun kembali seperti di `prisma/seed.ts`, dan akun yang ditambahkan lewat aplikasi ikut terhapus.
+- Semua akun ini fiktif dan **hanya untuk pengembangan**. Di produksi, Admin Utama dibuat dengan `npm run setup` dan akun lain diisi lewat Data master; jangan menyalin password produksi ke dokumen.
 
 ## Produksi
 
