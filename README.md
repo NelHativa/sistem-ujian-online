@@ -30,6 +30,14 @@ sudo -u postgres psql -c "CREATE DATABASE ujian OWNER ujian;"
 
 `CREATEDB` dibutuhkan karena `prisma migrate dev` membuat database bayangan.
 
+**Akses dari perangkat lain di LAN.** `npm run dev` mendengarkan di `0.0.0.0:3000`, jadi HP atau laptop lain di jaringan yang sama bisa membukanya. Setiap kali selesai menjalankan `npm run dev`, cek dulu IP laptop:
+
+```bash
+hostname -I            # mis. 192.168.1.14, lalu buka http://192.168.1.14:3000 dari perangkat lain
+```
+
+IP ini diberikan router lewat DHCP, jadi bisa berubah setelah router di-restart, setelah pindah antara Wi-Fi dan Ethernet, atau setelah laptop lama mati. Jangan mengandalkan IP lama, dan kabari tim alamat terbaru sebelum uji coba bersama. Supaya IP tetap, buat DHCP reservation untuk alamat MAC laptop di pengaturan router.
+
 `npm run dev:reset` (dan `npm run seed:dev`) menolak berjalan bila `NODE_ENV=production` atau host di `DATABASE_URL` bukan `localhost`, `127.0.0.1`, atau `db`. Argumen `--paksa` melewati penjagaan ini, jadi jangan dipakai sembarangan. Argumen `--mulai HH:MM` mengatur jadwal contoh relatif ke jam tersebut (WIB, hari ini).
 
 Opsional: `npm run penjadwal` menjalankan penjadwal sebagai proses terpisah. Pakai bersama `PENJADWAL_TERPISAH=1` di `.env`. Tanpa itu, penjadwal berjalan di dalam aplikasi.
