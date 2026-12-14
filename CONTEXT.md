@@ -4,18 +4,19 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan belum masuk git.
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push).
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-12 (Gusti)_
+_Terakhir diperbarui: 2026-12-14 (Gusti)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
 - `god-is-good` masih di `4d97f35` dan tertinggal 17 commit dari `main` (tidak punya commit sendiri). Aturan "bercabang dari `god-is-good`" (8 Des) tidak lagi diikuti dalam praktik; lihat Pertanyaan terbuka.
 - **`beta.6`** (branch kerja Jo, 10 Des) = `main` + `fd3f818` (`docs/List Problem 3.md`) + `b470b99` (perbaikan P3 Kelompok 1) + `df2b0fb` (P3-45, P3-52, P3-09) + `bdeca06` (`PETA-PROYEK.html` dan tautannya di `README.md`). Semuanya sudah di-push ke `origin/beta.6`, dan working tree bersih (11 Des).
 - **Branch `2` di fork `Falih16/sistem-ujian-online`** (laptop Gusti, 9 Des): fitur guru Gusti, yang sebelumnya berjalan di SQLite, digabung dengan `like-a-dragon` (`6c6186a`, yaitu `god-is-good` ditambah commit gelombang 1–2 Jo `58a6fe0`) lewat merge `9d8da6c`. Sesudahnya ada commit penyesuaian: `190bd1b` (konsep skema), `c3b34bf` (foto hitungan), `140b02a` (acak soal), `1c32629` (kolom Json), dan commit dokumen. `origin/2` ada di `140b02a`, dan commit sesudahnya belum di-push. Belum ada PR ke `god-is-good`.
-- **Salinan ZIP `beta.6` di laptop Gusti** (12 Des): `~\Downloads\sistem-ujian-online-beta.6\sistem-ujian-online-beta.6`, hasil unduhan ZIP, bukan clone (tanpa `.git`). Isinya `beta.6` sesudah `bdeca06` (`CONTEXT.md` di dalamnya bertanggal 11 Des); hash pastinya tidak diketahui. Saran #1 dan #2 dikerjakan di folder ini dan **belum masuk git mana pun**.
+- **Folder `~\Downloads\sistem-ujian-online-beta.6\sistem-ujian-online-beta.6` di laptop Gusti** (dulu salinan ZIP tanpa `.git`) kini berupa repo git dengan `origin` = fork `Falih16/sistem-ujian-online`, tanpa remote repo tim. `main` = `origin/main` di `d3b3551` (13 Des). Isinya: PR #1 (branch `2`), PR #2 (`beta.6`, commit `aba342a` 12 Des, berisi Saran #1 dan #2), `6af342f` (logo YASPEND dan favicon), dan `d3b3551` (typecheck CI untuk impor gambar). Belum dicek apakah isi ini sudah sampai ke repo tim `NelHativa`.
+- **Empat branch bertumpuk perbaikan List Problem 3 bagian Gusti** (14 Des, lokal, **belum di-push**): `main` → `gusti/guru-akses-guru` (`f930511`) → `gusti/guru-nomor-soal` (`87056ad`) → `gusti/guru-rekap-ringan` (`65ff22d`) → `gusti/guru-kerapian` (`2774524`). Setiap branch memuat branch sebelumnya, jadi PR-nya harus digabung berurutan. Isinya ada di tabel bagian Gusti. Working tree bersih, kecuali `CONTEXT.md` ini yang belum di-commit.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -37,6 +38,7 @@ _Terakhir diperbarui: 2026-12-12 (Gusti)_
   - Jangan `npm run build` selagi `npm run dev` berjalan di folder yang sama: keduanya memakai `.next`, dan server dev lalu membalas 500 (terjadi 12 Des). Pemulihannya: hentikan dev, hapus `.next`, lalu `npm run dev` lagi.
   - Server uji Claude di laptop ini: salinan proyek di folder scratchpad Claude (`node_modules` lewat junction, dilepas dengan `cmd /c rmdir`, jangan `rm -r`), `npm run build`, lalu `next start` di 127.0.0.1:3917 dengan `PENJADWAL_TERPISAH=1 COOKIE_SECURE=0`. Jawaban captcha dibaca lewat skrip Prisma kecil (tidak ada `psql` di Windows). Browser bawaan Claude tidak tersedia, tetapi Edge headless lewat DevTools protocol bisa dipakai untuk screenshot, klik, dan cetak PDF. Selama pengujian, distro WSL dijaga hidup dengan `wsl -d Ubuntu-26.04 -- sleep 1200` di latar belakang.
   - Data lokal (12 Des): paket yang bisa diekspor PDF hanya paket 2 (Final, guru `161234567890`, sesi 4 ditutup) dan paket 4 (Final, Maria, sesi 1 ditutup). Tidak ada paket Final yang berisi rumus atau gambar; gambar hanya ada di paket 1 (Draf, Rina).
+  - Uji ke DB tanpa server (13–14 Des): route handler dipanggil langsung dari file vitest sementara `tests/_*.test.ts` ke PostgreSQL lokal (mis. uji paralel penomoran soal, pembanding riwayat kunci, snapshot rekap/leger/analisis). File itu disimpan di scratchpad Claude dan tidak di-commit. Suite biasa dijalankan dengan `npx vitest run --exclude "tests/_*"` bila file sementara sedang ada di `tests/`. Data uji (soal, log kunci, peserta susulan) dihapus lagi, dan tanda `harusGantiPassword` guru id 2 yang dipasang sementara sudah dikembalikan ke `false`.
 - `data/ujian.db*` dan `.next/` lama adalah sisa demo 26 Nov dan tidak dipakai lagi.
 
 ## Status per bagian
@@ -138,7 +140,7 @@ Temuan terbuka di bagian Jo (belum diubah, menunggu keputusan Jo):
 
 ### Gusti: guru
 
-Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah sudah di-commit, kecuali Saran #1 dan #2 (12 Des, di salinan ZIP `beta.6`, lihat Git).
+Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah sudah di-commit. Saran #1 dan #2 masuk lewat `aba342a` (PR #2 ke `main` fork `Falih16`, 12 Des). Perbaikan List Problem 3 (13–14 Des) ada di tabel kedua.
 
 | # | Tugas | Status |
 |---|---|---|
@@ -156,9 +158,31 @@ Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah s
 | 12 | Lapisan gelap tidak menutup layar | Selesai. `[data-masuk]` memakai `backwards`, dan lapisan layar penuh (Pratinjau, Modal, token besar di Pantau, pembesar gambar, lampiran) dirender lewat `<Portal>` |
 | 13 | Hak akses gambar soal | Selesai. `bolehLihatGambar()` (`src/lib/aksesGambar.ts`) untuk `/api/gambar/[nama]` hanya meloloskan guru pemilik paket, guru pengampu (untuk koreksi), pengunggah, admin sesuai grup, dan siswa yang sedang mengerjakan. Selain itu dijawab 404. Filternya diperbaiki untuk kolom Json PostgreSQL pada 9 Des. Entri `.svg` sengaja dipertahankan karena gambar contoh di seed berformat SVG, dan CSP route itu memblokir skrip |
 | 14 | Hapus "demo" di halaman guru | Selesai. Teks "demo" sudah tidak ada di `src/app/guru`, `src/components/guru`, dan `api/guru` (dicek dengan grep 9 Des) |
-| 15 | Test hak akses guru dan penilaian | Sebagian. Test penilaian sudah ada: `tests/aturan.test.ts` (skor sebagian PGK, koreksi per nomor), `tests/aturanNilai.test.ts` (kunci nilai, leger), `tests/analisisButir.test.ts`, `tests/imporSoal.test.ts`, dan `tests/nomorLayar.test.ts`. Test hak akses guru belum, karena route memakai alias `@/` yang belum dikenali vitest. Sebaiknya digabung dengan kerangka test integrasi Jo #10 |
-| Saran #2 | Ekspor PDF soal | Selesai (12 Des), **belum di-commit**. `src/lib/cetakSoal.ts` (+ `tests/cetakSoal.test.ts`), halaman `guru/(app)/paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol Ekspor PDF di `EditorPaket.tsx`. Diuji lewat server uji: paket 2 → 200 dan `?kunci=1` menambah kunci, paket Draf → "belum tersedia", paket guru lain dan id tidak sah → 404. PDF 3 halaman A4 dicetak lewat Edge. **Belum dicek:** rumus KaTeX dan gambar di PDF |
-| Saran #1 | Halaman pilih peran + login admin tersembunyi | Selesai (12 Des), **belum di-commit**, belum dicek di HP. Dikerjakan Gusti, tetapi file intinya milik Jo dan Raka (lihat catatan 12 Des di bawah). Diuji lewat server uji dan Edge headless (4 ketukan tidak membuka, 5 ketukan cepat membuka form admin) |
+| 15 | Test hak akses guru dan penilaian | Sebagian. Test penilaian sudah ada: `tests/aturan.test.ts` (skor sebagian PGK, koreksi per nomor), `tests/aturanNilai.test.ts` (kunci nilai, leger, pemilihan baris susulan), `tests/analisisButir.test.ts`, `tests/imporSoal.test.ts`, dan `tests/nomorLayar.test.ts`. Sejak 14 Des (branch `gusti/guru-*`) ada juga `tests/penjagaGuru.test.ts`: 9 route guru menolak akun wajib ganti password (403) dan tanpa login (401) sebelum query data, plus pindaian `guruLogin(` di `api/guru/**`. Ada pula `tests/aturanPenugasan.test.ts`, `tests/nomorSoal.test.ts`, dan `tests/normalSoal.test.ts`. **Belum:** test hak akses yang butuh data di DB (guru pengampu vs bukan, paket milik guru lain), menunggu keputusan test ber-DB (Pertanyaan terbuka) |
+| Saran #2 | Ekspor PDF soal | Selesai (12 Des), di-commit di `aba342a`. `src/lib/cetakSoal.ts` (+ `tests/cetakSoal.test.ts`), halaman `guru/(app)/paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol Ekspor PDF di `EditorPaket.tsx`. Diuji lewat server uji: paket 2 → 200 dan `?kunci=1` menambah kunci, paket Draf → "belum tersedia", paket guru lain dan id tidak sah → 404. PDF 3 halaman A4 dicetak lewat Edge. **Belum dicek:** rumus KaTeX dan gambar di PDF |
+| Saran #1 | Halaman pilih peran + login admin tersembunyi | Selesai (12 Des), di-commit di `aba342a`, **belum dicek di HP**. Dikerjakan Gusti, tetapi file intinya milik Jo dan Raka (lihat catatan 12 Des di bawah). Diuji lewat server uji dan Edge headless (4 ketukan tidak membuka, 5 ketukan cepat membuka form admin) |
+
+**Perbaikan dari `docs/List Problem 3.md`, butir yang pemiliknya hanya Gusti** (13–14 Des, branch bertumpuk, lokal, **belum di-push**). Butir bersama (pemilik "Gusti, Raka", "Jo, Gusti", atau "Semua") tidak dikerjakan. Kolom Status di dokumen itu sudah diisi.
+
+| No | Isi | Branch, hasil uji |
+|---|---|---|
+| P3-17 | `aksesGuru()` di `src/lib/guruApi.ts`, dipakai 7 route yang sebelumnya memanggil `guruLogin()` langsung, `aksesPaket()`, dan `aksesSesiPengawas()`. Route `soal/[id]` kini memeriksa login sebelum mencari soal (temuan tinjauan akhir; sebelumnya id yang tidak ada dijawab 404, bukan 401/403). Juga menutup bagian guru dari P3-03 | `gusti/guru-akses-guru`. Di server uji, guru yang wajib ganti password mendapat 403 di ketujuh route, dan datanya tidak berubah |
+| P3-37 | `mengampuKelas()` dan `mengajarMapel()` di `src/lib/aturanPenugasan.ts` menggantikan 12 `penugasan.some(...)`. `api/lampiran/[id]` (Jo) dan `aksesGambar.ts` tidak diubah | `gusti/guru-akses-guru` |
+| P3-49 | Tambah, impor, dan hapus soal berjalan dalam transaksi dengan `kunciBarisPaket()` (`SELECT … FOR UPDATE` pada baris paket, `src/lib/paket.ts`). Penomoran ulang lewat `rencanaNomorUlang()` (`src/lib/aturanSoal.ts`) | `gusti/guru-nomor-soal`. Uji paralel 10 tambah + 1 impor + 1 hapus, 5 putaran: nomor tetap 1..N; kode lama menghasilkan nomor kembar. DB lokal tidak punya nomor kembar |
+| P3-48 | `riwayatKunci()` menyaring kelas di DB (filter Json `path: ['kelasId']`) | `gusti/guru-nomor-soal`. Pembanding: hasil identik; pada kasus 250 log kelas lain, kode lama 0 baris dan kode baru 10 baris |
+| P3-47, P3-38 | `pesertaKelas()` (ringan, tanpa soal dan jawaban) dan `rekapKelas()` (query paralel, `idInduk()`, `Map`) di `src/lib/rekap.ts`. Leger, kunci nilai, dan navigasi koreksi memakai `pesertaKelas()`. Analisis dan koreksi kelas memakai data rekap | `gusti/guru-rekap-ringan`. Snapshot rekap, leger, dan analisis di DB lokal identik sebelum dan sesudah |
+| T-1 (baru, SUS-04) | `pilihPesertaPerSiswa()` (`src/lib/aturanNilai.ts`) memakai baris susulan yang diikuti siswa; bila tidak ada, susulan terakhir menurut jam mulai sesi. Sebelumnya, siswa yang tidak hadir di reguler dan susulan-1 lalu ikut susulan-2 tampil "Tidak hadir" | `gusti/guru-rekap-ringan`, commit tersendiri `c06e742` (bisa di-revert). **Mengubah perilaku**: perlu konfirmasi Gusti dan tinjauan Raka (leger admin) |
+| P3-30, P3-34 | `LABEL_TIPE_SOAL` di `EditorPaket.tsx`/`FormKoreksi.tsx` (lencana "PG kompleks" menjadi "Pilihan ganda kompleks"), dan `namaAman()` di `normalSoal()` | `gusti/guru-kerapian` |
+
+Hasil uji terakhir (14 Des): `/cek` di `gusti/guru-kerapian` lolos (typecheck, 355/355 test di UTC dan WIB, build). Di ujung tiap tahap: typecheck lolos dengan 345, 349, dan 353 test. Tinjauan akhir seluruh branch oleh subagen: tidak ada temuan kritis, satu temuan penting (`soal/[id]`) sudah diperbaiki.
+
+Temuan terbuka di bagian Gusti (minor dari tinjauan akhir, belum dikerjakan):
+- Finalisasi paket (`PATCH` aksi `FINAL`) dan cek Draf di tambah soal belum berada di dalam `kunciBarisPaket()`. Bila "Finalkan" dan "Tambah soal" ditekan bersamaan dari dua tab, soal yang belum divalidasi bisa masuk ke paket Final.
+- Hapus soal menomori ulang dengan satu `UPDATE` per baris dalam transaksi interaktif (batas waktu bawaan 5 detik). Aman untuk DB di VPS yang sama, tetapi bila DB di Supabase, paket 300 soal bisa melewati batas waktu itu. Bisa diganti dengan satu `UPDATE nomor = nomor - 1`.
+- Pindaian di `tests/penjagaGuru.test.ts` hanya memastikan tidak ada `guruLogin(` di route. Route baru yang tanpa penjaga sama sekali tetap lolos.
+- Konvensi baru belum dicatat di `CLAUDE.md`: setiap kode yang menambah atau menghapus soal wajib memanggil `kunciBarisPaket()` di transaksi yang sama (penting untuk bank soal #2), dan `pesertaKelas()` dipakai bila skor tidak dibutuhkan.
+- `pesertaKelas()` memuat ulang sesi yang sudah dimuat pemanggilnya.
+- `/api/gambar` (`aksesGambar.ts`) belum menolak akun yang wajib ganti password. `api/rekap` sudah menolaknya, tetapi mencari sesi dan kelas sebelum memeriksa login, sehingga balasan 404 atau 403 membocorkan ada-tidaknya id.
 
 **Catatan ketergantungan dari Gusti (9 Des), mohon ditinjau Jo:**
 - `src/app/api/lampiran/[id]/route.ts`: ditambah izin untuk guru pengampu, yaitu guru yang mengajar mapel paket itu di kelas siswa. Aturannya sama dengan hak membuka halaman koreksi. Tanpa ini, guru pengampu yang bukan pembuat paket bisa membuka halaman koreksi, tetapi fotonya ditolak 403.
@@ -170,6 +194,11 @@ Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah s
 - Jo: `src/app/page.tsx` kini halaman pilih peran (`src/components/PilihPeran.tsx`). Login siswa pindah ke file baru `src/app/siswa/page.tsx` (isi lama `page.tsx`), dan siswa yang masih login tetap diarahkan dari `/` ke `/ujian`. Tautan "Login kembali" di `AlurUjian.tsx` kini ke `/siswa`. Aturan ketukan ada di `src/lib/ketukRahasia.ts`. Baris kepemilikan Jo di `CLAUDE.md` ditambah `src/app/siswa/`.
 - Raka: di `src/lib/auth.ts`, `LOGIN_PERAN` = `/siswa`, `/guru`, `/` (admin), dan `wajibAdmin()` memanggil `notFound()` (bukan redirect), jadi semua halaman admin menjawab 404 bagi yang belum login. `src/app/admin/page.tsx` dihapus. Logout admin dan `/ganti-password/admin` kini kembali ke `/`. `scripts/setup-produksi.ts` mencetak cara login admin. `api/auth/login` (captcha, batas percobaan) tidak diubah.
 - Semua: bookmark `/admin` tidak berlaku lagi. Admin masuk dari `/` dengan mengetuk logo sekolah 5 kali dalam 3 detik.
+
+**Catatan ketergantungan dari Gusti (14 Des, List Problem 3), mohon ditinjau Raka:**
+- `src/lib/leger.ts`: query paralel, dan setiap mapel memakai `pesertaKelas()`. T-1 (`c06e742`) mengubah baris susulan yang dipakai leger admin.
+- `api/admin/leger` belum menolak akun yang wajib ganti password. Ini bagian Raka dari P3-03, tidak diubah.
+- Konsep skema opsional, **belum dibuat**: `@@unique([paketId, nomor])` di `Soal`, dengan migrasi yang lebih dulu menomori ulang nomor kembar (`ROW_NUMBER()`). Migrasi ini sekaligus menambah indeks di `paketId` (bagian P3-51).
 
 ## Keputusan & batasan
 
@@ -187,6 +216,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Saran dan masukan di luar analisis kode dicatat di `docs/PERMASALAHAN-DAN-SARAN.md` dengan nomor `Saran #N`, dan nomor itu dirujuk di komentar kode selama PRD belum ada (12 Des).
 - Saran #1 (keputusan Gusti, 12 Des): `/` menjadi halaman pilih peran, dengan Murid di atas dan Guru di bawah. Admin tidak punya halaman login; form-nya muncul setelah logo diketuk 5 kali dalam 3 detik. Cara ini hanya penyamar, keamanannya tetap dari password, captcha, dan batas percobaan.
 - Saran #2 (keputusan Gusti, 12 Des): ekspor PDF soal hanya untuk pemilik paket, dan hanya bila paket Final dan semua sesi yang memakainya sudah ditutup. PDF dibuat lewat dialog cetak browser (tanpa pustaka PDF), kunci jawaban opsional, urutan mengikuti paket asli, dan tidak dicatat di log.
+- Perbaikan List Problem 3 bagian Gusti (keputusan Gusti, 13 Des): hanya butir yang pemiliknya Gusti seorang, ditambah butir bagian C yang semua filenya milik Gusti (P3-30, 34, 37, 38). Pekerjaannya dibagi empat tahap, satu branch dan satu PR per tahap. Branch-nya bertumpuk karena Tahap 3 mengubah baris yang juga diubah Tahap 1. Push dan PR hanya setelah Gusti menyetujui (14 Des: "lanjutkan tanpa push").
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
 
 ## Pertanyaan terbuka
@@ -202,7 +232,9 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
 - Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
 - Test yang butuh PostgreSQL (hak akses Gusti #15/Raka #20, integrasi Jo #10): dijadikan bagian `npm test` (CI sudah punya DB) atau dipisah supaya laptop tanpa DB tetap bisa menjalankan test murni?
-- Saran #1 dan #2 ada di salinan ZIP tanpa git. Dipindah ke branch mana, dan oleh siapa? Usulnya dua PR terpisah: Saran #1 ditinjau Jo dan Raka, Saran #2 ditinjau Jo (karena Gusti yang mengerjakan).
+- Saran #1 dan #2 sudah masuk `main` fork `Falih16` lewat PR #2 (`aba342a`, 12 Des), digabung bersama perubahan lain dalam satu commit. Yang belum: apakah sudah sampai repo tim `NelHativa`, dan tinjauan Jo dan Raka untuk Saran #1 serta Jo untuk Saran #2.
+- T-1 (`c06e742`): siswa yang tidak hadir di reguler dan susulan-1, lalu ikut susulan-2, kini memakai nilai susulan-2 di rekap, leger, dan kunci nilai. Dipertahankan atau di-revert? (Gusti memutuskan, Raka meninjau karena leger admin ikut berubah)
+- Empat branch `gusti/guru-*`: kapan di-push, dan PR-nya ke mana (`main` fork `Falih16` atau repo tim)?
 - Apakah ekspor PDF soal perlu dibuka juga untuk guru pengampu yang bukan pemilik paket, atau untuk admin? Sekarang hanya pemilik paket.
 
 ## Glosarium
@@ -232,6 +264,26 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-14: Perbaikan List Problem 3 bagian Gusti (Gusti, 13–14 Des)
+
+- **Cara kerja:** analisis butir `docs/List Problem 3.md` yang pemiliknya hanya Gusti, lalu rencana empat tahap yang disetujui Gusti. Claude mengerjakan sendiri setiap task dengan TDD dan mencatat progres di ledger sementara yang di-gitignore (sudah dihapus; keputusan pentingnya dipindah ke file ini). Di akhir, seluruh branch ditinjau satu subagen.
+- **Dikerjakan:**
+  - Semua butir terbukti masih ada di `main` `d3b3551`, ditambah satu temuan baru (T-1). Rincian dan hasil ujinya ada di tabel bagian Gusti.
+  - Tahap 1 (P3-17, P3-37), Tahap 2 (P3-49, P3-48), Tahap 3 (P3-47, P3-38, T-1), dan Tahap 4 (P3-30, P3-34): 14 commit di empat branch bertumpuk `gusti/guru-*`. Dokumen diperbarui: Status di `docs/List Problem 3.md`, butir Otorisasi di `CLAUDE.md`, dan `PETA-PROYEK.html`.
+  - Tinjauan akhir: satu temuan penting (route `soal/[id]` mencari soal sebelum memeriksa login) diperbaiki di Tahap 1 (`f930511`). Ketiga branch di atasnya lalu di-rebase; head lamanya `b900aa3`, `9bfc689`, dan `9c2fa1e`.
+  - `/cek` di ujung tumpukan lolos: typecheck, 355/355 test di UTC dan WIB, dan build.
+- **Belum selesai:**
+  - Keempat branch belum di-push dan belum ada PR, sesuai permintaan Gusti.
+  - T-1 perlu keputusan Gusti dan tinjauan Raka.
+  - Temuan minor dari tinjauan akhir (lihat "Temuan terbuka di bagian Gusti").
+  - Konsep indeks unik nomor soal belum dibuat (opsional, ditinjau Raka).
+  - Tampilan lencana "Pilihan ganda kompleks" di layar sempit belum dicek lewat screenshot.
+  - `CONTEXT.md` ini belum di-commit.
+- **Berikutnya:**
+  1. Gusti memutuskan T-1 (pertahankan atau revert `c06e742`) dan tujuan PR, lalu push keempat branch dan buat PR yang digabung berurutan: akses-guru → nomor-soal → rekap-ringan → kerapian. Raka ikut meninjau `rekap-ringan` (`leger.ts`).
+  2. Kerjakan temuan minor sebagai lanjutan kecil, terutama kunci baris paket saat finalisasi dan penomoran ulang dengan satu `UPDATE`.
+  3. Catat konvensi `kunciBarisPaket()` dan `pesertaKelas()` di `CLAUDE.md` sebelum mulai bank soal (#2).
 
 ### 2026-12-12: Saran #1 halaman pilih peran + login admin tersembunyi, Saran #2 ekspor PDF soal (Gusti)
 

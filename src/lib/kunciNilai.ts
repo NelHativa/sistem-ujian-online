@@ -14,22 +14,25 @@ export async function kunciNilaiKelas(sesi: { id: number; sesiIndukId: number | 
   return sk?.nilaiDikunciAt ? { sejak: sk.nilaiDikunciAt, oleh: sk.nilaiDikunciOleh ?? '' } : null;
 }
 
-/** Riwayat kunci dan buka kunci satu kelas, terbaru dulu (dari log aktivitas). */
+/**
+ * Riwayat kunci dan buka kunci satu kelas, terbaru dulu (dari log aktivitas).
+ * P3-48: kelas disaring di database (path Json `kelasId`), bukan dari 200 log terakhir seluruh sesi,
+ * jadi riwayat satu kelas tidak terpotong oleh log kelas lain.
+ */
 export async function riwayatKunci(sesiIndukId: number, kelasId: number, batas = 10) {
   const log = await prisma.logAktivitas.findMany({
-    where: { sesiId: sesiIndukId, kode: { in: ['NILAI_DIKUNCI', 'KUNCI_NILAI_DIBUKA'] } },
+    where: { sesiId: sesiIndukId, kode: { in: ['NILAI_DIKUNCI', 'KUNCI_NILAI_DIBUKA'] }, data: { path: ['kelasId'], equals: kelasId } },
     orderBy: { id: 'desc' },
-    take: 200,
+    take: batas,
   });
-  return log
-    .map((l) => ({ l, d: objekJson(l.data) }))
-    .filter(({ d }) => d.kelasId === kelasId)
-    .slice(0, batas)
-    .map(({ l, d }) => ({
+  return log.map((l) => {
+    const d = objekJson(l.data);
+    return {
       id: l.id,
       waktu: l.waktu.toISOString(),
       kode: l.kode,
       oleh: typeof d.guru === 'string' ? d.guru : '',
       alasan: typeof d.alasan === 'string' ? d.alasan : null,
-    }));
+    };
+  });
 }

@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import { labelPeriode, periodeSesi, samaPeriode, susunLeger, urutPeriode, type Periode, type SelLeger } from './aturanNilai';
 import { prisma } from './db';
 import { jam, LABEL_JENIS_UJIAN, tanggal } from './format';
-import { rekapKelas } from './rekap';
+import { pesertaKelas } from './rekap';
 import { getPengaturan } from './settings';
 
 export type KolomLeger = {
@@ -30,37 +30,41 @@ export async function daftarPeriodeKelas(kelasId: number) {
 }
 
 export async function legerKelas(kelasId: number, periode: Periode, jenis: string) {
-  const kelas = await prisma.kelas.findUniqueOrThrow({ where: { id: kelasId } });
-  const siswa = await prisma.siswa.findMany({ where: { kelasId }, orderBy: { noUrut: 'asc' }, select: { id: true, noUrut: true, nama: true, nis: true } });
-  const semua = await prisma.sesiUjian.findMany({
-    where: { tipe: 'REGULER', kelas: { some: { kelasId } }, paket: { jenisUjian: jenis } },
-    include: { paket: { include: { mapel: true } }, kelas: { where: { kelasId } } },
-    orderBy: { mulai: 'asc' },
-  });
+  const [kelas, siswa, semua] = await Promise.all([
+    prisma.kelas.findUniqueOrThrow({ where: { id: kelasId } }),
+    prisma.siswa.findMany({ where: { kelasId }, orderBy: { noUrut: 'asc' }, select: { id: true, noUrut: true, nama: true, nis: true } }),
+    prisma.sesiUjian.findMany({
+      where: { tipe: 'REGULER', kelas: { some: { kelasId } }, paket: { jenisUjian: jenis } },
+      include: { paket: { include: { mapel: true } }, kelas: { where: { kelasId } } },
+      orderBy: { mulai: 'asc' },
+    }),
+  ]);
   const perMapel = new Map<number, typeof semua>();
   for (const s of semua) {
     if (samaPeriode(periodeSesi(s), periode)) perMapel.set(s.paket.mapelId, [...(perMapel.get(s.paket.mapelId) ?? []), s]);
   }
-  const kolom: KolomLeger[] = [];
-  for (const daftar of perMapel.values()) {
-    const s = daftar[daftar.length - 1];
-    // Rekap sudah memakai baris susulan untuk siswa yang ikut susulan (SUS-04).
-    const r = await rekapKelas(s.id, kelasId);
-    const nilai = new Map<number, SelLeger>();
-    for (const b of r.baris) {
-      nilai.set(b.siswa.id, b.nilaiAkhir != null ? { keadaan: 'NILAI', nilai: b.nilaiAkhir } : b.jamMasuk ? { keadaan: 'BELUM_DINILAI' } : { keadaan: 'TIDAK_HADIR' });
-    }
-    kolom.push({
-      mapelId: s.paket.mapelId,
-      mapel: s.paket.mapel.nama,
-      sesiId: s.id,
-      guru: r.guruPengampu,
-      ditutup: !!s.ditutupAt,
-      dikunci: !!s.kelas[0]?.nilaiDikunciAt,
-      jumlahSesi: daftar.length,
-      nilai,
-    });
-  }
+  // P3-47: leger hanya butuh kehadiran dan Nilai Akhir, jadi memakai pesertaKelas() (tanpa soal dan jawaban), semua mapel bersamaan.
+  const kolom: KolomLeger[] = await Promise.all(
+    [...perMapel.values()].map(async (daftar) => {
+      const s = daftar[daftar.length - 1];
+      // pesertaKelas() sudah memakai baris susulan untuk siswa yang ikut susulan (SUS-04).
+      const r = await pesertaKelas(s.id, kelasId);
+      const nilai = new Map<number, SelLeger>();
+      for (const b of r.baris) {
+        nilai.set(b.siswa.id, b.nilaiAkhir != null ? { keadaan: 'NILAI', nilai: b.nilaiAkhir } : b.jamMasuk ? { keadaan: 'BELUM_DINILAI' } : { keadaan: 'TIDAK_HADIR' });
+      }
+      return {
+        mapelId: s.paket.mapelId,
+        mapel: s.paket.mapel.nama,
+        sesiId: s.id,
+        guru: r.guruPengampu,
+        ditutup: !!s.ditutupAt,
+        dikunci: !!s.kelas[0]?.nilaiDikunciAt,
+        jumlahSesi: daftar.length,
+        nilai,
+      };
+    }),
+  );
   kolom.sort((a, b) => a.mapel.localeCompare(b.mapel, 'id'));
   return { kelas, siswa, kolom, baris: susunLeger(siswa, kolom) };
 }

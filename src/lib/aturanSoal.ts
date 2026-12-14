@@ -26,3 +26,13 @@ export function masalahIsiSoal(s: IsiSoal): string[] {
   if (s.tipe === 'BS' && benar !== 1) masalah.push('tentukan kunci Benar atau Salah.');
   return masalah;
 }
+
+/**
+ * P3-49: nomor soal yang harus diubah agar paket kembali bernomor 1..N tanpa celah atau kembar.
+ * Masukan sudah terurut (nomor, id). Keluaran hanya soal yang nomornya berubah, urut naik.
+ * Menutup celah setelah hapus selalu menurunkan nomor, jadi urutan naik tetap aman bila kelak
+ * ada indeks unik (paketId, nomor); nomor kembar hanya mungkin ada sebelum indeks itu dipasang.
+ */
+export function rencanaNomorUlang(soal: readonly { id: number; nomor: number }[]): { id: number; nomor: number }[] {
+  return soal.flatMap((s, i) => (s.nomor === i + 1 ? [] : [{ id: s.id, nomor: i + 1 }]));
+}

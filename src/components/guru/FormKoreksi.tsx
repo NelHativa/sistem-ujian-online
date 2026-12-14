@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { DaftarLampiran, type Lampiran, TombolLampiran } from '@/components/LampiranHitungan';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
-import { angkaDesimal, bacaAngkaDesimal, isianAngka, jam, tanggalJam } from '@/lib/format';
+import { angkaDesimal, bacaAngkaDesimal, isianAngka, jam, LABEL_TIPE_SOAL, tanggalJam } from '@/lib/format';
 
 type Soal = {
   id: number;
@@ -50,8 +50,6 @@ type Props = {
   berikutnya: string | null;
   posisi: string;
 };
-
-const LABEL: Record<string, string> = { PG: 'Pilihan ganda', PGK: 'PG kompleks', BS: 'Benar/Salah', ESAI: 'Esai' };
 
 /** Akses foto lembar hitungan langsung di samping jawaban soal hitungan, plus nomor soal itu di kertas siswa. */
 function FotoHitunganSoal({ lampiran, nomor, nomorSiswa }: { lampiran: Lampiran[]; nomor: number; nomorSiswa: number | null }) {
@@ -170,7 +168,7 @@ export function FormKoreksi(p: Props) {
           <article key={s.id} className="kartu p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy font-heading text-sm font-bold text-white">{s.nomor}</span>
-              <span className="lencana bg-slate-100 text-slate-700">{LABEL[s.tipe]}</span>
+              <span className="lencana bg-slate-100 text-slate-700">{LABEL_TIPE_SOAL[s.tipe]}</span>
               <span className="lencana bg-slate-100 text-slate-700">Bobot {s.bobot}</span>
               {s.hitungan && (
                 <span className="lencana bg-amber-100 text-amber-800">

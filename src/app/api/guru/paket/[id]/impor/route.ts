@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { GalatApi, aksesPaket, jawabGalatApi } from '@/lib/guruApi';
 import { bacaFileSoal } from '@/lib/imporSoal';
 import { catatLog, konteksDari } from '@/lib/log';
+import { kunciBarisPaket } from '@/lib/paket';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -33,6 +34,7 @@ export async function POST(req: Request, { params }: Ctx) {
     }
     if (!lolos.length) throw new GalatApi(400, 'Tidak ada soal yang lolos pemeriksaan untuk disimpan.');
     await prisma.$transaction(async (tx) => {
+      await kunciBarisPaket(tx, id); // P3-49: bergiliran dengan tambah/hapus soal pada paket yang sama
       const max = await tx.soal.aggregate({ where: { paketId: id }, _max: { nomor: true } });
       let nomor = max._max.nomor ?? 0;
       for (const s of lolos) {

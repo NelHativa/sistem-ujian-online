@@ -61,3 +61,27 @@ export function susunLeger<S extends { id: number }>(siswa: S[], kolom: { nilai:
     return { siswa: s, sel, rataRata, jumlahNilai: ada.length };
   });
 }
+
+/**
+ * Baris peserta yang dipakai rekap untuk tiap siswa (SUS-04, P3-47). Di antara baris susulan, yang diikuti siswa (punya jamMasuk)
+ * diutamakan; bila tidak ada, susulan terakhir (T-1: siswa yang tidak hadir di reguler dan susulan-1 lalu ikut susulan-2 memakai
+ * susulan-2). Siswa tanpa baris susulan memakai baris pertama. "Terakhir" mengikuti urutan `peserta` (pemanggil mengurutkan
+ * menurut jam mulai sesi). Urutan hasil mengikuti `siswa`; siswa tanpa baris peserta dilewati. Satu kali lewat dengan Map.
+ */
+export function pilihPesertaPerSiswa<S extends { id: number }, P extends { siswaId: number; sesiId: number; jamMasuk: Date | null }>(
+  siswa: readonly S[],
+  peserta: readonly P[],
+  tipeSesi: ReadonlyMap<number, string>,
+): { siswa: S; peserta: P }[] {
+  // 0 = reguler, 1 = susulan tidak diikuti, 2 = susulan diikuti. Peringkat sama: reguler tetap yang pertama, susulan diganti yang terakhir.
+  const peringkat = (p: P) => (tipeSesi.get(p.sesiId) !== 'SUSULAN' ? 0 : p.jamMasuk ? 2 : 1);
+  const pilihan = new Map<number, P>();
+  for (const p of peserta) {
+    const ada = pilihan.get(p.siswaId);
+    if (!ada || peringkat(p) > peringkat(ada) || (peringkat(p) > 0 && peringkat(p) === peringkat(ada))) pilihan.set(p.siswaId, p);
+  }
+  return siswa.flatMap((s) => {
+    const p = pilihan.get(s.id);
+    return p ? [{ siswa: s, peserta: p }] : [];
+  });
+}

@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
+import { rencanaNomorUlang } from '@/lib/aturanSoal';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesPaket, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { GalatApi, aksesGuru, aksesPaket, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { kunciBarisPaket } from '@/lib/paket';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 async function soalDanAkses(id: number) {
+  // P3-17: tolak akun yang belum login atau wajib ganti password sebelum mencari soal, supaya ada-tidaknya id tidak bocor.
+  const login = await aksesGuru();
   const soal = await prisma.soal.findUnique({ where: { id } });
   if (!soal) throw new GalatApi(404, 'Soal tidak ditemukan.');
-  await aksesPaket(soal.paketId, true);
+  await aksesPaket(soal.paketId, true, login);
   return soal;
 }
 
@@ -41,9 +45,14 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   try {
     const id = Number((await params).id);
     const soal = await soalDanAkses(id);
-    await prisma.soal.delete({ where: { id } });
-    const sisa = await prisma.soal.findMany({ where: { paketId: soal.paketId }, orderBy: { nomor: 'asc' } });
-    for (const [i, s] of sisa.entries()) if (s.nomor !== i + 1) await prisma.soal.update({ where: { id: s.id }, data: { nomor: i + 1 } });
+    // P3-49: hapus dan penomoran ulang dalam satu transaksi dengan baris paket terkunci.
+    await prisma.$transaction(async (tx) => {
+      await kunciBarisPaket(tx, soal.paketId);
+      const { count } = await tx.soal.deleteMany({ where: { id } });
+      if (!count) throw new GalatApi(404, 'Soal tidak ditemukan.'); // sudah dihapus permintaan lain
+      const sisa = await tx.soal.findMany({ where: { paketId: soal.paketId }, select: { id: true, nomor: true }, orderBy: [{ nomor: 'asc' }, { id: 'asc' }] });
+      for (const u of rencanaNomorUlang(sisa)) await tx.soal.update({ where: { id: u.id }, data: { nomor: u.nomor } });
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return jawabGalatApi(e);

@@ -2,6 +2,7 @@ import { TipeSoal } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { PESAN_GANTI_PASSWORD_API, guruLogin } from './auth';
 import { paketMilikGuru } from './paket';
+import { namaAman } from './unggahan';
 
 export class GalatApi extends Error {
   constructor(
@@ -18,11 +19,23 @@ export function jawabGalatApi(e: unknown) {
   return NextResponse.json({ pesan: 'Terjadi kesalahan di server.' }, { status: 500 });
 }
 
-/** Guru pemilik paket; bila `ubah`, paket harus Draf (Final harus dibatalkan dulu). */
-export async function aksesPaket(paketId: number, ubah: boolean) {
+/**
+ * Penjaga API guru (P3-17): guru aktif yang sudah login dan tidak sedang wajib ganti password (Raka #16).
+ * Semua route `api/guru/**` memakai ini, langsung atau lewat aksesPaket()/aksesSesiPengawas(); jangan memanggil guruLogin() sendiri.
+ */
+export async function aksesGuru() {
   const a = await guruLogin();
   if (!a) throw new GalatApi(401, 'Harus login sebagai guru.');
   if (a.guru.harusGantiPassword) throw new GalatApi(403, PESAN_GANTI_PASSWORD_API);
+  return a;
+}
+
+/**
+ * Guru pemilik paket; bila `ubah`, paket harus Draf (Final harus dibatalkan dulu). `login` diisi pemanggil yang sudah
+ * memanggil aksesGuru() sebelum membaca data lain, supaya login tidak dibaca dua kali (P3-17).
+ */
+export async function aksesPaket(paketId: number, ubah: boolean, login?: Awaited<ReturnType<typeof aksesGuru>>) {
+  const a = login ?? (await aksesGuru());
   const paket = await paketMilikGuru(paketId, a.guru.id);
   if (!paket) throw new GalatApi(404, 'Paket tidak ditemukan.');
   if (ubah && paket.status === 'FINAL') throw new GalatApi(409, 'Paket berstatus Final. Batalkan status Final terlebih dahulu untuk mengubah soal.');
@@ -49,7 +62,7 @@ export function normalSoal(b: Record<string, unknown>): InputSoal {
   const tipe = String(b.tipe);
   if (!esTipeSoal(tipe)) throw new GalatApi(400, 'Tipe soal tidak valid.');
   const bobot = Math.max(1, Math.min(100, Math.round(Number(b.bobot) || 1)));
-  const gambar = Array.isArray(b.gambar) ? (b.gambar as unknown[]).map(String).filter((g) => /^[a-zA-Z0-9._-]+$/.test(g)) : [];
+  const gambar = Array.isArray(b.gambar) ? (b.gambar as unknown[]).map(String).filter((g) => namaAman(g) === g) : [];
   let opsi = Array.isArray(b.opsi)
     ? (b.opsi as { teks?: unknown; benar?: unknown }[]).slice(0, 5).map((o) => ({ teks: String(o.teks ?? ''), benar: !!o.benar }))
     : [];
