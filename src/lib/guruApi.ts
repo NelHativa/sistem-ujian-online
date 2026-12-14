@@ -2,6 +2,7 @@ import { TipeSoal } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { PESAN_GANTI_PASSWORD_API, guruLogin } from './auth';
 import { paketMilikGuru } from './paket';
+import { namaAman } from './unggahan';
 
 export class GalatApi extends Error {
   constructor(
@@ -61,7 +62,7 @@ export function normalSoal(b: Record<string, unknown>): InputSoal {
   const tipe = String(b.tipe);
   if (!esTipeSoal(tipe)) throw new GalatApi(400, 'Tipe soal tidak valid.');
   const bobot = Math.max(1, Math.min(100, Math.round(Number(b.bobot) || 1)));
-  const gambar = Array.isArray(b.gambar) ? (b.gambar as unknown[]).map(String).filter((g) => /^[a-zA-Z0-9._-]+$/.test(g)) : [];
+  const gambar = Array.isArray(b.gambar) ? (b.gambar as unknown[]).map(String).filter((g) => namaAman(g) === g) : [];
   let opsi = Array.isArray(b.opsi)
     ? (b.opsi as { teks?: unknown; benar?: unknown }[]).slice(0, 5).map((o) => ({ teks: String(o.teks ?? ''), benar: !!o.benar }))
     : [];

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
+import { LABEL_TIPE_SOAL } from '@/lib/format';
 import { FormSoal, SoalEdit } from './FormSoal';
 import { ImporSoal } from './ImporSoal';
 import { Pratinjau } from './Pratinjau';
@@ -26,8 +27,6 @@ type Paket = {
   alasanTolakPdf: string | null;
 };
 type Validasi = { masalah: string[]; perTipe: Record<string, number>; totalBobot: number; jumlah: number };
-
-const LABEL: Record<string, string> = { PG: 'Pilihan ganda', PGK: 'PG kompleks', BS: 'Benar/Salah', ESAI: 'Esai' };
 
 export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: SoalEdit[]; validasi: Validasi }) {
   const router = useRouter();
@@ -139,7 +138,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy font-heading text-sm font-bold text-white">{s.nomor}</span>
-                  <span className="lencana bg-slate-100 text-slate-700">{LABEL[s.tipe]}</span>
+                  <span className="lencana bg-slate-100 text-slate-700">{LABEL_TIPE_SOAL[s.tipe]}</span>
                   <span className="lencana bg-slate-100 text-slate-700">Bobot {s.bobot}</span>
                   {s.hitungan && (
                     <span className="lencana bg-amber-100 text-amber-800">
@@ -198,7 +197,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
           <div className="kartu sticky top-4 p-4">
             <h2 className="font-bold">Ringkasan paket</h2>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              {Object.entries(LABEL).map(([k, l]) => (
+              {Object.entries(LABEL_TIPE_SOAL).map(([k, l]) => (
                 <div key={k} className="rounded-lg bg-slate-50 p-2.5">
                   <dt className="text-xs text-slate-500">{l}</dt>
                   <dd className="angka font-heading text-lg font-bold">{validasi.perTipe[k] ?? 0}</dd>

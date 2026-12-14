@@ -54,11 +54,11 @@ Pemilik mengikuti tabel kepemilikan kode di `CLAUDE.md`. Nomor `P3-xx` dipakai s
 | P3-27 | `formatSisa` ↔ `durasi` (format MM:SS) | `src/lib/jamServer.ts:19`, `src/lib/format.ts:77` | Belum |
 | P3-28 | `pesanTokenTerkunci` ↔ `menitTunggu` (pembulatan sisa waktu) | `src/lib/batasToken.ts:23`, `src/lib/batasLogin.ts:57` | Belum |
 | P3-29 | Format jam WIB ditulis ulang, padahal ada `jam()` di `format.ts` | `AlurUjian.tsx:33`, `Pantau.tsx:61`, `FormSusulan.tsx:14`, `Watermark.tsx:12` | Belum |
-| P3-30 | Label tipe soal lokal yang menduplikasi `LABEL_TIPE_SOAL` (teksnya pun berbeda, "PG kompleks") | `EditorPaket.tsx:17`, `FormKoreksi.tsx:54` | Belum |
+| P3-30 | Label tipe soal lokal yang menduplikasi `LABEL_TIPE_SOAL` (teksnya pun berbeda, "PG kompleks") | `EditorPaket.tsx:17`, `FormKoreksi.tsx:54` | Selesai (Gusti, branch `gusti/guru-kerapian`): kedua komponen memakai `LABEL_TIPE_SOAL` |
 | P3-31 | Dua kamus label untuk kode log yang sama, sehingga kode baru harus ditambah di dua tempat (`CLAUDE.md` hanya menyebut `LABEL_LOG`) | `LABEL_SINGKAT` di `src/lib/labelAktivitas.ts`, `LABEL_LOG` di `src/lib/log.ts` | Belum |
 | P3-32 | Jendela bentrok token ±60 menit ditulis dua kali | `src/lib/token.ts:8-9` dan `:27-28` | Belum |
 | P3-33 | Warna `NAVY`, gaya kepala tabel Excel, dan nama sekolah hardcode di `wb.creator` (padahal ada `Pengaturan.namaSekolah`) | `src/lib/excel.ts`, `src/lib/leger.ts`, `src/lib/excelImpor.ts` | Belum |
-| P3-34 | Validasi nama file gambar: `namaAman()` ↔ regex di `normalSoal()` | `src/lib/unggahan.ts:9`, `src/lib/guruApi.ts:52` | Belum |
+| P3-34 | Validasi nama file gambar: `namaAman()` ↔ regex di `normalSoal()` | `src/lib/unggahan.ts:9`, `src/lib/guruApi.ts:52` | Selesai (Gusti, branch `gusti/guru-kerapian`): `normalSoal()` memakai `namaAman(g) === g`, dijaga `tests/normalSoal.test.ts` |
 | P3-35 | Signature PNG/JPEG ditulis dua kali | `src/lib/unggahFoto.ts:34`, `src/app/api/unggah/route.ts:21` | Belum |
 | P3-36 | Aksi `RESET_LOGIN` dan `ATUR_DURASI_UNGGAH` disalin utuh. Log admin memakai `admin.username`, tempat lain `admin.nama`. | `src/app/api/admin/sesi/[id]/aksi/route.ts`, `src/app/api/guru/mengawas/[sesiId]/aksi/route.ts` | Belum |
 | P3-37 | Pengecekan guru pengampu (`penugasan.some(t => t.kelasId === ... && t.mapelId === ...)`) ditulis ulang di 10 tempat (5 route dan 5 halaman), ditambah `aksesGambar.ts` | `grep -rn "penugasan.some(" src` | Selesai (Gusti, branch `gusti/guru-akses-guru`): `mengampuKelas()` dan `mengajarMapel()` di `src/lib/aturanPenugasan.ts` menggantikan 12 tempat. `api/lampiran/[id]` (Jo) dan `aksesGambar.ts` (query DB) tidak diubah |
