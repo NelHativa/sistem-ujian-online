@@ -118,7 +118,9 @@ model PesertaSesi {
   // batas percobaan token pengganti captcha kedua (Jo #6).
   percobaanToken      Int                @default(0)
   tokenTerkunciSampai DateTime?          @db.Timestamptz(3)
-  sesi                SesiUjian          @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  // Konsep Jo 15 Des 2026: jam token benar pertama kali dimasukkan di ruang tunggu (sebelum jam mulai), untuk kehadiran ABS-01; menunggu tinjauan Raka
+  masukRuangTungguAt  DateTime?          @db.Timestamptz(3)
+  sesi            SesiUjian          @relation(fields: [sesiId], references: [id], onDelete: Cascade)
   siswa               Siswa              @relation(fields: [siswaId], references: [id])
   jawaban             Jawaban[]
   nilai               Nilai?

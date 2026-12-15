@@ -32,6 +32,10 @@ export function perpanjangKunci(terkunciSampai: number | null, urutanPelanggaran
   return Math.max(terkunciSampai ?? 0, hitungTerkunciSampai(urutanPelanggaran, kembaliPada));
 }
 
+/**
+ * Benar bila kunci (`terkunciSampai`, ms epoch) masih berlaku pada `sekarang`; tepat di batas sudah terbuka.
+ * Satu-satunya pemeriksaan "terkunci sampai > sekarang" (P3-25): dipakai kunci layar (Jo #4) dan kunci token (Jo #6).
+ */
 export function sedangTerkunci(terkunciSampai: number | null | undefined, sekarang: number) {
   return terkunciSampai != null && terkunciSampai > sekarang;
 }

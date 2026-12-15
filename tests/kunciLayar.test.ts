@@ -5,7 +5,6 @@ import {
   KUNCI_TOKEN_MENIT,
   pesanTokenSalah,
   pesanTokenTerkunci,
-  tokenTerkunci,
 } from '../src/lib/batasToken';
 import { durasiKunciMenit, hitungTerkunciSampai, pelanggaranBerat, perpanjangKunci, sedangTerkunci, waktuKejadian } from '../src/lib/kunciLayar';
 
@@ -89,10 +88,15 @@ describe('batas percobaan token (Jo #6)', () => {
     expect(hasilTokenSalah(BATAS_PERCOBAAN_TOKEN + 1, T0).terkunci).toBe(true);
   });
 
-  it('tokenTerkunci membandingkan dengan jam server', () => {
-    expect(tokenTerkunci(null, T0)).toBe(false);
-    expect(tokenTerkunci(T0 + 1000, T0)).toBe(true);
-    expect(tokenTerkunci(T0 - 1000, T0)).toBe(false);
+  it('kunci token memakai sedangTerkunci yang sama dengan kunci layar (P3-25)', () => {
+    expect(sedangTerkunci(null, T0)).toBe(false);
+    expect(sedangTerkunci(T0 + 1000, T0)).toBe(true);
+    expect(sedangTerkunci(T0 - 1000, T0)).toBe(false);
+    // Kunci yang baru dipasang oleh hasilTokenSalah berlaku sampai tepat KUNCI_TOKEN_MENIT kemudian.
+    const hasil = hasilTokenSalah(BATAS_PERCOBAAN_TOKEN, T0);
+    if (!hasil.terkunci) throw new Error('seharusnya terkunci');
+    expect(sedangTerkunci(hasil.terkunciSampai, T0 + KUNCI_TOKEN_MENIT * MENIT - 1)).toBe(true);
+    expect(sedangTerkunci(hasil.terkunciSampai, T0 + KUNCI_TOKEN_MENIT * MENIT)).toBe(false);
   });
 
   it('pesan menyebut sisa waktu yang dibulatkan ke atas', () => {

@@ -37,6 +37,19 @@ const SIGNATURE_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
 const diawaliDengan = (isi: Uint8Array, signature: number[]) => isi.length >= signature.length && signature.every((b, i) => isi[i] === b);
 
+export type JenisPngJpeg = { mime: 'image/png'; ekstensi: 'png' } | { mime: 'image/jpeg'; ekstensi: 'jpg' };
+
+/**
+ * PNG atau JPEG dari signature isinya; null untuk jenis lain. Satu sumber signature PNG/JPEG (P3-35), boleh dipakai
+ * ulang di luar lampiran hitungan (mis. unggah gambar soal di `api/unggah`, yang masih menulis signature sendiri).
+ * `Buffer` Node juga `Uint8Array`, jadi bisa langsung dioper.
+ */
+export function deteksiPngJpeg(isi: Uint8Array): JenisPngJpeg | null {
+  if (diawaliDengan(isi, SIGNATURE_PNG)) return { mime: 'image/png', ekstensi: 'png' };
+  if (diawaliDengan(isi, SIGNATURE_JPEG)) return { mime: 'image/jpeg', ekstensi: 'jpg' };
+  return null;
+}
+
 /** Brand HEIC/HEIF (foto iPhone) di kotak `ftyp` ISO BMFF: byte 4–7 = "ftyp", byte 8–11 = brand utama. */
 const BRAND_HEIC = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'heif', 'mif1', 'msf1']);
 function heic(isi: Uint8Array) {
@@ -51,8 +64,8 @@ function heic(isi: Uint8Array) {
  * belum bisa menampilkan HEIC, jadi staf mengunduh filenya (dibuka di Safari, aplikasi Foto Windows/Mac, dsb.).
  */
 export function deteksiJenisLampiran(isi: Uint8Array): JenisLampiran | null {
-  if (diawaliDengan(isi, SIGNATURE_PNG)) return { mime: 'image/png', ekstensi: 'png' };
-  if (diawaliDengan(isi, SIGNATURE_JPEG)) return { mime: 'image/jpeg', ekstensi: 'jpg' };
+  const gambar = deteksiPngJpeg(isi);
+  if (gambar) return gambar;
   if (diawaliDengan(isi, SIGNATURE_PDF)) return { mime: 'application/pdf', ekstensi: 'pdf' };
   if (heic(isi)) return { mime: 'image/heic', ekstensi: 'heic' };
   return null;

@@ -41,7 +41,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
     }
     if (k.langkah !== 'KERJAKAN') return NextResponse.json(base);
     // Isi soal hanya dikirim saat sesi berlangsung dan token benar.
-    const soal = await soalUntukSiswa(k.sesi.paketId, k.peserta.seed);
+    // Isi soal dari cache per paket; sakelar acak diambil dari paket yang sudah dimuat konteksUjian().
+    const soal = await soalUntukSiswa(k.sesi.paketId, k.peserta.seed, k.sesi.paket);
     const jawaban = await jawabanPeserta(k.peserta.id);
     return NextResponse.json({ ...base, soal, jawaban, jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) });
   } catch (e) {

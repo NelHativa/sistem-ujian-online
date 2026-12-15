@@ -15,9 +15,7 @@ export function hasilTokenSalah(percobaan: number, sekarang: number): HasilToken
   return { terkunci: false, sisaPercobaan: BATAS_PERCOBAAN_TOKEN - percobaan };
 }
 
-export function tokenTerkunci(tokenTerkunciSampai: number | null | undefined, sekarang: number) {
-  return tokenTerkunciSampai != null && tokenTerkunciSampai > sekarang;
-}
+// P3-25: pemeriksaan "token masih terkunci" memakai `sedangTerkunci()` dari `kunciLayar.ts`, satu fungsi untuk kunci layar dan kunci token.
 
 /** Pesan penolakan selama token terkunci. Sisa waktu dibulatkan ke atas agar tidak tertulis "0 menit". */
 export function pesanTokenTerkunci(tokenTerkunciSampai: number, sekarang: number) {

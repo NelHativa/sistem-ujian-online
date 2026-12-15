@@ -5,7 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lambang } from '@/components/Logo';
+import { jam } from '@/lib/format';
 import { formatSisa, jamServerSekarang, sinkronJam } from '@/lib/jamServer';
+import {
+  JEDA_BUKA_SOAL,
+  JEDA_PERTAMA_BELUM_MULAI,
+  JEDA_SINKRON_BELUM_MULAI,
+  JEDA_SINKRON_RUANG_TUNGGU,
+  JEDA_ULANG_BELUM_MULAI,
+  jedaAcak,
+  type RentangJeda,
+  SINKRON_BERKALA_SEBELUM_MS,
+  ulangiDenganJeda,
+} from '@/lib/jeda';
 import { bukaIzinSuara } from '@/lib/sirine';
 import { Identitas, LayarUjian } from './LayarUjian';
 import { INSTRUKSI_HITUNGAN, JawabanSiswa, SoalSiswa } from './tipe';
@@ -30,29 +42,36 @@ type Data = {
   jawaban?: Record<string, JawabanSiswa>;
 };
 
-const fmtJam = (iso: string, detik = false) =>
-  new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', ...(detik ? { second: '2-digit' } : {}), hour12: false })
-    .format(new Date(iso))
-    .replace(/\./g, ':');
-
 export function AlurUjian({ sesiId }: { sesiId: number }) {
   const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [loginHabis, setLoginHabis] = useState(false);
+  // WAKTU-05: "Saya siap" di ruang tunggu harus bertahan bila sinkron ulang membuat langkah berganti MENUNGGU →
+  // KONFIRMASI (jam perangkat tertinggal dari server), karena komponen Konfirmasi dipasang ulang dengan key lain.
+  const siapRef = useRef(false);
 
-  const muat = useCallback(async () => {
+  /** Muat ulang state dari server. Hasilnya `true` bila berhasil, supaya pemanggil (mis. ruang tunggu) bisa mencoba lagi. */
+  const muat = useCallback(async (): Promise<boolean> => {
     try {
       const t0 = performance.now();
       const r = await fetch(`/api/ujian/${sesiId}`, { cache: 'no-store' });
       const j = await r.json();
-      if (r.status === 401) return setLoginHabis(true);
-      if (!r.ok) return setGalat(j.pesan ?? 'Gagal memuat ujian.');
+      if (r.status === 401) {
+        setLoginHabis(true);
+        return false;
+      }
+      if (!r.ok) {
+        setGalat(j.pesan ?? 'Gagal memuat ujian.');
+        return false;
+      }
       sinkronJam(j.serverNow, performance.now() - t0);
       setGalat(null);
       setData(j);
+      return true;
     } catch {
       setGalat('Tidak dapat terhubung ke server. Periksa koneksi lalu muat ulang halaman.');
+      return false;
     }
   }, [sesiId]);
 
@@ -83,9 +102,9 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
     case 'TOKEN':
       return <MasukkanToken data={data} sesiId={sesiId} onBerhasil={muat} />;
     case 'MENUNGGU':
-      return <Konfirmasi key="menunggu" data={data} sesiId={sesiId} onMulai={muat} menunggu />;
+      return <Konfirmasi key="menunggu" data={data} sesiId={sesiId} onMulai={muat} siapRef={siapRef} menunggu />;
     case 'KONFIRMASI':
-      return <Konfirmasi key="konfirmasi" data={data} sesiId={sesiId} onMulai={muat} />;
+      return <Konfirmasi key="konfirmasi" data={data} sesiId={sesiId} onMulai={muat} siapRef={siapRef} />;
     case 'KERJAKAN':
       return (
         <LayarUjian
@@ -121,7 +140,7 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
             </p>
             {data.jamKumpul && (
               <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                Waktu kumpul: <strong className="angka font-mono text-slate-900">{fmtJam(data.jamKumpul, true)} WIB</strong>
+                Waktu kumpul: <strong className="angka font-mono text-slate-900">{jam(data.jamKumpul, true)} WIB</strong>
               </p>
             )}
             {/* Jo #2: unggah foto/PDF lembar hitungan setelah selesai; tidak tampil bila paket tanpa soal hitungan. */}
@@ -186,7 +205,7 @@ function KartuIdentitas({ d }: { d: Data }) {
     ['Kelas', i.kelas],
     [i.nisn ? 'NISN' : 'NIS', i.nisn ?? i.nis],
     ['Mata pelajaran', `${i.mapel} (${i.jenisUjian}${i.tipeSesi === 'SUSULAN' ? ', Susulan' : ''})`],
-    ['Waktu', `${fmtJam(d.waktu.mulai)} – ${fmtJam(d.waktu.selesai)} WIB`],
+    ['Waktu', `${jam(d.waktu.mulai)} – ${jam(d.waktu.selesai)} WIB`],
   ];
   return (
     <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -200,20 +219,91 @@ function KartuIdentitas({ d }: { d: Data }) {
   );
 }
 
-function BelumMulai({ data, onMulai }: { data: Data; onMulai: () => void }) {
-  const [sisa, setSisa] = useState(() => Date.parse(data.waktu.bukaMasuk) - jamServerSekarang());
+/**
+ * WAKTU-01: selama `aktif`, sinkron ulang state dan jam server lewat `sinkron` (= `muat`) saat halaman kembali terlihat,
+ * dan berkala dengan jeda acak `rentang` bila jam tujuan tinggal ≤ `SINKRON_BERKALA_SEBELUM_MS`. Layar HP yang mati atau
+ * tab di latar belakang membuat timer melambat (dan di sebagian perangkat `performance.now()` ikut berhenti saat tidur),
+ * sehingga tanpa ini hitung mundur bisa tertinggal dari jam server.
+ */
+function useSinkronSelamaMenunggu(aktif: boolean, sinkron: () => Promise<boolean>, tujuanIso: string, rentang: RentangJeda) {
   useEffect(() => {
-    let dipanggil = false;
-    const id = setInterval(() => {
-      const s = Date.parse(data.waktu.bukaMasuk) - jamServerSekarang();
-      setSisa(s);
-      if (s <= 0 && !dipanggil) {
-        dipanggil = true;
-        setTimeout(onMulai, 500);
+    if (!aktif) return;
+    const tujuan = Date.parse(tujuanIso);
+    const saatTerlihat = () => {
+      if (document.visibilityState === 'visible') void sinkron();
+    };
+    document.addEventListener('visibilitychange', saatTerlihat);
+    const berhenti = ulangiDenganJeda(
+      () => {
+        if (document.visibilityState !== 'visible') return;
+        if (tujuan - jamServerSekarang() > SINKRON_BERKALA_SEBELUM_MS) return;
+        return sinkron();
+      },
+      () => jedaAcak(rentang),
+    );
+    return () => {
+      berhenti();
+      document.removeEventListener('visibilitychange', saatTerlihat);
+    };
+  }, [aktif, sinkron, tujuanIso, rentang]);
+}
+
+type SentinelLayar = { released?: boolean; release: () => Promise<void> };
+type NavigatorWakeLock = Navigator & { wakeLock?: { request: (jenis: 'screen') => Promise<SentinelLayar> } };
+
+/**
+ * AMAN-09: layar tetap menyala selama `aktif` (ruang tunggu setelah "Saya siap"), diminta ulang saat halaman kembali
+ * terlihat karena browser melepasnya saat tab disembunyikan. Diam saja bila Wake Lock tidak didukung atau ditolak.
+ * Versi kecil dari kunci layar di `LayarUjian.tsx`, yang tidak diekspor.
+ */
+function useLayarMenyala(aktif: boolean) {
+  useEffect(() => {
+    if (!aktif) return;
+    let batal = false;
+    let sentinel: SentinelLayar | null = null;
+    const minta = async () => {
+      const nav = navigator as NavigatorWakeLock;
+      if (!nav.wakeLock || document.visibilityState !== 'visible') return;
+      if (sentinel && !sentinel.released) return;
+      try {
+        const s = await nav.wakeLock.request('screen');
+        // Komponen sudah dilepas selagi permintaan berjalan: lepaskan lagi agar layar tidak tertahan menyala.
+        if (batal) s.release().catch(() => undefined);
+        else sentinel = s;
+      } catch {
+        /* tidak didukung, bukan konteks aman, atau ditolak (mis. hemat baterai) */
       }
-    }, 250);
+    };
+    void minta();
+    const saatTerlihat = () => {
+      if (document.visibilityState === 'visible') void minta();
+    };
+    document.addEventListener('visibilitychange', saatTerlihat);
+    return () => {
+      batal = true;
+      document.removeEventListener('visibilitychange', saatTerlihat);
+      sentinel?.release().catch(() => undefined);
+      sentinel = null;
+    };
+  }, [aktif]);
+}
+
+function BelumMulai({ data, onMulai }: { data: Data; onMulai: () => Promise<boolean> }) {
+  const [sisa, setSisa] = useState(() => Date.parse(data.waktu.bukaMasuk) - jamServerSekarang());
+  const habis = sisa <= 0;
+  useEffect(() => {
+    const id = setInterval(() => setSisa(Date.parse(data.waktu.bukaMasuk) - jamServerSekarang()), 250);
     return () => clearInterval(id);
-  }, [data.waktu.bukaMasuk, onMulai]);
+  }, [data.waktu.bukaMasuk]);
+
+  // Hitung mundur habis: tanya server berulang (±2 detik, acak) sampai langkah berubah dan komponen ini dilepas.
+  // Dulu hanya sekali, sehingga layar tertahan di 00:00 bila jam perangkat sedikit lebih cepat dari server dan GET itu
+  // masih menjawab BELUM_MULAI. Setiap GET juga menyinkronkan jam, jadi hitung mundur bisa naik lagi bila perlu.
+  useEffect(() => {
+    if (!habis) return;
+    return ulangiDenganJeda(onMulai, (ke) => jedaAcak(ke === 0 ? JEDA_PERTAMA_BELUM_MULAI : JEDA_ULANG_BELUM_MULAI));
+  }, [habis, onMulai]);
+  useSinkronSelamaMenunggu(!habis, onMulai, data.waktu.bukaMasuk, JEDA_SINKRON_BELUM_MULAI);
   const adaRuangTunggu = data.toleransi.masukAwal > 0;
   return (
     <Bingkai>
@@ -222,7 +312,7 @@ function BelumMulai({ data, onMulai }: { data: Data; onMulai: () => void }) {
       <div className="my-6 rounded-2xl bg-navy p-6 text-center text-white">
         <p className="text-sm text-blue-200">{adaRuangTunggu ? 'Ruang ujian dibuka dalam' : 'Ujian dimulai dalam'}</p>
         <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
-        <p className="mt-2 text-sm text-emas">Ujian dimulai pukul {fmtJam(data.waktu.mulai)} WIB</p>
+        <p className="mt-2 text-sm text-emas">Ujian dimulai pukul {jam(data.waktu.mulai)} WIB</p>
       </div>
       <KartuIdentitas d={data} />
       <button className="btn-primer mt-5 w-full" disabled>
@@ -340,13 +430,52 @@ function siapkanPerangkat() {
   }
 }
 
-function Konfirmasi({ data, sesiId, onMulai, menunggu = false }: { data: Data; sesiId: number; onMulai: () => void; menunggu?: boolean }) {
+const GAGAL_MEMUAT_SOAL = 'Soal sudah dibuka dan waktu ujian berjalan, tetapi halaman soal gagal dimuat. Periksa koneksi, lalu tekan Muat ulang.';
+
+function Konfirmasi({
+  data,
+  sesiId,
+  onMulai,
+  siapRef,
+  menunggu = false,
+}: {
+  data: Data;
+  sesiId: number;
+  onMulai: () => Promise<boolean>;
+  /** Penanda "Saya siap" milik AlurUjian, supaya tidak hilang saat langkah berganti MENUNGGU → KONFIRMASI. */
+  siapRef: React.MutableRefObject<boolean>;
+  menunggu?: boolean;
+}) {
   const [proses, setProses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [sisa, setSisa] = useState(() => Date.parse(data.waktu.mulai) - jamServerSekarang());
-  const [siap, setSiap] = useState(false);
+  const [siap, setSiapState] = useState(() => siapRef.current);
+  const setSiap = useCallback(() => {
+    siapRef.current = true;
+    setSiapState(true);
+  }, [siapRef]);
+  // Dinaikkan oleh tombol Muat ulang agar pembukaan otomatis dicoba lagi dari awal.
+  const [putaran, setPutaran] = useState(0);
   const sedangCoba = useRef(false);
-  const waktunyaBuka = menunggu && sisa <= 0;
+  // WAKTU-05: soal hanya terbuka otomatis bila siswa sudah menekan "Saya siap" (persetujuan tata tertib, izin suara,
+  // layar penuh). Bila jam mulai tiba sebelum itu, siswa menekan "Mulai mengerjakan" sendiri. Di langkah KONFIRMASI
+  // (server sudah lewat jam mulai) siswa yang sudah siap di ruang tunggu langsung dibukakan soalnya.
+  const waktunyaBuka = siap && (!menunggu || sisa <= 0);
+  /** Pembukaan otomatis sedang berjalan (jeda acak, `/mulai`, lalu memuat halaman soal). */
+  const membuka = waktunyaBuka && !galat;
+
+  /**
+   * Dipanggil setelah `/mulai` berhasil: jam masuk sudah tercatat di server dan waktu ujian berjalan, jadi halaman soal
+   * dimuat ulang beberapa kali (1, 2, 4 detik) sebelum menyerah. Tanpa ini, satu GET yang gagal di jam sibuk membuat
+   * siswa tertahan di ruang tunggu tanpa tombol.
+   */
+  const muatHalamanSoal = useCallback(async () => {
+    for (let i = 0; i < 4; i++) {
+      if (await onMulai()) return true;
+      if (i < 3) await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
+    }
+    return false;
+  }, [onMulai]);
 
   useEffect(() => {
     if (!menunggu) return;
@@ -367,7 +496,7 @@ function Konfirmasi({ data, sesiId, onMulai, menunggu = false }: { data: Data; s
         const j = await r.json();
         if (batal) return;
         if (r.ok) {
-          onMulai();
+          if (!(await muatHalamanSoal()) && !batal) setGalat(GAGAL_MEMUAT_SOAL);
           return;
         }
         if (r.status === 409 && j.kode === 'BELUM_MULAI' && percobaan < 15) {
@@ -380,28 +509,52 @@ function Konfirmasi({ data, sesiId, onMulai, menunggu = false }: { data: Data; s
         if (!batal) setGalat('Tidak dapat terhubung ke server.');
       }
     };
-    // Jeda acak agar puluhan siswa tidak menembak server pada milidetik yang sama.
-    timer = setTimeout(bukaSoal, Math.random() * 1500);
+    // Jeda acak 0–5 detik agar ratusan siswa tidak menembak server pada detik yang sama. Hitung mundur tetap
+    // menunjukkan jam mulai asli (00:00); selama jeda, layar menampilkan "Membuka soal…".
+    timer = setTimeout(bukaSoal, jedaAcak(JEDA_BUKA_SOAL));
     return () => {
       batal = true;
       clearTimeout(timer);
       sedangCoba.current = false;
     };
-  }, [waktunyaBuka, sesiId, onMulai]);
+  }, [waktunyaBuka, sesiId, muatHalamanSoal, putaran]);
+
+  // Ruang tunggu: sinkron ulang jam selama soal belum dibuka; berhenti begitu pembukaan otomatis berjalan.
+  useSinkronSelamaMenunggu(menunggu && !waktunyaBuka, onMulai, data.waktu.mulai, JEDA_SINKRON_RUANG_TUNGGU);
+  useLayarMenyala(siap);
 
   async function mulai() {
     setProses(true);
+    setGalat(null);
     siapkanPerangkat();
     try {
       const r = await fetch(`/api/ujian/${sesiId}/mulai`, { method: 'POST' });
       const j = await r.json();
       if (!r.ok) {
-        setGalat(j.pesan);
+        // Jam perangkat sedikit lebih cepat dari server: serahkan ke pembukaan otomatis, yang mencoba ulang tiap detik.
+        if (menunggu && r.status === 409 && j.kode === 'BELUM_MULAI') {
+          setSiap();
+          return;
+        }
+        setGalat(j.pesan ?? 'Gagal membuka soal ujian.');
         return;
       }
-      onMulai();
+      if (!(await muatHalamanSoal())) setGalat(GAGAL_MEMUAT_SOAL);
     } catch {
       setGalat('Tidak dapat terhubung ke server.');
+    } finally {
+      setProses(false);
+    }
+  }
+
+  /** Tombol Muat ulang di ruang tunggu: segarkan state dari server, lalu ulangi pembukaan otomatis dari awal. */
+  async function muatUlang() {
+    setGalat(null);
+    setProses(true);
+    try {
+      // Bila server sudah KERJAKAN/KONFIRMASI, komponen ini diganti; bila masih MENUNGGU, pembukaan otomatis diulang.
+      if (await onMulai()) setPutaran((n) => n + 1);
+      else setGalat('Tidak dapat terhubung ke server. Periksa koneksi, lalu tekan Muat ulang.');
     } finally {
       setProses(false);
     }
@@ -424,7 +577,7 @@ function Konfirmasi({ data, sesiId, onMulai, menunggu = false }: { data: Data; s
         <KartuIdentitas d={data} />
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-600">
-        <Clock className="h-4 w-4" /> {data.jumlahSoal} soal · berakhir {fmtJam(data.waktu.selesai)} WIB
+        <Clock className="h-4 w-4" /> {data.jumlahSoal} soal · berakhir {jam(data.waktu.selesai)} WIB
       </p>
       <h2 className="mt-5 text-base font-bold">Tata tertib</h2>
       <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
@@ -446,31 +599,44 @@ function Konfirmasi({ data, sesiId, onMulai, menunggu = false }: { data: Data; s
           <div className="mt-5 rounded-2xl bg-navy p-6 text-center text-white">
             <p className="text-sm text-blue-200">Soal terbuka otomatis dalam</p>
             <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
-            <p className="mt-2 text-sm text-emas">Pukul {fmtJam(data.waktu.mulai)} WIB</p>
+            <p className="mt-2 text-sm text-emas">Pukul {jam(data.waktu.mulai)} WIB</p>
           </div>
           {galat ? (
-            <button className="btn-primer mt-3 w-full" onClick={() => onMulai()}>
-              Muat ulang
+            <button className="btn-primer mt-3 w-full" onClick={muatUlang} disabled={proses}>
+              {proses && <Loader2 className="h-4 w-4 animate-spin" />} Muat ulang
             </button>
+          ) : membuka ? (
+            <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-navy" aria-live="polite">
+              <Loader2 className="h-4 w-4 animate-spin" /> Membuka soal…
+            </p>
           ) : siap ? (
             <p className="mt-3 text-center text-sm font-semibold text-emerald-700">Siap. Tetap di halaman ini, soal akan terbuka sendiri.</p>
+          ) : sisa <= 0 ? (
+            // Jam mulai sudah tiba tetapi siswa belum menekan "Saya siap": soal tidak dibuka tanpa persetujuannya.
+            <button className="btn-primer mt-3 w-full text-base" onClick={mulai} disabled={proses}>
+              {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Mulai mengerjakan
+            </button>
           ) : (
             <button
               className="btn-garis mt-3 w-full"
               onClick={() => {
                 siapkanPerangkat();
-                setSiap(true);
+                setSiap();
               }}
             >
               <ShieldCheck className="h-4 w-4" /> Saya siap
             </button>
           )}
-          <p className="mt-2 text-center text-xs text-slate-500">Jangan tutup halaman ini. Kehadiran tercatat saat soal terbuka.</p>
+          <p className="mt-2 text-center text-xs text-slate-500">
+            {siap
+              ? 'Jangan tutup halaman ini. Kehadiran tercatat saat soal terbuka.'
+              : 'Menekan Saya siap atau Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat soal terbuka.'}
+          </p>
         </>
       ) : (
         <>
-          <button className="btn-primer mt-5 w-full text-base" onClick={mulai} disabled={proses}>
-            {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Mulai mengerjakan
+          <button className="btn-primer mt-5 w-full text-base" onClick={mulai} disabled={proses || membuka}>
+            {proses || membuka ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {membuka ? 'Membuka soal…' : 'Mulai mengerjakan'}
           </button>
           <p className="mt-2 text-center text-xs text-slate-500">Menekan Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat halaman soal terbuka.</p>
         </>

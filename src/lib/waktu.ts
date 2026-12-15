@@ -68,7 +68,13 @@ export const LABEL_FASE: Record<FaseSesi, string> = {
   DITUTUP: 'Selesai',
 };
 
-/** Status kehadiran saat siswa pertama kali membuka halaman soal (ABS-01..03). */
-export function statusKehadiran(mulai: Date, batasTerlambatMenit: number, masuk: Date) {
+/**
+ * Status kehadiran saat siswa pertama kali membuka halaman soal (ABS-01..03).
+ * ABS-01 (Konsep Jo 15 Des 2026): siswa yang sudah memasukkan token di ruang tunggu pada atau sebelum jam mulai
+ * (`masukRuangTungguAt`) tetap HADIR, walaupun permintaan mulai baru tiba beberapa detik setelah jam mulai
+ * (mis. dengan `batasTerlambatMenit = 0`). Tanpa ruang tunggu, aturan lama: HADIR bila masuk paling lambat mulai + batas.
+ */
+export function statusKehadiran(mulai: Date, batasTerlambatMenit: number, masuk: Date, masukRuangTungguAt?: Date | null) {
+  if (masukRuangTungguAt && masukRuangTungguAt.getTime() <= mulai.getTime()) return 'HADIR';
   return masuk.getTime() <= mulai.getTime() + batasTerlambatMenit * MENIT ? 'HADIR' : 'TERLAMBAT';
 }

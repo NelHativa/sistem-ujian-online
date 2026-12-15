@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bacaDurasiUnggah, batasUnggahFoto, deteksiJenisLampiran, durasiUnggahEfektif, rapikanNamaAsli, statusUnggah } from '../src/lib/unggahFoto';
+import { bacaDurasiUnggah, batasUnggahFoto, deteksiJenisLampiran, deteksiPngJpeg, durasiUnggahEfektif, rapikanNamaAsli, statusUnggah } from '../src/lib/unggahFoto';
 
 const selesai = new Date('2026-12-10T03:00:00Z'); // 10:00 WIB
 const menit = (m: number) => new Date(selesai.getTime() + m * 60_000);
@@ -55,6 +55,14 @@ describe('deteksi jenis lampiran dari signature', () => {
     expect(deteksiJenisLampiran(new TextEncoder().encode('GIF89a'))).toBeNull();
     expect(deteksiJenisLampiran(new Uint8Array([0x89, 0x50]))).toBeNull();
     expect(deteksiJenisLampiran(new Uint8Array([]))).toBeNull();
+  });
+
+  it('deteksiPngJpeg hanya meloloskan PNG/JPEG dan menerima Buffer (P3-35)', () => {
+    expect(deteksiPngJpeg(Buffer.from(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))).toEqual({ mime: 'image/png', ekstensi: 'png' });
+    expect(deteksiPngJpeg(Buffer.from(bytes(0xff, 0xd8, 0xff, 0xdb)))).toEqual({ mime: 'image/jpeg', ekstensi: 'jpg' });
+    expect(deteksiPngJpeg(new TextEncoder().encode('%PDF-1.7\n'))).toBeNull();
+    expect(deteksiPngJpeg(new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode('ftypheic')]))).toBeNull();
+    expect(deteksiPngJpeg(new Uint8Array([0xff, 0xd8]))).toBeNull();
   });
 });
 

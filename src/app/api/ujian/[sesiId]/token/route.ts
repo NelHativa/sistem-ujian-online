@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { hasilTokenSalah, pesanTokenSalah, pesanTokenTerkunci, tokenTerkunci } from '@/lib/batasToken';
+import { hasilTokenSalah, pesanTokenSalah, pesanTokenTerkunci } from '@/lib/batasToken';
 import { prisma } from '@/lib/db';
+import { sedangTerkunci } from '@/lib/kunciLayar';
 import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 /**
@@ -28,13 +29,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
       );
     // Diperiksa sebelum mencocokkan token: selama terkunci, token benar pun ditolak agar tidak bisa ditebak.
     const kunciLama = k.peserta.tokenTerkunciSampai?.getTime() ?? null;
-    if (kunciLama != null && tokenTerkunci(kunciLama, now)) return ditolak(kunciLama);
+    if (kunciLama != null && sedangTerkunci(kunciLama, now)) return ditolak(kunciLama);
 
     const body = await req.json().catch(() => ({}));
     const token = String(body.token ?? '').trim();
-    // Baca token terbaru dari DB: token lama langsung tidak berlaku setelah diubah admin (SESI-05).
-    const sesi = await prisma.sesiUjian.findUniqueOrThrow({ where: { id: k.sesi.id }, select: { token: true } });
-    if (token !== sesi.token) {
+    // P3-46: token sesi diambil dari konteks yang baru dimuat `konteksUjian()` di request ini, tanpa query kedua.
+    // Tetap token terbaru: token lama langsung tidak berlaku setelah diubah admin (SESI-05).
+    if (token !== k.sesi.token) {
       // Increment atomik agar permintaan bersamaan tetap terhitung semua.
       const { percobaanToken } = await prisma.pesertaSesi.update({
         where: { id: k.peserta.id },
@@ -50,10 +51,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
       });
       return ditolak(hasil.terkunciSampai);
     }
-    await prisma.pesertaSesi.update({
-      where: { id: k.peserta.id },
-      data: { tokenLoginId: k.login.sesiLogin.id, percobaanToken: 0, tokenTerkunciSampai: null },
-    });
+    const tokenBenar = { tokenLoginId: k.login.sesiLogin.id, percobaanToken: 0, tokenTerkunciSampai: null };
+    // ABS-01 (Konsep Jo 15 Des 2026): token benar di ruang tunggu (sebelum jam mulai) mencatat jam masuk ruang tunggu,
+    // agar siswa yang sudah menunggu tetap HADIR walau `mulai` baru tiba setelah jam mulai. Hanya pengisian pertama
+    // yang dipakai: update bersyarat `masukRuangTungguAt: null` (satu query), dan bila nilai sudah terisi lebih dulu
+    // oleh permintaan lain, token tetap disimpan tanpa menimpa jam pertama.
+    if (k.fase === 'BELUM_MULAI' && !k.peserta.masukRuangTungguAt) {
+      const { count } = await prisma.pesertaSesi.updateMany({
+        where: { id: k.peserta.id, masukRuangTungguAt: null },
+        data: { ...tokenBenar, masukRuangTungguAt: k.now },
+      });
+      if (count === 1) return NextResponse.json({ ok: true });
+    }
+    await prisma.pesertaSesi.update({ where: { id: k.peserta.id }, data: tokenBenar });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return jawabGalat(e);

@@ -4,11 +4,11 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push).
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push). Sejak 15 Des, Jo bekerja di branch `beta.8` (= `Anak-CFO-ini-lagi-brach` + README): sisa tugas murid, Jo #10 (test integrasi), dan perbaikan ruang tunggu dari `beta.7`.
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-14 (Raka, malam; sebelumnya Gusti)_
+_Terakhir diperbarui: 2026-12-15 (Jo; sebelumnya Raka)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
@@ -18,7 +18,9 @@ _Terakhir diperbarui: 2026-12-14 (Raka, malam; sebelumnya Gusti)_
 - **Folder `~\Downloads\sistem-ujian-online-beta.6\sistem-ujian-online-beta.6` di laptop Gusti** (dulu salinan ZIP tanpa `.git`) kini berupa repo git dengan `origin` = fork `Falih16/sistem-ujian-online`, tanpa remote repo tim. `main` = `origin/main` di `d3b3551` (13 Des). Isinya: PR #1 (branch `2`), PR #2 (`beta.6`, commit `aba342a` 12 Des, berisi Saran #1 dan #2), `6af342f` (logo YASPEND dan favicon), dan `d3b3551` (typecheck CI untuk impor gambar). Belum dicek apakah isi ini sudah sampai ke repo tim `NelHativa`.
 - **Empat branch bertumpuk perbaikan List Problem 3 bagian Gusti** (14 Des, lokal, **belum di-push**): `main` → `gusti/guru-akses-guru` (`f930511`) → `gusti/guru-nomor-soal` (`87056ad`) → `gusti/guru-rekap-ringan` (`65ff22d`) → `gusti/guru-kerapian` (`2774524`). Setiap branch memuat branch sebelumnya, jadi PR-nya harus digabung berurutan. Isinya ada di tabel bagian Gusti. Working tree bersih, kecuali `CONTEXT.md` ini yang belum di-commit.
 
-- **Merge `beta.7` → `Anak-CFO-ini-lagi-brach`** (laptop Raka, 14 Des malam): `beta.7` (`5c83682`, fitur admin berbasis SQLite) di-merge ke `Anak-CFO-ini-lagi-brach` (`279a848`). Konflik sudah diselesaikan dan di-stage, **belum di-commit** (Raka yang commit). Rinciannya di Log sesi.
+- **Merge `beta.7` → `Anak-CFO-ini-lagi-brach`** (14 Des malam): `beta.7` (`5c83682`, fitur admin berbasis SQLite) di-merge ke `Anak-CFO-ini-lagi-brach` sebagai `ab425b6` dan sudah di-push. Rinciannya di Log sesi 14 Des (Raka).
+- **`beta.8`** (branch kerja Jo, 15 Des) = `ab425b6` + `02d7469` dan `5fd42eb` (README: cek kesiapan sistem, langkah sebelum `npm run dev`, daftar akun). Sudah di-push ke `origin/beta.8`. Di atasnya ada perubahan bagian murid yang **belum di-commit** (lihat bagian Jo dan Log sesi 15 Des).
+- Branch lokal di laptop Jo (15 Des): `main` tertinggal 26 commit dan `beta.7` tertinggal 1 (`git fetch origin main:main beta.7:beta.7`); `beta.6` punya 10 commit lokal yang belum di-push (merge `main`, `793b5a3`); `Anak-CFO-ini-lagi-brach` 1 commit di depan remote-nya (commit README itu sudah ada di `beta.8`). Ada branch lokal bernama `origin` (`5f756c2`, isinya sudah di `main`) yang membingungkan dan aman dihapus dengan `git branch -d origin`.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -26,8 +28,8 @@ _Terakhir diperbarui: 2026-12-14 (Raka, malam; sebelumnya Gusti)_
   - `.env` sudah memakai PostgreSQL. `.env` SQLite lama dicadangkan di `~/env-sistem-ujian.sqlite-lama` (di luar repo).
   - Migrasi awal sudah diterapkan (`db:deploy`) dan data contoh sudah diisi (`npx tsx prisma/seed.ts`). `npm run dev:reset` ditolak Prisma bila dijalankan oleh AI tanpa persetujuan eksplisit; jalankan sendiri bila perlu.
   - Halaman admin sesi (`PengawasSesi`) yang sebelumnya error di SQLite sudah jalan.
-  - Ketiga migrasi sudah diterapkan di DB lokal. Data lokal sudah tidak segar: sesi 1 ditutup penjadwal pada 10 Des, dan ada **sesi uji 5** (paket 4, kelas XI IPS 2, 10 Des 15:00–16:30) dengan peserta 0081230021 dan 0081230022 yang sudah mulai/kumpul. Jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
-  - Uji coba bersama (10 Des): Raka dan Gusti membuka `npm run dev` yang berjalan di laptop Jo lewat LAN, di `http://192.168.1.10:3000`. IP itu diberi router lewat DHCP (Ethernet, gateway/DHCP `192.168.1.1`), jadi bisa berubah saat pindah jaringan atau router di-restart; cek dengan `hostname -I`. WSL memakai `networkingMode=Mirrored` (`.wslconfig` di Windows), jadi IP WSL = IP Windows. Bila perangkat lain tidak bisa membuka, buat aturan firewall Hyper-V `WSL-Ujian-SMAS` (perintahnya di `docs/arsip/demo-2026-11.md`).
+  - Semua migrasi sampai `20261214193031_konsep_jo_ruang_tunggu` sudah diterapkan di DB lokal (15 Des; `prisma migrate status` up to date). Setelah `git pull` yang mengubah `prisma/schema/`, jalankan `npm run db:deploy` **lalu** `npm run db:generate` (deploy tidak membuat ulang client); tanpa itu penjadwal error `Unknown field ...` dan Pantau 500 `Invalid time value` (terjadi 15 Des). Langkahnya kini di `README.md`. Data lokal sudah tidak segar: sesi 1 ditutup penjadwal pada 10 Des, dan ada **sesi uji 5** (paket 4, kelas XI IPS 2, 10 Des 15:00–16:30) dengan peserta 0081230021 dan 0081230022 yang sudah mulai/kumpul. Jalankan `npm run dev:reset` sendiri untuk data contoh yang segar.
+  - Uji coba bersama (10 Des): Raka dan Gusti membuka `npm run dev` yang berjalan di laptop Jo lewat LAN, di `http://192.168.1.10:3000`; sejak 15 Des IP-nya **`192.168.1.14`**. IP itu diberi router lewat DHCP (Ethernet, gateway/DHCP `192.168.1.1`), jadi bisa berubah saat pindah jaringan atau router di-restart; cek dengan `hostname -I`. WSL memakai `networkingMode=Mirrored` (`.wslconfig` di Windows), jadi IP WSL = IP Windows. Bila perangkat lain tidak bisa membuka, buat aturan firewall Hyper-V `WSL-Ujian-SMAS` (perintahnya di `docs/arsip/demo-2026-11.md`).
   - Semua data uji coba bersama tersimpan di laptop Jo: PostgreSQL (`/var/lib/postgresql/18/main`, ~10 MB) dan `data/uploads/` (gambar soal dan foto hitungan). `npm run dev:reset` ikut menghapus data yang dimasukkan Raka dan Gusti, jadi kabari mereka dulu.
   - `npm run dev:https` memakai port **3000** (`next dev --experimental-https`, sertifikat bawaan Next.js hanya untuk `localhost`). Port 3443 dan sertifikat mkcert untuk `192.168.18.100` di arsip demo sudah tidak berlaku; buat ulang mkcert untuk `192.168.1.10` bila HP perlu HTTPS (Wake Lock).
   - Server uji Claude: `COOKIE_SECURE=0 TZ=Asia/Jakarta npx next start -H 127.0.0.1 -p 3917` setelah `npm run build`. Jawaban captcha dibaca dari tabel `Captcha` lewat `psql` (`PGPASSWORD=ujian psql -h localhost -U ujian -d ujian`). Browser bawaan Claude tidak tersedia di laptop ini, jadi tampilan tidak bisa dicek oleh Claude.
@@ -104,6 +106,13 @@ Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat
 5. ~~Reset password tidak mengakhiri sesi login.~~ Sekarang sesi aktif dinonaktifkan dalam satu transaksi.
 6. Sesi yang mencakup kelas lintas grup memberi Admin Grup akses ke seluruh pesertanya (`aksesSesiAdmin()` memakai `.some()`). Masih terbuka, menunggu keputusan.
 
+**Catatan ketergantungan dari Jo (15 Des, branch `beta.8`, belum di-commit), mohon ditinjau Raka:**
+- Konsep skema baru: `PesertaSesi.masukRuangTungguAt DateTime? @db.Timestamptz(3)` (komentar "Konsep Jo 15 Des 2026"), migrasi `20261214193031_konsep_jo_ruang_tunggu` (hanya `ADD COLUMN`). Diisi sekali oleh route `token` saat token benar sebelum jam mulai; `statusKehadiran()` menjadikan siswa yang sudah di ruang tunggu sebelum jam mulai `HADIR` walau `batasTerlambatMenit = 0`. Kolom ini juga bisa dipakai Pantau untuk membedakan siswa di ruang tunggu dari yang belum datang.
+- Daftar soal paket kini di-cache di memori (5 menit, per `paketId`) untuk GET saat mengerjakan (`soalUntukSiswa()`), dengan anggapan paket terkunci sejak sesi pertama dimulai. Bila edit sesi (#10/#11) bisa memundurkan jam mulai sesi yang sudah berjalan atau membuka kunci paket, cache ini perlu dibuang.
+- Test integrasi Jo #10 ikut `npm test` dan butuh PostgreSQL dengan migrasi terbaru dari `DATABASE_URL` (CI sudah punya). Mohon tinjau dampaknya ke CI.
+- Temuan dari tinjauan `beta.7` (subagen, 15 Des) di bagian Raka, belum dikerjakan: (1) toleransi edit global bisa sama dengan atau melebihi toleransi kumpul per sesi, sehingga fase "hanya kumpul" hilang; (2) toleransi kumpul default sesi baru 3 menit (dulu 15) dan form sesi baru tidak punya isiannya; (3) Pantau tidak membedakan siswa di ruang tunggu; (4) `CLAUDE.md` masih menjelaskan `sapuSesi()` dengan cara lama.
+- Status Raka #15 di tabel atas masih "Belum", padahal `suaraSirine` dan `durasiUnggahFotoMenit` sudah dibuat Jo (8 Des).
+
 ### Jo: murid
 
 Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0` (8 Des) dan sudah ada di `main`.
@@ -118,7 +127,7 @@ Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0
 | 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai (`58a6fe0`): `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
 | 1 | Acak soal per jenis | 2 | Selesai (`58a6fe0`): `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
 | 2 | Unggah foto lembar hitungan | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
-| 10 | Test integrasi dan end-to-end | 3 | Belum. Playwright tidak dipasang dulu (8 Des); mulai dari test integrasi tanpa browser. Penghalangnya (alias `@/` di vitest) sudah dibuka lewat P3-09 (10 Des) |
+| 10 | Test integrasi dan end-to-end | 3 | Test integrasi **selesai, belum di-commit (15 Des)**: `tests/integrasi/` (`bantu.ts` + `loginSiswa`, `tokenUjian`, `alurUjian`, `waktuUjian`, `unggahHitungan`, `kehadiranRuangTunggu`), route dipanggil langsung ke PostgreSQL. Ikut `npm test` dan memakai DB dari `DATABASE_URL` (di laptop: DB dev `ujian`). Data dibuat dengan sufiks acak dan dihapus hanya berdasarkan id yang dicatat; jumlah baris semua tabel terbukti sama sebelum dan sesudah. Tidak menemukan bug di kode aplikasi. End-to-end browser belum (Playwright ditunda) |
 
 **Perbaikan dari `docs/List Problem 3.md`** (10 Des, branch `beta.6`, lewat subagen lalu ditinjau Claude). Kolom Status di dokumen itu juga sudah diisi.
 
@@ -139,6 +148,28 @@ Temuan terbuka di bagian Jo (belum diubah, menunggu keputusan Jo):
 - Cabang `SIRINE_DIBUNYIKAN` di route `peristiwa` menerima kode dari klien tanpa syarat, padahal flag `sirine` sudah diisi server pada pelanggaran ke-3. Bisa dihapus.
 - `src/app/ujian/[sesiId]/page.tsx` belum memanggil `notFound()` untuk id tidak sah (API-nya sudah 404).
 - P3-52: ketikan di jendela ≤250 ms sebelum batas fase kini langsung ditolak di perangkat (sebelumnya diterima di perangkat lalu ditolak server). Detak pertama saat DITUTUP tetap serentak untuk semua perangkat.
+
+**Perbaikan 15 Des** (branch `beta.8`, **belum di-commit**, lewat subagen lalu ditinjau Claude). Status P3 juga diisi di `docs/List Problem 3.md`.
+
+| Butir | Isi |
+|---|---|
+| Temuan terbuka lama | `ujian/[sesiId]/page.tsx` memanggil `notFound()` untuk id tidak sah. `SIRINE_DIBUNYIKAN` kini diterima lalu diabaikan server, dan `LayarUjian` tidak lagi mengirimnya (bunyi lokal tetap). `KEMBALI_TAB` **tetap dicatat** (keputusan Jo: durasinya dipakai sheet Pelanggaran di `excel.ts`) |
+| P3-46, P3-25, P3-27, P3-29, P3-35 | Route `token` memakai `k.sesi.token` (tanpa query ulang) dan `sedangTerkunci()`; `tokenTerkunci()` dihapus; `formatSisa`/`durasi` sengaja tidak digabung (beda pembulatan, hanya komentar); `fmtJam` diganti `jam()` dari `format.ts`; helper `deteksiPngJpeg()` di `unggahFoto.ts` (`api/unggah` milik Gusti belum memakainya) |
+| Ruang tunggu macet | `AlurUjian.tsx`: bila `/mulai` sukses tetapi GET soal gagal, dicoba ulang 4× (jeda 1/2/4 s), lalu pesan + tombol Muat ulang yang benar-benar mengulang pembukaan |
+| "Saya siap" bisa dilewati | Soal hanya terbuka otomatis bila siswa sudah menekan Saya siap (`siapRef` bertahan saat langkah MENUNGGU → KONFIRMASI). Bila jam mulai tiba sebelum ditekan, tombol menjadi "Mulai mengerjakan". Menekan tombol = menyetujui tata tertib |
+| Lonjakan di jam mulai | `src/lib/jeda.ts` (`jedaAcak`, `ulangiDenganJeda`): buka soal dengan jeda acak 0–5 s ("Membuka soal…"), detak pertama 0–10 s lalu 9–11 s (`pengelolaSimpan.ts`). Daftar soal paket di-cache 5 menit di `ujianSiswa.ts` (tanpa kunci jawaban; acak per request) |
+| Jam ruang tunggu | Sinkron ulang saat layar kembali menyala dan tiap 20–30 s dalam 5 menit terakhir; Wake Lock setelah Saya siap. `BelumMulai` tidak macet di 00:00 (bertanya ulang tiap ±2 s) |
+| Kehadiran ruang tunggu | Konsep skema `PesertaSesi.masukRuangTungguAt` (lihat catatan di bagian Raka) |
+
+Hasil uji terakhir (15 Des): typecheck lolos, 427/427 test (34 file) di `TZ=UTC` dan WIB, build lolos, `prisma migrate diff` bersih.
+
+Temuan terbuka di bagian Jo (15 Des):
+- **Perlu keputusan Jo:** aturan HADIR ruang tunggu longgar. Siswa yang memasukkan token sebelum jam mulai tetap `HADIR` walau baru menekan Mulai jauh setelah batas terlambat. Bisa diperketat di `statusKehadiran()` (mis. HADIR hanya bila mulai ≤ batas terlambat + 1 menit).
+- Setelah reload halaman ujian, Pantau bisa sebentar menampilkan siswa offline (detak pertama tertunda ≤10 s, GET tidak memperbarui `lastSeen`). Perbaikan kecil: GET ikut memperbarui `lastSeen`.
+- Cabang token bersamaan (`updateMany` bersyarat dengan `count === 0`) di route `token` belum diuji.
+- `npm test` kini wajib ada PostgreSQL dengan migrasi terbaru; belum dicatat di `CLAUDE.md` dan bagian "Cek kesiapan sistem" `README.md`.
+- **Belum dicek di HP/browser:** ruang tunggu, Saya siap → soal terbuka sendiri ≤5 s, layar HP dikunci lalu dibuka setelah jam mulai, Wake Lock (butuh HTTPS), `BelumMulai`, jeda detak di tab Network.
+- Sisa butir List Problem 3 yang menyentuh Jo tetapi bersama orang lain: P3-43 (cache Pengaturan, Raka), P3-15 bagian guru/admin, P3-35 bagian `api/unggah` (Gusti).
 
 ### Gusti: guru
 
@@ -213,7 +244,8 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Sirine diganti **kunci layar** (8 Des): 1 menit untuk pelanggaran ke-1 dan ke-2, 5 menit untuk ke-3 dan seterusnya, ditegakkan di server, tanpa buka kunci manual, waktu ujian tetap berjalan. Suara sirine tetap bisa diatur admin, default mati.
 - Jendela foto hitungan ditutup 15 menit setelah jam selesai sesi, terpisah dari toleransi edit dan kumpul (8 Des).
 - Konsep skema boleh dibuat pemilik tugas, lalu ditinjau Raka (8 Des). Titik cabang branch tugas: `god-is-good`.
-- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah. Commit dan push hanya bila Jo memintanya.
+- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah; sejak 15 Des di `beta.8`. Commit dan push hanya bila Jo memintanya.
+- Keputusan Jo (15 Des): `KEMBALI_TAB` tetap dicatat ke log karena membawa durasi keluar untuk sheet Pelanggaran Excel. Test integrasi ikut `npm test` dan memakai DB dari `DATABASE_URL` (di laptop: DB dev `ujian`), jadi setiap test wajib membuat datanya sendiri dan menghapus hanya id yang dibuatnya. Perbaikan yang menyentuh file orang lain dicatat untuk pemiliknya, tidak dikerjakan Jo. Kehadiran ruang tunggu memakai kolom baru `masukRuangTungguAt` (bukan jeda waktu atau batas minimal). Soal di ruang tunggu hanya terbuka otomatis setelah siswa menekan Saya siap.
 - Peta folder dan file proyek ada di `PETA-PROYEK.html` di root repo (keputusan Jo, 10 Des): format HTML yang bisa diedit (tombol Mode edit lalu Simpan, atau teks editor), berisi setiap folder dan file penting saja beserta pemiliknya, tanpa CDN. Peta diperbarui manual bila ada folder atau file penting baru. Pemilik file `src/lib` yang tidak tercantum di tabel `CLAUDE.md` (mis. `token.ts`, `unggahan.ts`, `format.ts`) ditentukan dari pemakainya dan belum dikonfirmasi tim.
 - Saran dan masukan di luar analisis kode dicatat di `docs/PERMASALAHAN-DAN-SARAN.md` dengan nomor `Saran #N`, dan nomor itu dirujuk di komentar kode selama PRD belum ada (12 Des).
 - Saran #1 (keputusan Gusti, 12 Des): `/` menjadi halaman pilih peran, dengan Murid di atas dan Guru di bawah. Admin tidak punya halaman login; form-nya muncul setelah logo diketuk 5 kali dalam 3 detik. Cara ini hanya penyamar, keamanannya tetap dari password, captcha, dan batas percobaan.
@@ -234,11 +266,11 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
 - Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
 - Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
-- Test yang butuh PostgreSQL (hak akses Gusti #15/Raka #20, integrasi Jo #10): dijadikan bagian `npm test` (CI sudah punya DB) atau dipisah supaya laptop tanpa DB tetap bisa menjalankan test murni?
+- **[TERJAWAB 15 Des, Jo]** Test yang butuh PostgreSQL: jadi bagian `npm test` (CI sudah punya DB). Akibatnya laptop tanpa PostgreSQL atau dengan migrasi tertinggal tidak bisa menjalankan `npm test` sampai lolos. Gusti #15 dan Raka #20 bisa memakai `tests/integrasi/bantu.ts`.
 - Saran #1 dan #2 sudah masuk `main` fork `Falih16` lewat PR #2 (`aba342a`, 12 Des), digabung bersama perubahan lain dalam satu commit. Yang belum: apakah sudah sampai repo tim `NelHativa`, dan tinjauan Jo dan Raka untuk Saran #1 serta Jo untuk Saran #2.
 - T-1 (`c06e742`): siswa yang tidak hadir di reguler dan susulan-1, lalu ikut susulan-2, kini memakai nilai susulan-2 di rekap, leger, dan kunci nilai. Dipertahankan atau di-revert? (Gusti memutuskan, Raka meninjau karena leger admin ikut berubah)
 - Empat branch `gusti/guru-*`: kapan di-push, dan PR-nya ke mana (`main` fork `Falih16` atau repo tim)?
-- Merge `beta.7`: migrasi `20261214120000_toleransi_sesi_password_teks` belum diterapkan atau diuji di PostgreSQL mana pun (Docker tidak aktif di laptop Raka). Soal yang terbuka otomatis di ruang tunggu juga belum dicoba di browser/HP.
+- Merge `beta.7`: migrasi `20261214120000_toleransi_sesi_password_teks` sudah diterapkan di PostgreSQL laptop Jo (15 Des) dan alur ruang tunggu lolos test integrasi. Ruang tunggu, kartu waktu di Pantau, dan kolom password di Data master belum dicoba di browser/HP.
 - Password teks biasa (`passwordTeks`) berbenturan dengan semangat wajib ganti password (Tugas #16): password yang diganti pemiliknya tetap terlihat admin. Diterima Raka 14 Des; perlu ditinjau lagi sebelum produksi.
 - Apakah ekspor PDF soal perlu dibuka juga untuk guru pengampu yang bukan pemilik paket, atau untuk admin? Sekarang hanya pemilik paket.
 
@@ -269,6 +301,26 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-15: Sisa tugas murid, test integrasi, dan perbaikan ruang tunggu di `beta.8` (Jo)
+
+- **Cara kerja:** Claude sebagai orkestrator. Subagen paralel dengan file yang tidak beririsan (perbaikan kecil, test integrasi, tinjauan `beta.7` baca saja; lalu klien dan server untuk empat temuan), diff ditinjau Claude, lalu `/cek`. Tanpa commit.
+- **Dikerjakan:**
+  - Error dev server setelah pull (`Unknown field toleransiKumpulMenit`, Pantau 500 `Invalid time value`) ternyata karena Prisma Client lama dan migrasi belum diterapkan, bukan karena resolusi konflik merge `ab425b6` (tidak ada penanda konflik; typecheck dan test lolos). `db:generate` dan `db:deploy` dijalankan.
+  - `README.md` (di-commit Jo `02d7469`, `5fd42eb`, di-push ke branch baru `beta.8`): `hostname -I` setelah `npm run dev`, "Cek kesiapan sistem", "Sebelum menjalankan web" (`db:deploy` + `db:generate`), dan "Melihat daftar akun lengkap" (rujukan `prisma/seed.ts`, aturan ID/password, Data master, Prisma Studio, `psql`).
+  - Perbandingan `docs/PEMBAGIAN-TUGAS.md` dengan kode: sisa terbesar ada di Raka (#10, #11, #13, #14, #17, #20).
+  - Bagian murid: temuan terbuka lama, P3-46/25/27/29/35, Jo #10 test integrasi, bug ruang tunggu macet dan Saya siap, lalu empat temuan dari tinjauan `beta.7` (lonjakan jam mulai, sinkron jam ruang tunggu, `BelumMulai` macet, kehadiran ruang tunggu dengan konsep skema `masukRuangTungguAt`). Rinciannya di bagian Jo.
+  - Migrasi `20261214193031_konsep_jo_ruang_tunggu` dibuat dan diterapkan ke DB lokal (`npm run db:migrate`, hanya `ADD COLUMN`).
+  - `/cek` akhir: typecheck lolos, 427/427 test di UTC dan WIB, build lolos.
+- **Belum selesai:**
+  - Semua perubahan bagian murid belum di-commit (menunggu tinjauan Jo): 19 file diubah (route `mulai`, `peristiwa`, `token`, GET sesi, `ujian/[sesiId]/page.tsx`, `AlurUjian.tsx`, `LayarUjian.tsx`, `pengelolaSimpan.ts`, `batasToken.ts`, `jamServer.ts`, `kunciLayar.ts`, `ujianSiswa.ts`, `unggahFoto.ts`, `waktu.ts`, `prisma/schema/ujian.prisma`, `docs/List Problem 3.md`, tiga test) dan file baru (`src/lib/jeda.ts`, migrasi baru, `tests/integrasi/`, `tests/jeda.test.ts`, `tests/cacheSoal.test.ts`), ditambah `CONTEXT.md` ini.
+  - Belum ada yang dicek di HP atau browser (browser bawaan Claude tidak tersedia).
+  - Temuan terbuka di bagian Jo (aturan HADIR, kedip offline di Pantau, cabang token bersamaan, catatan `npm test` butuh DB).
+- **Berikutnya:**
+  1. Jo mencoba di HP: ruang tunggu → Saya siap → soal terbuka sendiri, layar dikunci selama ruang tunggu, `BelumMulai`, jeda detak di tab Network. Wake Lock butuh `npm run dev:https` atau mkcert untuk `192.168.1.14`.
+  2. Putuskan aturan HADIR ruang tunggu, lalu commit perubahan di `beta.8` (bisa dipecah: perbaikan kecil, test integrasi, ruang tunggu + jeda, konsep skema).
+  3. Catat di `CLAUDE.md` dan `README.md` bahwa `npm test` butuh PostgreSQL dengan migrasi terbaru.
+  4. Raka meninjau konsep skema `masukRuangTungguAt`, cache soal, dan temuan `beta.7` di bagiannya (lihat catatan Jo 15 Des di bagian Raka).
 
 ### 2026-12-14: Fitur admin `beta.7` dan merge ke `Anak-CFO-ini-lagi-brach` (Raka)
 
@@ -385,63 +437,9 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
   5. Tinjau catatan ketergantungan dari Gusti (konsep skema `20261208134447_konsep_gusti_gelombang1`, halaman leger admin, label log baru).
   6. Route guru baru dari Gusti (salin paket, impor soal, kunci nilai, esai per nomor, leger) yang memanggil `guruLogin()`/`adminLogin()` langsung belum menolak akun yang wajib ganti password (Raka #16). Perlu ditambal.
 
-### 2026-12-08 s.d. 09: Penggabungan fitur guru dengan `like-a-dragon` di branch `2` (Gusti)
+### Ringkasan sebelumnya (26 Nov s.d. 9 Des 2026)
 
-- **Dikerjakan:**
-  - PostgreSQL 18 dipasang lewat apt di WSL laptop Gusti. Versi SQLite dicadangkan di tag lokal `cadangan/sqlite-824065f`.
-  - `nelhativa/like-a-dragon` digabung ke branch `2` (merge `9d8da6c`). Ke-20 konfliknya diselesaikan dengan aturan "pemilik bagian yang menang".
-  - Konsep skema Gusti dipindah ke `prisma/schema/` dengan migrasi baru (`190bd1b`), lalu dicatat di bagian Raka.
-  - Foto lembar hitungan memakai backend Jo dan penampil Gusti. Route hitungan lama Gusti dihapus (`c3b34bf`).
-  - Acak soal memakai `acakPerTipe()` Jo. `urutkanSoal` dibuang, dan `nomorLayarSiswa()` dibangun ulang (`140b02a`).
-  - Fitur guru disesuaikan dengan kolom Json dan enum PostgreSQL (`1c32629`). Tiga bug ditemukan dan diperbaiki:
-    - koreksi per nomor menghapus poin esai soal lain, karena poin tersimpan sebagai string jsonb;
-    - riwayat kunci nilai crash, karena `JSON.parse` dipanggil pada objek;
-    - gambar soal gagal dimuat, karena filter `contains` tidak berlaku untuk kolom Json.
-  - Dokumen diperbarui: `CLAUDE.md` (subbagian Fitur guru dan aturan menulis kolom Json), Cakupan di `README.md`, dan file ini.
-  - Typecheck lolos, dan test 131/131 lolos.
-- **Belum selesai:**
-  - `npm run build` dan uji manual di browser: rumus dan tabel di layar siswa, nomor saat soal diacak, unggah PNG/PDF/HEIC, foto untuk guru pengampu, PGK, kunci nilai, koreksi per nomor, leger, salin, dan impor.
-  - Commit sesudah `140b02a` belum di-push ke `origin/2`.
-  - Gusti #2 belum, sedangkan #4 dan #15 baru sebagian.
-- **Berikutnya:** verifikasi lengkap dan uji manual, lalu push ke `origin/2`. Setelah itu Jo dan Raka meninjau catatan ketergantungan dari Gusti. PR ke `god-is-good` dibuat setelah Gusti memutuskan waktunya.
-
-### 2026-12-08: Setup PostgreSQL lokal & gelombang 1 bagian Jo (Jo)
-
-- **Dikerjakan:**
-  - PostgreSQL 18.6 dipasang lewat apt di laptop Jo. `.env` dipindah ke PostgreSQL, migrasi diterapkan, dan data contoh diisi. Error `main.PengawasSesi` di halaman admin sesi (sisa SQLite) sudah hilang.
-  - Keputusan bagian Jo dicatat di `docs/PEMBAGIAN-TUGAS.md`: kunci layar pengganti sirine, jendela foto, acak soal/opsi, log minimal, konsep skema, dan titik cabang.
-  - Gelombang 1: #8 dan sebagian #5 (route `jawaban`), #9 (seed dan aset demo), #3 (zoom dan mode gelap, lewat subagen).
-  - `/cek` lolos setelah gelombang 1: typecheck, test 17/17, dan build.
-  - Gelombang 2: konsep skema + migrasi, setelan global baru, #1 (dikerjakan langsung), #4/#5/#6/#7 dan #2 (dua subagen paralel, lalu ditinjau). Semua skenario diuji lewat API di server dev dengan PostgreSQL. `/cek` lolos: typecheck, test 42/42, dan build.
-  - Dokumen disesuaikan: `CLAUDE.md` (aturan konsep skema, titik cabang, remote per laptop, route `jawaban`, tampilan layar ujian, log minimal, larangan `migrate reset` oleh agen), `README.md` (PostgreSQL tanpa Docker), `docs/README.md`, dan `docs/ROADMAP-VERSI-FULL.md` (aset demo diarsipkan).
-- **Belum selesai:** semua perubahan belum di-commit (menunggu tinjauan Jo). Tampilan belum dicek di HP (zoom, mode gelap, lapisan kunci merah, unggah foto lewat kamera). Gelombang 3 (#10) belum dimulai.
-  - Setelah gelombang 2: HEIC diterima di unggah foto, kunci dihitung dari jam kejadian (perbaikan kunci ganda offline). Playwright ditunda. Test 47/47.
-- **Berikutnya:** Jo mencoba di HP, lalu commit gelombang 1–2. Raka meninjau konsep skema dan file admin yang ikut diubah. Gusti mengerjakan sakelar acak + pengingat finalisasi (#4) dan tampilan lampiran di koreksi, termasuk tombol unduh untuk HEIC (#6). Gelombang 3: test integrasi tanpa browser.
-
-### 2026-12-07 (sesi kedua): Fondasi Raka lewat subagen (dihentikan pengguna)
-
-- **Cara kerja yang dipilih pengguna:** subagen Haiku effort xhigh, berurutan, langsung di working tree tanpa commit. Fondasi dulu, lalu ditinjau sebelum masuk ke fitur.
-- **Dikerjakan:**
-  - Subagen 1 (#1–#2) dan subagen 2 (#3–#5) selesai. Claude meninjau kodenya dan menjalankan ulang verifikasi: `prisma validate`, typecheck, test 17/17 (dengan `TZ=UTC` maupun `TZ=Asia/Jakarta`), dan build semuanya lolos.
-  - Claude mengembalikan baris `data/*.db*` di `.gitignore` yang sempat terhapus.
-- **Belum selesai:**
-  - Subagen 3 (#6, #7, #8, #19) dihentikan atas permintaan pengguna saat hampir selesai. Typecheck lolos, tetapi `npm test`, build, dan tinjauan kode belum dilakukan. Ada file tambahan di luar instruksi: `scripts/penjaga-dev.ts`.
-  - Belum ada uji dengan PostgreSQL sungguhan (menunggu Docker untuk WSL).
-- **Berikutnya:**
-  1. Tinjau hasil subagen 3, lalu jalankan `/cek` (dengan `DATABASE_URL` PostgreSQL inline).
-  2. Setelah Docker aktif: `npm run db:up`, `npm run db:deploy`, `npm run dev:reset`, lalu uji login, ujian, penjadwal, dan Excel.
-  3. Pengguna meninjau dan meng-commit fondasi. Sepakati dulu branch-nya (lihat Pertanyaan terbuka).
-  4. Baru setelah itu masuk ke fitur: data master, atur waktu, edit/hapus sesi, pengawas, backup, kesehatan, keamanan login, dan Pantau ringan.
-
-### 2026-12-07: Analisis bagian admin & penyusunan ulang dokumen agen (Raka)
-
-- **Dikerjakan:**
-  - Mengambil branch `upstream/god-is-good` ke lokal.
-  - Menganalisis kode admin & server: hasilnya tabel status tugas Raka dan temuan terbuka di atas.
-  - Menulis ulang `CLAUDE.md` dan `CONTEXT.md` untuk versi full + VPS, memindahkan catatan demo ke `docs/arsip/demo-2026-11.md`, dan menyesuaikan `docs/README.md` serta `/handoff`.
-- **Belum selesai:** perubahan dokumen belum di-commit. Titik cabang dan branch tujuan PR belum disepakati (lihat Pertanyaan terbuka).
-- **Berikutnya:** sepakati titik cabang, lalu perbaiki temuan kecil (no. 1, 2, 4, 5) dan tugas #19, atau langsung masuk fondasi #1–#2.
-
-### Ringkasan sebelumnya (26 Nov 2026, persiapan demo)
-
-Orientasi proyek, pembuatan dokumentasi agen (`CLAUDE.md`, `CONTEXT.md`, `/cek`, `/handoff`), serta HTTPS lokal dengan mkcert dan firewall WSL untuk akses dari HP. Rinciannya di `docs/arsip/demo-2026-11.md`.
+- **26 Nov (persiapan demo):** orientasi proyek, dokumentasi agen (`CLAUDE.md`, `CONTEXT.md`, `/cek`, `/handoff`), HTTPS lokal dengan mkcert dan firewall WSL untuk akses dari HP. Rinciannya di `docs/arsip/demo-2026-11.md`.
+- **7 Des (Raka):** analisis kode admin & server, `CLAUDE.md`/`CONTEXT.md` ditulis ulang untuk versi full + VPS, catatan demo diarsipkan. Lalu fondasi #1–#5 lewat subagen Haiku (PostgreSQL + skema banyak file, transaksi penutupan, penjadwal terpisah, WIB); subagen #6/#7/#8/#19 dihentikan pengguna dan ditinjau 9 Des.
+- **8 Des (Jo):** PostgreSQL 18.6 lewat apt di laptop Jo. Gelombang 1 (#3, #5, #8, #9) dan gelombang 2 (#1, #2, #4, #6, #7, konsep skema `20261207193801_konsep_jo_gelombang2`, setelan `suaraSirine`/`durasiUnggahFotoMenit`), HEIC diterima, kunci dihitung dari jam kejadian. Di-commit `58a6fe0`.
+- **8–9 Des (Gusti):** PostgreSQL di WSL laptop Gusti, `like-a-dragon` digabung ke branch `2` fork `Falih16` (merge `9d8da6c`), konsep skema `20261208134447_konsep_gusti_gelombang1`, foto hitungan memakai backend Jo, acak soal memakai `acakPerTipe()`, dan tiga bug kolom Json PostgreSQL diperbaiki (`1c32629`).

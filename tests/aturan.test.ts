@@ -23,6 +23,22 @@ describe('aturan waktu (WAKTU)', () => {
     expect(statusKehadiran(mulai, 10, new Date(mulai.getTime() + 10 * M))).toBe('HADIR');
     expect(statusKehadiran(mulai, 10, new Date(mulai.getTime() + 10 * M + 1000))).toBe('TERLAMBAT');
   });
+  it('kehadiran ruang tunggu (ABS-01): batas 0, masuk sebelum/tepat/sesudah jam mulai, dan tanpa ruang tunggu', () => {
+    const telat = (ms: number) => new Date(mulai.getTime() + ms);
+    // Batas 0 tanpa ruang tunggu: tepat jam mulai HADIR, sedetik lewat TERLAMBAT (aturan lama).
+    expect(statusKehadiran(mulai, 0, mulai)).toBe('HADIR');
+    expect(statusKehadiran(mulai, 0, telat(1000))).toBe('TERLAMBAT');
+    expect(statusKehadiran(mulai, 0, telat(1000), null)).toBe('TERLAMBAT');
+    expect(statusKehadiran(mulai, 0, telat(1000), undefined)).toBe('TERLAMBAT');
+    // Sudah di ruang tunggu sebelum atau tepat jam mulai: HADIR walau mulai baru tiba setelahnya, termasuk lewat batas.
+    expect(statusKehadiran(mulai, 0, telat(3000), telat(-2 * M))).toBe('HADIR');
+    expect(statusKehadiran(mulai, 0, telat(3000), mulai)).toBe('HADIR');
+    expect(statusKehadiran(mulai, 10, telat(10 * M + 1000), telat(-1000))).toBe('HADIR');
+    // Ruang tunggu sesudah jam mulai tidak dihitung: kembali ke aturan batas terlambat.
+    expect(statusKehadiran(mulai, 0, telat(3000), telat(1))).toBe('TERLAMBAT');
+    expect(statusKehadiran(mulai, 10, telat(5 * M), telat(1000))).toBe('HADIR');
+    expect(statusKehadiran(mulai, 10, telat(10 * M + 1000), telat(1000))).toBe('TERLAMBAT');
+  });
 });
 
 describe('penyapuan sesi oleh penjadwal (WAKTU-03)', () => {

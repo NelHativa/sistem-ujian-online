@@ -295,10 +295,11 @@ export function LayarUjian(p: Props) {
       // Kunci optimistis dari hitungan lokal (penting saat offline); disesuaikan dengan server saat respons datang.
       setKunciSampai(perpanjangKunci(kunciSampaiRef.current, n, jamServerSekarang()));
       catat('KEMBALI_TAB', { durasiDetik });
+      // Sirine hanya berbunyi di perangkat. `SIRINE_DIBUNYIKAN` tidak lagi dikirim: penanda sirine untuk Pantau
+      // sudah diisi server saat pelanggaran berat di route peristiwa (Jo #7, P3-11).
       if (suaraSirineRef.current && pelanggaranBerat(n)) {
         pastikanAudioAktif();
         bunyikanSirine(10);
-        catat('SIRINE_DIBUNYIKAN', { urutan: n });
       }
     };
     const vis = () => {
