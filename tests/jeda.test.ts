@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JEDA_BUKA_SOAL, JEDA_DETAK, JEDA_DETAK_PERTAMA, jedaAcak, ulangiDenganJeda } from '../src/lib/jeda';
+import {
+  JEDA_BUKA_SOAL,
+  JEDA_DETAK,
+  JEDA_DETAK_PERTAMA,
+  JEDA_SINKRON_BELUM_MULAI,
+  JEDA_SINKRON_JAUH,
+  JEDA_SINKRON_RUANG_TUNGGU,
+  SINKRON_BERKALA_SEBELUM_MS,
+  jedaAcak,
+  rentangSinkronMenunggu,
+  ulangiDenganJeda,
+} from '../src/lib/jeda';
 
 describe('jedaAcak', () => {
   it('memetakan acak 0 ke batas bawah dan acak mendekati 1 ke batas atas', () => {
@@ -88,5 +99,16 @@ describe('ulangiDenganJeda', () => {
     await vi.advanceTimersByTimeAsync(3_000);
     expect(tugas).toHaveBeenCalledTimes(3);
     berhenti();
+  });
+});
+
+describe('rentangSinkronMenunggu (Raka #10)', () => {
+  it('jauh dari jam tujuan tetap sinkron, tetapi jarang, supaya jam yang diubah admin terlihat tanpa reload', () => {
+    expect(rentangSinkronMenunggu(SINKRON_BERKALA_SEBELUM_MS + 1, JEDA_SINKRON_RUANG_TUNGGU)).toEqual(JEDA_SINKRON_JAUH);
+    expect(rentangSinkronMenunggu(SINKRON_BERKALA_SEBELUM_MS, JEDA_SINKRON_RUANG_TUNGGU)).toEqual(JEDA_SINKRON_RUANG_TUNGGU);
+    expect(rentangSinkronMenunggu(-5_000, JEDA_SINKRON_BELUM_MULAI)).toEqual(JEDA_SINKRON_BELUM_MULAI);
+    // Masih di bawah batas sesi login tidak aktif dan jauh lebih jarang dari detak ujian.
+    expect(JEDA_SINKRON_JAUH[0]).toBeGreaterThan(JEDA_SINKRON_BELUM_MULAI[1]);
+    expect(JEDA_SINKRON_JAUH[1]).toBeLessThanOrEqual(90_000);
   });
 });

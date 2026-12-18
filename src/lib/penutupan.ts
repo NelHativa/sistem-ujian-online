@@ -3,9 +3,10 @@
 // Dua cara menjalankan: di dalam aplikasi (dev, lewat instrumentation.ts) atau sebagai proses terpisah (`npm run penjadwal`, produksi).
 import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
-import { ArgumenLog, dataLog } from './log';
-import { getPengaturan } from './settings';
-import { batasKumpul, toleransiSesi } from './waktu';
+import { ArgumenLog, dataLog, tulisLog } from './log';
+import { buangCatatanLogin, retensiLog } from './pembersihan';
+import { perluPemeliharaan } from './retensi';
+import { batasKumpul } from './waktu';
 
 export const INTERVAL_SAPU_MS = 5_000;
 
@@ -27,7 +28,6 @@ export async function sapuSesi(now = new Date()): Promise<number> {
   if (berjalan) return 0;
   berjalan = true;
   try {
-    const pengaturan = await getPengaturan();
     // WAKTU-05: toleransi kumpul per sesi. Kandidat = sesi terbuka yang jam selesainya sudah lewat; batas pastinya dihitung per sesi.
     const kandidat = await prisma.sesiUjian.findMany({
       where: { ditutupAt: null, selesai: { lte: now } },
@@ -35,7 +35,7 @@ export async function sapuSesi(now = new Date()): Promise<number> {
     });
     let ditutup = 0;
     for (const sesi of kandidat) {
-      if (now < batasKumpul(sesi.selesai, toleransiSesi(sesi, pengaturan))) continue;
+      if (now < batasKumpul(sesi.selesai, sesi)) continue;
       if (await tutupSesi(sesi.id, now)) ditutup++;
     }
     return ditutup;
@@ -46,15 +46,20 @@ export async function sapuSesi(now = new Date()): Promise<number> {
 
 /**
  * Menutup satu sesi dalam satu transaksi. Mengembalikan true bila pemanggil ini yang menutupnya.
- * Setiap update memakai syarat status di WHERE, sehingga aman bila dijalankan dua kali atau bersamaan:
- * PostgreSQL mengevaluasi ulang WHERE setelah menunggu kunci baris, jadi siswa yang sudah kumpul tidak tertimpa.
+ * Baris sesi dikunci (FOR UPDATE, kunci yang sama dengan ubah jam di ubahSesi.ts), lalu status dan batas kumpulnya dibaca ulang: sesi yang jam selesainya
+ * baru saja diperpanjang admin, atau yang sudah ditutup pemanggil lain, tidak disentuh. Setiap update tetap memakai syarat status di WHERE, sehingga siswa
+ * yang sudah kumpul tidak tertimpa.
  */
 export async function tutupSesi(sesiId: number, now = new Date()): Promise<boolean> {
   return prisma.$transaction(
     async (tx) => {
+      const [sesi] = await tx.$queryRaw<{ selesai: Date; toleransiKumpulMenit: number; ditutup: boolean }[]>`SELECT selesai, "toleransiKumpulMenit",
+        "ditutupAt" IS NOT NULL AS ditutup FROM "SesiUjian" WHERE id = ${sesiId} FOR UPDATE`;
+      if (!sesi || sesi.ditutup || now < batasKumpul(sesi.selesai, sesi)) return false;
       const belumKumpul = await tx.pesertaSesi.findMany({
         where: { sesiId, jamMasuk: { not: null }, jamKumpul: null },
         select: { id: true },
+        orderBy: { id: 'asc' },
       });
       await kumpulkanPeserta(tx, {
         pesertaIds: belumKumpul.map((p) => p.id),
@@ -66,47 +71,84 @@ export async function tutupSesi(sesiId: number, now = new Date()): Promise<boole
         where: { sesiId, jamMasuk: null, kehadiran: 'BELUM' },
         data: { kehadiran: 'TIDAK_HADIR' },
       });
-      const { count } = await tx.sesiUjian.updateMany({
-        where: { id: sesiId, ditutupAt: null },
-        data: { ditutupAt: now },
-      });
-      if (count === 0) return false;
-      await tx.logAktivitas.create({ data: dataLog({ kode: 'SESI_DITUTUP', aktorTipe: 'SISTEM', sesiId, data: {} }) });
+      await tx.sesiUjian.update({ where: { id: sesiId }, data: { ditutupAt: now } });
+      await tulisLog(tx, { kode: 'SESI_DITUTUP', aktorTipe: 'SISTEM', sesiId, data: {} });
       return true;
     },
-    { timeout: 30_000 },
+    { maxWait: 10_000, timeout: 30_000 },
   );
 }
 
 /**
  * Mengumpulkan peserta tanpa menimpa kumpul yang sudah ada (WAKTU-03, ABS-04).
- * Log hanya ditulis untuk peserta yang benar-benar berubah (count 1). Mengembalikan id yang dikumpulkan.
+ * P3-50: satu pernyataan untuk semua peserta. Syarat `jamKumpul: null` di WHERE membuat pemanggil bersamaan tidak mengumpulkan siswa yang sama dua kali,
+ * dan log hanya ditulis untuk baris yang benar-benar berubah. Aktivitas terakhir untuk Pantau (#17) diisi di update yang sama, dengan jam log.
+ * Mengembalikan id yang dikumpulkan, urut naik.
  */
 export async function kumpulkanPeserta(
   tx: Tx,
   args: { pesertaIds: number[]; cara: CaraKumpulPaksa; now: Date; aktor: AktorKumpul },
 ): Promise<number[]> {
-  const dikumpulkan: number[] = [];
-  for (const id of args.pesertaIds) {
-    const { count } = await tx.pesertaSesi.updateMany({
-      where: { id, jamMasuk: { not: null }, jamKumpul: null },
-      data: { jamKumpul: args.now, caraKumpul: args.cara, sedangKeluarSejak: null },
-    });
-    if (count === 1) dikumpulkan.push(id);
-  }
+  if (!args.pesertaIds.length) return [];
+  const kode = KODE_KUMPUL[args.cara];
+  const waktu = new Date();
+  const berubah = await tx.pesertaSesi.updateManyAndReturn({
+    where: { id: { in: args.pesertaIds }, jamMasuk: { not: null }, jamKumpul: null },
+    data: { jamKumpul: args.now, caraKumpul: args.cara, sedangKeluarSejak: null, aktivitasKode: kode, aktivitasWaktu: waktu },
+    select: { id: true },
+  });
+  const dikumpulkan = berubah.map((p) => p.id).sort((a, b) => a - b);
   if (dikumpulkan.length) {
-    await tx.logAktivitas.createMany({
-      data: dikumpulkan.map((pesertaId) => dataLog({ ...args.aktor, kode: KODE_KUMPUL[args.cara], pesertaId })),
-    });
+    await tx.logAktivitas.createMany({ data: dikumpulkan.map((pesertaId) => dataLog({ ...args.aktor, kode, pesertaId, waktu })) });
   }
   return dikumpulkan;
 }
 
-/** Satu putaran penjadwal: menyapu sesi, lalu mencatat detak di StatusLayanan. Galat menyapu diteruskan ke pemanggil. */
+/**
+ * Satu putaran penjadwal: menyapu sesi, mencatat detak di StatusLayanan, lalu memulai pemeliharaan berkala tanpa menunggunya. Galat menyapu
+ * diteruskan ke pemanggil, tetapi pemeliharaan tetap dijadwalkan (di `finally`); pemeliharaan berjalan di latar dan galatnya tidak pernah sampai ke sini.
+ */
 export async function putaranPenjadwal(mode: ModePenjadwal, now = new Date()): Promise<number> {
-  const sesiDitutup = await sapuSesi(now);
-  await catatDetak(mode, now, sesiDitutup);
-  return sesiDitutup;
+  try {
+    const sesiDitutup = await sapuSesi(now);
+    await catatDetak(mode, now, sesiDitutup);
+    return sesiDitutup;
+  } finally {
+    mulaiPemeliharaan(now);
+  }
+}
+
+let pemeliharaanTerakhir: number | null = null;
+let pemeliharaanAktif: Promise<void> | null = null;
+
+/**
+ * P3-08: retensi log siswa (7 hari setelah nilai dikunci) dan pembuangan PercobaanLogin/Captcha lama, paling sering sekali per jam per proses.
+ * Tidak ditunggu putaran, jadi penyapuan sesi dan detak tidak tertunda; satu pemeliharaan tidak pernah tumpang tindih dengan yang lain.
+ * Kedua tugas dibungkus try/catch sendiri: kegagalannya hanya dicatat ke console dan dicoba lagi pada jam berikutnya.
+ */
+function mulaiPemeliharaan(now: Date) {
+  if (pemeliharaanAktif || !perluPemeliharaan(pemeliharaanTerakhir, now)) return;
+  pemeliharaanTerakhir = now.getTime();
+  pemeliharaanAktif = (async () => {
+    try {
+      const r = await retensiLog({ now });
+      if (r.log > 0 || r.gagal > 0) console.log(`[penjadwal] retensi log: ${r.log} log dari ${r.kelas} kelas dihapus, ${r.gagal} kelas gagal`);
+    } catch (e) {
+      console.error('[penjadwal] retensi log gagal', e);
+    }
+    try {
+      await buangCatatanLogin({ now });
+    } catch (e) {
+      console.error('[penjadwal] pembuangan catatan login lama gagal', e);
+    }
+  })().finally(() => {
+    pemeliharaanAktif = null;
+  });
+}
+
+/** Dipakai saat penjadwal berhenti: menunggu pemeliharaan yang sedang berjalan selesai sebelum koneksi database ditutup. */
+export async function tungguPemeliharaan() {
+  await pemeliharaanAktif;
 }
 
 /** Kegagalan mencatat detak tidak boleh menghentikan penjadwal. */

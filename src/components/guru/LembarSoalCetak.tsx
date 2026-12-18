@@ -1,5 +1,6 @@
 import { Lambang } from '@/components/Logo';
 import { TeksKaya } from '@/components/TeksKaya';
+import { LABEL_SEMESTER, type Periode } from '@/lib/aturanPeriode';
 import { HURUF_OPSI, kunciSoal, urlGambarSoal } from '@/lib/cetakSoal';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
 
@@ -14,7 +15,7 @@ export type SoalCetak = {
 };
 
 type Props = {
-  kop: { namaSekolah: string; tahunAjaran: string; semester: string };
+  kop: { namaSekolah: string; periode: Periode };
   paket: { judul: string; mapel: string; tingkat: string; jenisUjian: string };
   soal: SoalCetak[];
   denganKunci: boolean;
@@ -39,7 +40,7 @@ export function LembarSoalCetak({ kop, paket, soal, denganKunci }: Props) {
         <div>
           <div className="font-heading text-lg font-bold uppercase">{kop.namaSekolah}</div>
           <div className="text-sm">
-            Soal {jenis} · Tahun Ajaran {kop.tahunAjaran} · Semester {kop.semester}
+            Soal {jenis} · Tahun Ajaran {kop.periode.tahunAjaran} · Semester {LABEL_SEMESTER[kop.periode.semester]}
           </div>
         </div>
       </header>

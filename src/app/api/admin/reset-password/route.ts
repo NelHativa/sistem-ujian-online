@@ -3,7 +3,8 @@ import { NextResponse } from 'next/server';
 import { aksesAdmin } from '@/lib/adminApi';
 import { kelasIdsAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
+import { idSah } from '@/lib/idParam';
 import { catatLog, konteksDari } from '@/lib/log';
 import { getPengaturan } from '@/lib/settings';
 
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     if (!(await getPengaturan()).gantiPasswordAktif) throw new GalatApi(403, 'Fitur ganti password sedang dinonaktifkan.');
     const b = await req.json().catch(() => ({}));
     const id = Number(b.id);
-    if (!Number.isInteger(id)) throw new GalatApi(400, 'Permintaan tidak valid.');
+    if (!idSah(id)) throw new GalatApi(400, 'Permintaan tidak valid.');
 
     // Sesi login aktif ikut diakhiri dalam transaksi yang sama, supaya pemilik akun keluar dari semua perangkat dan harus memakai password baru.
     let nama: string;

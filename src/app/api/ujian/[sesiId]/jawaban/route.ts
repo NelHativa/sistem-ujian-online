@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { sedangTerkunci } from '@/lib/kunciLayar';
+import { kunciPeserta, perbaruiSetelahJawab } from '@/lib/ringkasanPantau';
 import type { IsiJawaban } from '@/lib/tipeUjian';
 import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 import { bolehUbahJawaban } from '@/lib/waktu';
@@ -80,7 +81,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ sesiId: 
       valid.set(soal.id, { isi: it.isi, ragu: !!it.ragu });
     }
 
+    if (!valid.size) {
+      await prisma.pesertaSesi.update({ where: { id: k.peserta.id }, data: { lastSeen: k.now } });
+      return NextResponse.json({ ok: true, disimpan: [], serverNow: k.now.toISOString() });
+    }
+    // #17/P3-44: baris peserta dikunci lebih dulu, lalu jumlahDijawab dihitung ulang di pernyataan yang sama dengan lastSeen.
     await prisma.$transaction([
+      kunciPeserta(prisma, k.peserta.id),
       ...[...valid].map(([soalId, { isi, ragu }]) => {
         // Isi kosong disimpan sebagai JSON null, bukan SQL NULL, agar kolom isi selalu terisi.
         const isiDb = isi ?? Prisma.JsonNull;
@@ -90,7 +97,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ sesiId: 
           update: { isi: isiDb, ragu },
         });
       }),
-      prisma.pesertaSesi.update({ where: { id: k.peserta.id }, data: { lastSeen: k.now } }),
+      perbaruiSetelahJawab(prisma, k.peserta.id, k.now),
     ]);
     return NextResponse.json({ ok: true, disimpan: [...valid.keys()], serverNow: k.now.toISOString() });
   } catch (e) {

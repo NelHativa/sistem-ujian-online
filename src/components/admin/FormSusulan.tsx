@@ -3,33 +3,54 @@
 import { Loader2, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
+import { BATAS_RUANG } from '@/lib/beritaAcara';
+import { jam } from '@/lib/format';
 import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 
-type Siswa = { id: number; nama: string; kelas: string; noUrut: number; dijadwalkan: boolean };
+type Siswa = { id: number; nama: string; kelas: string; noUrut: number };
 
-export function FormSusulan({ sesiIndukId, siswa, guru, tanggalAwal }: { sesiIndukId: number; siswa: Siswa[]; guru: GuruPilihan[]; tanggalAwal: string }) {
+export function FormSusulan({
+  sesiIndukId,
+  siswa,
+  guru,
+  tanggalAwal,
+  batasDefault,
+}: {
+  sesiIndukId: number;
+  siswa: Siswa[];
+  guru: GuruPilihan[];
+  tanggalAwal: string;
+  batasDefault: number;
+}) {
   const [pengawas, setPengawas] = useState<number[]>([]);
   const router = useRouter();
   const sekarang = new Date(Date.now() + 5 * 60_000);
-  const hhmm = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
   const [tanggal, setTanggal] = useState(tanggalAwal);
-  const [mulai, setMulai] = useState(hhmm(sekarang));
-  const [selesai, setSelesai] = useState(hhmm(new Date(sekarang.getTime() + 60 * 60_000)));
-  const [pilih, setPilih] = useState<number[]>(siswa.filter((s) => !s.dijadwalkan).map((s) => s.id));
+  const [mulai, setMulai] = useState(jam(sekarang));
+  const [selesai, setSelesai] = useState(jam(new Date(sekarang.getTime() + 60 * 60_000)));
+  const [batas, setBatas] = useState(String(batasDefault));
+  const [ruang, setRuang] = useState('');
+  const [pilih, setPilih] = useState<number[]>(siswa.map((s) => s.id));
   const [galat, setGalat] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
   async function simpan() {
     setProses(true);
     setGalat(null);
-    const r = await fetch('/api/admin/sesi', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipe: 'SUSULAN', sesiIndukId, tanggal, jamMulai: mulai, jamSelesai: selesai, batasTerlambat: 10, siswaIds: pilih, pengawasIds: pengawas }),
+    const r = await kirimJson<{ id: number }>('/api/admin/sesi', 'POST', {
+      tipe: 'SUSULAN',
+      sesiIndukId,
+      tanggal,
+      jamMulai: mulai,
+      jamSelesai: selesai,
+      batasTerlambat: batas,
+      siswaIds: pilih,
+      pengawasIds: pengawas,
+      ruang,
     });
-    const j = await r.json();
     setProses(false);
-    if (!r.ok) return setGalat(j.pesan);
-    router.push(`/admin/sesi/${j.id}`);
+    if (!r.ok) return setGalat(r.pesan);
+    router.push(`/admin/sesi/${r.isi.id}`);
   }
   return (
     <div className="kartu max-w-2xl p-5">
@@ -48,11 +69,10 @@ export function FormSusulan({ sesiIndukId, siswa, guru, tanggalAwal }: { sesiInd
               <span className="text-sm text-slate-500">
                 {s.kelas} · No. {s.noUrut}
               </span>
-              {s.dijadwalkan && <span className="lencana ml-auto bg-violet-100 text-violet-700">Sudah dijadwalkan susulan</span>}
             </label>
           </li>
         ))}
-        {!siswa.length && <li className="p-4 text-sm text-slate-500">Tidak ada siswa berstatus Tidak hadir.</li>}
+        {!siswa.length && <li className="p-4 text-sm text-slate-500">Tidak ada siswa yang dapat mengikuti susulan. Siswa yang sudah mengumpulkan, sudah dijadwalkan susulan lain, atau tidak lagi aktif tidak ditampilkan.</li>}
       </ul>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div>
@@ -66,6 +86,18 @@ export function FormSusulan({ sesiIndukId, siswa, guru, tanggalAwal }: { sesiInd
         <div>
           <label className="label">Jam selesai (WIB)</label>
           <input type="time" className="input" value={selesai} onChange={(e) => setSelesai(e.target.value)} />
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label">Batas keterlambatan (menit setelah mulai)</label>
+          <input type="number" min={0} max={120} className="input" value={batas} onChange={(e) => setBatas(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="ruang-susulan">
+            Ruang (opsional)
+          </label>
+          <input id="ruang-susulan" className="input" value={ruang} maxLength={BATAS_RUANG} placeholder="mis. Ruang 07" onChange={(e) => setRuang(e.target.value)} />
         </div>
       </div>
       <div className="mt-4">

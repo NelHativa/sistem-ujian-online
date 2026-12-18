@@ -2,6 +2,7 @@
 // Modul murni tanpa React, alias `@/`, maupun prisma, sehingga bisa diuji langsung oleh vitest.
 // Keputusan akhir tetap di server (`src/lib/waktu.ts`); nilai di sini hanya untuk tampilan dan penahan di perangkat.
 
+import { jam } from './format';
 import { sedangTerkunci } from './kunciLayar';
 
 /** Jadwal sesi dari server (ISO). */
@@ -63,6 +64,23 @@ export function keadaanLayar(w: WaktuUjian, kunciSampai: number | null, now: num
 
 export function samaWaktu(a: WaktuUjian, b: WaktuUjian) {
   return a.mulai === b.mulai && a.selesai === b.selesai && a.batasEdit === b.batasEdit && a.batasKumpul === b.batasKumpul;
+}
+
+/**
+ * Jawaban yang ditampilkan setelah layar ujian dibuka ulang (reload). Antrean yang belum terkirim hanya dipulihkan ke tampilan selama jawaban masih boleh
+ * diubah; setelah itu jawaban tersebut belum tersimpan di server, jadi tampilan memakai jawaban server dan `tertahan` dihitung untuk pemberitahuan.
+ * Antrean tetap disimpan di perangkat dan dikirim bila jam selesai diperpanjang (Raka #10).
+ */
+export function gabungTertunda<T>(jawaban: Record<string, T>, tertunda: Record<string, T>, fase: FaseLokal) {
+  const boleh = fase === 'BERLANGSUNG' || fase === 'TOLERANSI_EDIT';
+  return boleh ? { jawaban: { ...jawaban, ...tertunda }, tertahan: 0 } : { jawaban, tertahan: Object.keys(tertunda).length };
+}
+
+/** Pemberitahuan di layar ujian bila admin mengubah jam selesai selagi siswa mengerjakan (Raka #10), atau null bila jam selesai tetap. */
+export function pesanJamDiubah(lama: WaktuUjian, baru: WaktuUjian): string | null {
+  const selisih = Math.round((Date.parse(baru.selesai) - Date.parse(lama.selesai)) / 60_000);
+  if (!selisih) return null;
+  return `Jam selesai ujian diubah menjadi pukul ${jam(baru.selesai)} WIB (${selisih > 0 ? 'diperpanjang' : 'dimajukan'} ${Math.abs(selisih)} menit).`;
 }
 
 /** Jeda detak ulang pertama setelah waktu ditutup; berlipat dua tiap percobaan sampai JEDA_DETAK_DITUTUP_MAKS_MS. */

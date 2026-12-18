@@ -58,7 +58,10 @@ export default async function DaftarMengawas() {
                         {s.tipe === 'SUSULAN' && ' · Susulan'}
                       </div>
                     </td>
-                    <td className="text-sm">{s.kelas.map((k) => k.kelas.nama).join(', ')}</td>
+                    <td className="text-sm">
+                      {s.kelas.map((k) => k.kelas.nama).join(', ')}
+                      {s.ruang && <div className="text-xs text-slate-500">Ruang {s.ruang}</div>}
+                    </td>
                     <td className="angka whitespace-nowrap text-sm">
                       {tanggalJam(s.mulai)}–{jam(s.selesai)}
                     </td>

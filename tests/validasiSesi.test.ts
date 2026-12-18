@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GalatApi } from '../src/lib/guruApi';
-import { bilanganUnik, periksaJadwal, waktuWIB } from '../src/lib/validasiSesi';
+import { bacaBatasTerlambat, bacaRuang, bilanganUnik, peringatanToleransiEdit, periksaJadwal, periksaSatuGrup, waktuWIB } from '../src/lib/validasiSesi';
 
 /** Galat yang dilempar fungsi; gagal bila fungsi tidak melempar apa pun. */
 function galatDari(fn: () => unknown) {
@@ -84,5 +84,57 @@ describe('bilanganUnik', () => {
   it('input bukan daftar menghasilkan daftar kosong', () => {
     expect(bilanganUnik('5')).toEqual([]);
     expect(bilanganUnik(undefined)).toEqual([]);
+  });
+});
+
+describe('bilanganUnik dan id di luar int4', () => {
+  it('membuang id yang tidak muat di kolom int4', () => {
+    expect(bilanganUnik([1, 2147483647, 2147483648, 99999999999, 0, -1, 1.5, 'x', 1])).toEqual([1, 2147483647]);
+  });
+});
+
+describe('periksaSatuGrup', () => {
+  it('menerima kelas dari satu grup, termasuk daftar kosong', () => {
+    expect(() => periksaSatuGrup([{ grupId: 1 }, { grupId: 1 }])).not.toThrow();
+    expect(() => periksaSatuGrup([])).not.toThrow();
+  });
+  it('menolak 400 kelas dari lebih dari satu grup', () => {
+    expect(galatDari(() => periksaSatuGrup([{ grupId: 1 }, { grupId: 2 }]))).toMatchObject({ status: 400 });
+  });
+});
+
+describe('bacaBatasTerlambat (P3-12)', () => {
+  it('memakai bawaan Pengaturan bila isian kosong atau bukan angka', () => {
+    expect(bacaBatasTerlambat(undefined, 25)).toBe(25);
+    expect(bacaBatasTerlambat(null, 25)).toBe(25);
+    expect(bacaBatasTerlambat('abc', 25)).toBe(25);
+  });
+  it('menghormati isian admin, dibatasi 0 sampai 120 dan dibulatkan', () => {
+    expect(bacaBatasTerlambat(0, 25)).toBe(0);
+    expect(bacaBatasTerlambat('15', 25)).toBe(15);
+    expect(bacaBatasTerlambat(999, 25)).toBe(120);
+    expect(bacaBatasTerlambat(-5, 25)).toBe(0);
+    expect(bacaBatasTerlambat(7.6, 25)).toBe(8);
+  });
+});
+
+describe('bacaRuang (Raka #12)', () => {
+  it('memangkas spasi, mengosongkan menjadi null, dan menolak lebih dari 60 huruf', () => {
+    expect(bacaRuang('  Lab 2 ')).toBe('Lab 2');
+    expect(bacaRuang('   ')).toBeNull();
+    expect(bacaRuang(undefined)).toBeNull();
+    expect(bacaRuang(null)).toBeNull();
+    expect(bacaRuang('x'.repeat(60))).toBe('x'.repeat(60));
+    expect(() => bacaRuang('x'.repeat(61))).toThrow(GalatApi);
+    expect(() => bacaRuang(7)).toThrow(GalatApi);
+  });
+});
+
+describe('peringatanToleransiEdit (WAKTU-05)', () => {
+  it('memperingatkan bila ada sesi terbuka yang toleransi kumpulnya tidak melebihi toleransi edit baru', () => {
+    expect(peringatanToleransiEdit(0, 10)).toBeNull();
+    expect(peringatanToleransiEdit(2, 10)).toBe(
+      'Perhatian: 2 sesi yang belum ditutup punya toleransi kumpul 10 menit atau kurang. Di sesi itu jawaban langsung dikumpulkan otomatis begitu toleransi edit habis, tanpa masa "hanya kumpul". Naikkan toleransi kumpulnya di halaman Pantau.',
+    );
   });
 });

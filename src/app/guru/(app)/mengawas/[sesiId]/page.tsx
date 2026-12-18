@@ -24,6 +24,7 @@ export default async function HalamanMengawas({ params }: { params: Promise<{ se
           tipe: s.tipe,
           kelas: s.kelas.map((k) => ({ id: k.kelas.id, nama: k.kelas.nama })),
           batasTerlambat: s.batasTerlambatMenit,
+          ruang: s.ruang,
         }}
       />
       <FormBeritaAcara sesiId={id} />

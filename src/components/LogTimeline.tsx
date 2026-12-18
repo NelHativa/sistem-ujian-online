@@ -1,8 +1,12 @@
 import { AlertTriangle, Clock, Edit3, Lock, LogOut } from 'lucide-react';
+import { PESAN_RINCIAN_DIHAPUS } from '@/lib/aturanPurge';
 import { prisma } from '@/lib/db';
 import { angkaDesimal, durasi, jam, LABEL_KEHADIRAN, LABEL_CARA_KUMPUL, tanggalPendek } from '@/lib/format';
 import { objekJson } from '@/lib/kolomJson';
+import { pelanggaranBerat } from '@/lib/kunciLayar';
 import { KODE_CATATAN_LAMA, KODE_PELANGGARAN, LABEL_LOG } from '@/lib/log';
+import { PESAN_LOG_DIHAPUS } from '@/lib/retensi';
+import { kelasLogDihapus, kunciLogDihapus } from '@/lib/tandaPembersihan';
 
 const WARNA: Record<string, string> = {
   KELUAR_TAB: 'bg-rose-500',
@@ -50,20 +54,24 @@ function rincian(kode: string, data: Record<string, unknown>) {
 export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
   const p = await prisma.pesertaSesi.findUniqueOrThrow({
     where: { id: pesertaId },
-    include: { siswa: { include: { kelas: true } }, sesi: { include: { paket: { include: { mapel: true } } } } },
+    include: { siswa: true, kelas: true, sesi: { include: { paket: { include: { mapel: true } } } } },
   });
   // Log login siswa di hari ujian juga relevan (login ditolak, dsb.)
   const awal = new Date(p.sesi.mulai.getTime() - 3 * 3600_000);
   const akhir = new Date(p.sesi.selesai.getTime() + 3 * 3600_000);
-  const logs = await prisma.logAktivitas.findMany({
-    where: {
-      OR: [
-        { pesertaId },
-        { aktorTipe: 'SISWA', aktorId: String(p.siswaId), pesertaId: null, waktu: { gte: awal, lte: akhir } },
-      ],
-    },
-    orderBy: [{ waktu: 'asc' }, { id: 'asc' }],
-  });
+  const [logs, logDihapus] = await Promise.all([
+    prisma.logAktivitas.findMany({
+      where: {
+        OR: [
+          { pesertaId },
+          { aktorTipe: 'SISWA', aktorId: String(p.siswaId), pesertaId: null, waktu: { gte: awal, lte: akhir } },
+        ],
+      },
+      orderBy: [{ waktu: 'asc' }, { id: 'asc' }],
+    }),
+    // P3-08: log rinci peserta dihapus 7 hari setelah nilai dikunci; jumlah pelanggaran dan durasi keluar tetap dari PesertaSesi.
+    kelasLogDihapus([p]).then((s) => s.has(kunciLogDihapus(p))),
+  ]);
   const ubahJawaban = logs.filter((l) => l.kode === 'JAWABAN_DISIMPAN').length;
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
@@ -71,7 +79,7 @@ export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
         <div className="kartu p-4">
           <h2 className="text-lg font-bold">{p.siswa.nama}</h2>
           <p className="text-sm text-slate-600">
-            {p.siswa.kelas.nama} · No. {p.siswa.noUrut} · NIS <span className="font-mono">{p.siswa.nis}</span>
+            {p.kelas.nama} · No. {p.siswa.noUrut} · NIS <span className="font-mono">{p.siswa.nis}</span>
           </p>
           <p className="mt-2 text-sm text-slate-600">
             {p.sesi.paket.mapel.nama} ({p.sesi.paket.jenisUjian}
@@ -99,8 +107,8 @@ export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
           </dl>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className={`kartu p-3 ${p.pelanggaran >= 3 ? 'border-rose-300 bg-rose-50' : ''}`}>
-            <AlertTriangle className={`h-4 w-4 ${p.pelanggaran >= 3 ? 'text-rose-600' : 'text-amber-600'}`} />
+          <div className={`kartu p-3 ${pelanggaranBerat(p.pelanggaran) ? 'border-rose-300 bg-rose-50' : ''}`}>
+            <AlertTriangle className={`h-4 w-4 ${pelanggaranBerat(p.pelanggaran) ? 'text-rose-600' : 'text-amber-600'}`} />
             <div className="angka mt-1 font-heading text-2xl font-bold">{p.pelanggaran}</div>
             <div className="text-xs text-slate-500">pelanggaran</div>
           </div>
@@ -111,7 +119,7 @@ export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
           </div>
           <div className="kartu p-3">
             <Edit3 className="h-4 w-4 text-navy" />
-            <div className="angka mt-1 font-heading text-2xl font-bold">{ubahJawaban}</div>
+            <div className="angka mt-1 font-heading text-2xl font-bold">{p.sesi.rincianDihapusAt || logDihapus ? '—' : ubahJawaban}</div>
             <div className="text-xs text-slate-500">perubahan jawaban</div>
           </div>
           <div className="kartu p-3">
@@ -120,12 +128,14 @@ export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
             <div className="text-xs text-slate-500">mencapai pelanggaran ke-3 (kunci berat)</div>
           </div>
         </div>
-        <p className="text-xs text-slate-500">Log dicatat dengan jam server dan tidak dapat diubah atau dihapus melalui aplikasi.</p>
+        <p className="text-xs text-slate-500">Log dicatat dengan jam server dan tidak dapat diubah. Log rinci siswa dihapus 7 hari setelah nilai dikunci.</p>
       </aside>
       <section className="kartu p-4">
         <h3 className="mb-3 flex items-center gap-2 font-bold">
           <Clock className="h-4 w-4 text-navy" /> Lini masa ({logs.length} catatan)
         </h3>
+        {p.sesi.rincianDihapusAt && <p className="mb-3 rounded-lg bg-slate-100 p-2.5 text-sm text-slate-700">{PESAN_RINCIAN_DIHAPUS}</p>}
+        {logDihapus && !p.sesi.rincianDihapusAt && <p className="mb-3 rounded-lg bg-slate-100 p-2.5 text-sm text-slate-700">{PESAN_LOG_DIHAPUS}.</p>}
         <ol className="relative border-l-2 border-slate-200 pl-5">
           {logs.map((l) => {
             const data = objekJson(l.data);

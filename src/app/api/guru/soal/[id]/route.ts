@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { rencanaNomorUlang } from '@/lib/aturanSoal';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesGuru, aksesPaket, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { GalatApi, aksesGuru, aksesPaket, bacaBodyJson, jawabGalatApi, normalSoal } from '@/lib/guruApi';
 import { kunciBarisPaket } from '@/lib/paket';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -19,7 +19,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   try {
     const id = Number((await params).id);
     await soalDanAkses(id);
-    const s = normalSoal(await req.json());
+    const s = normalSoal(await bacaBodyJson(req));
     await prisma.$transaction([
       prisma.opsi.deleteMany({ where: { soalId: id } }),
       prisma.soal.update({

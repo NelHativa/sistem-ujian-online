@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { KoreksiPerNomor } from '@/components/guru/KoreksiPerNomor';
+import { RincianDihapus } from '@/components/guru/RincianDihapus';
 import { JudulHalaman } from '@/components/StafShell';
 import { nomorLayarSiswa } from '@/lib/acak';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
@@ -12,6 +13,7 @@ import { kunciNilaiKelas } from '@/lib/kunciNilai';
 import { lampiranPeserta, type LampiranTampil } from '@/lib/lampiranHitungan';
 import { parseIsi } from '@/lib/penilaian';
 import { pesertaKelas } from '@/lib/rekap';
+import { sesiFotoDihapus } from '@/lib/tandaPembersihan';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +41,14 @@ export default async function KoreksiNomor({
 
   // P3-47: halaman ini hanya butuh daftar peserta dan poin esai, bukan rekap lengkap dengan semua soal dan jawaban.
   const [r, kunci] = await Promise.all([pesertaKelas(sesiId, kelasId), kunciNilaiKelas(sesi, kelasId)]);
+  if (sesi.rincianDihapusAt) return <RincianDihapus href={`/guru/koreksi/${sesiId}?kelas=${kelasId}`} kelas={r.kelas.nama} keterangan={`Koreksi per nomor · Esai nomor ${soal.nomor}`} />;
   const ikut = r.baris.filter((b) => b.jamMasuk);
   const ids = ikut.map((b) => b.pesertaId);
   const jawaban = await prisma.jawaban.findMany({ where: { soalId: soal.id, pesertaId: { in: ids } }, select: { pesertaId: true, isi: true } });
   // Soal hitungan: foto lembar hitungan tiap siswa, dan nomor soal ini di layar/kertas masing-masing bila urutan diacak.
-  const lampiran = soal.hitungan ? await lampiranPeserta(ids) : new Map<number, LampiranTampil[]>();
+  const [lampiran, fotoDihapus] = soal.hitungan
+    ? await Promise.all([lampiranPeserta(ids), sesiFotoDihapus([...new Set(ikut.map((b) => b.sesiId))])])
+    : [new Map<number, LampiranTampil[]>(), new Set<number>()];
   const nomorLayar = new Map<number, number>();
   if (soal.hitungan && sesi.paket.acakSoal) {
     const [semuaSoal, seed] = await Promise.all([
@@ -93,6 +98,7 @@ export default async function KoreksiNomor({
             jawaban: typeof isi === 'string' ? isi : null,
             poin: typeof p === 'number' ? p : null,
             lampiran: lampiran.get(b.pesertaId) ?? [],
+            fotoDihapus: fotoDihapus.has(b.sesiId),
             nomorSiswa: nomorLayar.get(b.pesertaId) ?? null,
             terkunci: ditutup ? null : 'Sesi susulan belum ditutup. Koreksi dibuka setelah sesi ditutup.',
             hrefSiswa: `/guru/koreksi/${b.sesiId}/${b.pesertaId}?kelas=${kelasId}&dari=${sesiId}`,

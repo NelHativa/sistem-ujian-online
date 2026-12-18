@@ -15,7 +15,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     { href: '/admin/data', label: 'Data master' },
     { href: '/admin/leger', label: 'Leger nilai' },
   ];
-  if (admin.peran === 'UTAMA') menu.push({ href: '/admin/pengaturan', label: 'Pengaturan' });
+  if (admin.peran === 'UTAMA') menu.push({ href: '/admin/pengaturan', label: 'Pengaturan' }, { href: '/admin/kesehatan', label: 'Kesehatan sistem' });
   return (
     <StafShell peran="ADMIN" nama={admin.nama} keterangan={admin.peran === 'UTAMA' ? 'Admin Utama · semua grup' : `Admin Grup · ${grup.map((g) => g.nama).join(', ')}`} menu={menu} gantiPassword={gantiPasswordAktif}>
       {children}

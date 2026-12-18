@@ -26,7 +26,7 @@ export function batasEdit(selesai: Date, t: Toleransi) {
   return new Date(selesai.getTime() + t.toleransiEditMenit * MENIT);
 }
 
-export function batasKumpul(selesai: Date, t: Toleransi) {
+export function batasKumpul(selesai: Date, t: Pick<Toleransi, 'toleransiKumpulMenit'>) {
   return new Date(selesai.getTime() + t.toleransiKumpulMenit * MENIT);
 }
 

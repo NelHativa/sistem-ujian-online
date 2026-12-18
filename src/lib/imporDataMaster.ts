@@ -1,5 +1,6 @@
 import { normalGuru, normalSiswa, type DataGuru, type DataSiswa } from './dataMaster';
-import { GalatApi } from './guruApi';
+import { GalatApi } from './galatApi';
+import { pesanGalatRumus } from './galatRumus';
 
 /**
  * Modul impor data master tanpa akses database. Berkas Excel dibaca lewat `excelImpor.ts`, lalu baris-barisnya diperiksa di sini.
@@ -49,7 +50,8 @@ export function jenisImporDari(nilai: unknown): JenisImpor {
 
 /**
  * Mengubah nilai sel ExcelJS menjadi teks. Angka tidak diberi ".0" (NIS sering terbaca angka). Tanggal memakai getter UTC,
- * karena ExcelJS membacanya sebagai tengah malam UTC. Rich text, formula, dan hyperlink diambil teksnya.
+ * karena ExcelJS membacanya sebagai tengah malam UTC. Rich text, formula, dan hyperlink diambil teksnya. Galat rumus ("#N/A") dan rumus tanpa hasil
+ * ("=A1") tetap berupa teks, supaya barisnya ditolak lewat pesanGalatRumus(), bukan dibaca kosong.
  */
 export function nilaiSel(nilai: unknown): string {
   if (typeof nilai === 'string') return nilai.trim();
@@ -58,7 +60,9 @@ export function nilaiSel(nilai: unknown): string {
   if (nilai instanceof Date) return tanggalIsoUtc(nilai);
   if (!adalahObjek(nilai)) return '';
   if ('richText' in nilai) return daftar(nilai.richText).map((p) => nilaiSel(adalahObjek(p) ? p.text : '')).join('').trim();
-  if ('result' in nilai) return nilaiSel(nilai.result);
+  if ('error' in nilai) return String(nilai.error);
+  if ('result' in nilai && nilai.result != null) return nilaiSel(nilai.result);
+  if ('formula' in nilai || 'sharedFormula' in nilai) return `=${'formula' in nilai ? nilai.formula : nilai.sharedFormula}`;
   if ('text' in nilai) return nilaiSel(nilai.text);
   return '';
 }
@@ -126,6 +130,8 @@ function periksaBaris<T>(baris: string[][], kolom: readonly KolomImpor[], periks
     const nomor = indeks + 2;
     const isi = petakanKolom(sel, kolom);
     try {
+      const galatRumus = pesanGalatRumus(sel, kolom);
+      if (galatRumus) throw new GalatApi(400, galatRumus);
       const data = periksaSatu(isi, nomor);
       hasil.valid.push({ baris: nomor, nilai: kolom.map((k) => isi[k.nama]), data });
     } catch (e) {

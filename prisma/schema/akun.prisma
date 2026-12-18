@@ -35,6 +35,8 @@ model Siswa {
   // Tugas #16: siswa wajib mengganti password pada login berikutnya.
   harusGantiPassword Boolean       @default(false)
   peserta            PesertaSesi[]
+
+  @@index([kelasId])
 }
 
 model Guru {

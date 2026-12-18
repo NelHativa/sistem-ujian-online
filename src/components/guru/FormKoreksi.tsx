@@ -6,8 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { DaftarLampiran, type Lampiran, TombolLampiran } from '@/components/LampiranHitungan';
 import { TeksKaya } from '@/components/TeksKaya';
+import { kirimJson } from '@/components/kirimData';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
 import { angkaDesimal, bacaAngkaDesimal, isianAngka, jam, LABEL_TIPE_SOAL, tanggalJam } from '@/lib/format';
+import { pelanggaranBerat } from '@/lib/kunciLayar';
+import { PESAN_FOTO_DIHAPUS } from '@/lib/retensi';
 
 type Soal = {
   id: number;
@@ -44,6 +47,8 @@ type Props = {
   terkunci: { sejak: string; oleh: string } | null;
   /** Foto/PDF lembar hitungan yang diunggah siswa setelah kumpul. */
   lampiran: Lampiran[];
+  /** Foto hitungan sesi ini sudah dihapus pembersihan admin (P3-08), jadi lampiran kosong bukan berarti siswa tidak mengunggah. */
+  fotoDihapus: boolean;
   /** Batas unggah (ISO) bila siswa masih bisa menambah atau mengganti lampiran; null bila sudah lewat. */
   unggahSampai: string | null;
   sebelumnya: string | null;
@@ -52,13 +57,13 @@ type Props = {
 };
 
 /** Akses foto lembar hitungan langsung di samping jawaban soal hitungan, plus nomor soal itu di kertas siswa. */
-function FotoHitunganSoal({ lampiran, nomor, nomorSiswa }: { lampiran: Lampiran[]; nomor: number; nomorSiswa: number | null }) {
+function FotoHitunganSoal({ lampiran, fotoDihapus, nomor, nomorSiswa }: { lampiran: Lampiran[]; fotoDihapus: boolean; nomor: number; nomorSiswa: number | null }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {lampiran.length > 0 ? (
         <TombolLampiran lampiran={lampiran} label={`Lihat foto hitungan (${lampiran.length})`} />
       ) : (
-        <span className="text-slate-500">Tidak ada foto hitungan.</span>
+        <span className="text-slate-500">{fotoDihapus ? PESAN_FOTO_DIHAPUS : 'Tidak ada foto hitungan.'}</span>
       )}
       {nomorSiswa != null && nomorSiswa !== nomor && <span className="text-xs text-slate-500">Di layar dan kertas siswa: soal no. {nomorSiswa}</span>}
     </div>
@@ -118,15 +123,10 @@ export function FormKoreksi(p: Props) {
       const v = s.tipe === 'ESAI' ? bacaAngkaDesimal(poin[s.id] ?? '') : null;
       if (v !== null) poinEsai[s.id] = v;
     }
-    const r = await fetch(`/api/guru/nilai/${p.pesertaId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ poinEsai, nilaiAkhir, catatan, versi }),
-    });
-    const j = await r.json();
+    const r = await kirimJson<{ versi?: string | null }>(`/api/guru/nilai/${p.pesertaId}`, 'PUT', { poinEsai, nilaiAkhir, catatan, versi });
     setProses(false);
-    if (!r.ok) return setGalat(j.pesan);
-    setVersi(j.versi ?? null);
+    if (!r.ok) return setGalat(r.pesan);
+    setVersi(r.isi.versi ?? null);
     setPesan('Nilai tersimpan.');
     router.refresh();
   }
@@ -140,7 +140,7 @@ export function FormKoreksi(p: Props) {
             No. {p.siswa.noUrut} · {p.siswa.kelas} · NIS <span className="font-mono">{p.siswa.nis}</span> · {p.mapel}
           </p>
           {p.pelanggaran > 0 && (
-            <p className={`mt-2 inline-flex items-center gap-1 text-sm font-medium ${p.pelanggaran >= 3 ? 'text-rose-700' : 'text-amber-700'}`}>
+            <p className={`mt-2 inline-flex items-center gap-1 text-sm font-medium ${pelanggaranBerat(p.pelanggaran) ? 'text-rose-700' : 'text-amber-700'}`}>
               <AlertTriangle className="h-4 w-4" /> {p.pelanggaran} pelanggaran tercatat — lihat log untuk detail.
             </p>
           )}
@@ -156,7 +156,9 @@ export function FormKoreksi(p: Props) {
                   <DaftarLampiran lampiran={p.lampiran} />
                 </div>
               ) : (
-                <p className="mt-1 text-sm text-slate-500">{p.unggahSampai ? 'Belum ada.' : 'Siswa tidak mengunggah foto. Periksa kertas coretan bila dikumpulkan.'}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {p.fotoDihapus ? PESAN_FOTO_DIHAPUS : p.unggahSampai ? 'Belum ada.' : 'Siswa tidak mengunggah foto. Periksa kertas coretan bila dikumpulkan.'}
+                </p>
               )}
               {p.unggahSampai && (
                 <p className="mt-1 text-xs text-amber-700">Siswa masih bisa mengunggah atau mengganti foto sampai {jam(p.unggahSampai)} WIB. Muat ulang halaman untuk melihat yang terbaru.</p>
@@ -224,7 +226,7 @@ export function FormKoreksi(p: Props) {
             ) : null}
             {s.tipe !== 'ESAI' && s.hitungan && (
               <div className="mt-3">
-                <FotoHitunganSoal lampiran={p.lampiran} nomor={s.nomor} nomorSiswa={s.nomorSiswa} />
+                <FotoHitunganSoal lampiran={p.lampiran} fotoDihapus={p.fotoDihapus} nomor={s.nomor} nomorSiswa={s.nomorSiswa} />
               </div>
             )}
             {s.tipe === 'ESAI' && (
@@ -233,7 +235,7 @@ export function FormKoreksi(p: Props) {
                   <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Jawaban siswa</div>
                   <p className="whitespace-pre-wrap">{typeof s.isi === 'string' && s.isi.trim() ? s.isi : <em className="text-slate-400">Tidak dijawab</em>}</p>
                 </div>
-                {s.hitungan && <FotoHitunganSoal lampiran={p.lampiran} nomor={s.nomor} nomorSiswa={s.nomorSiswa} />}
+                {s.hitungan && <FotoHitunganSoal lampiran={p.lampiran} fotoDihapus={p.fotoDihapus} nomor={s.nomor} nomorSiswa={s.nomorSiswa} />}
                 {s.pedoman && (
                   <div className="text-sm text-slate-600">
                     <strong>Pedoman:</strong>

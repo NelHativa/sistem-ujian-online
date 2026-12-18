@@ -18,7 +18,7 @@ export default async function DaftarKoreksi() {
     for (const k of s.kelas) {
       if (!pasangan.some((p) => p.mapelId === s.paket.mapelId && p.kelasId === k.kelasId)) continue;
       const peserta = await prisma.pesertaSesi.findMany({
-        where: { siswa: { kelasId: k.kelasId }, sesi: { OR: [{ id: s.id }, { sesiIndukId: s.id }] } },
+        where: { kelasId: k.kelasId, sesi: { OR: [{ id: s.id }, { sesiIndukId: s.id }] } },
         include: { nilai: true },
       });
       const unik = new Set(peserta.map((p) => p.siswaId));

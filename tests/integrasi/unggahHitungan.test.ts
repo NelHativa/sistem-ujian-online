@@ -189,3 +189,30 @@ describe('unggah lembar hitungan di luar jendela', () => {
     expect(isiFolder(sesi.id)).toEqual([]);
   });
 });
+
+describe('sesi yang rinciannya sudah dipurge', () => {
+  it('unggahan ditolak walau jendelanya masih terbuka, juga bila purge selesai selagi unggahan berjalan', async () => {
+    const sesiId = (await data.buatSesi(kelasId, { paketId: paketHitungan, mulai: menitDariSekarang(-30), selesai: menitDariSekarang(60) })).id;
+    const { hp, peserta: ps } = await peserta(sesiId, menitDariSekarang(-1));
+    expect((await daftar(hp, sesiId)).isi.status).toBe('TERBUKA');
+    let lepas = () => {};
+    const tahan = new Promise<void>((r) => (lepas = r));
+    const purge = prisma.$transaction(
+      async (tx) => {
+        await tx.sesiUjian.update({ where: { id: sesiId }, data: { rincianDihapusAt: new Date() } });
+        await tahan;
+      },
+      { timeout: 15_000 },
+    );
+    await new Promise((r) => setTimeout(r, 100));
+    const unggahan = unggah(hp, sesiId);
+    await new Promise((r) => setTimeout(r, 400));
+    lepas();
+    await purge;
+    expect(await unggahan).toMatchObject({ status: 409, isi: { kode: 'UNGGAH_DITUTUP' } });
+    expect((await daftar(hp, sesiId)).isi).toMatchObject({ status: 'DITUTUP', bolehUnggah: false });
+    expect((await unggah(hp, sesiId)).status).toBe(409);
+    expect(await prisma.lampiranHitungan.count({ where: { pesertaId: ps.id } })).toBe(0);
+    expect(isiFolder(sesiId)).toEqual([]);
+  });
+});

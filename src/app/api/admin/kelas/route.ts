@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdmin, grupDalamCakupan } from '@/lib/adminApi';
 import { normalKelas, objekBody, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_KELAS = { nama: 'Nama kelas sudah dipakai kelas lain.' };

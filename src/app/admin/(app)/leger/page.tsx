@@ -1,10 +1,12 @@
 import { Download, Lock } from 'lucide-react';
 import { JudulHalaman } from '@/components/StafShell';
-import { bacaPeriode, labelPeriode, nilaiPeriode, periodeDariTanggal, samaPeriode, type SelLeger } from '@/lib/aturanNilai';
+import type { SelLeger } from '@/lib/aturanNilai';
+import { bacaPeriode, labelPeriode, nilaiPeriode, samaPeriode } from '@/lib/aturanPeriode';
 import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { angkaDesimal, LABEL_JENIS_UJIAN } from '@/lib/format';
 import { daftarPeriodeKelas, legerKelas, statusKolom } from '@/lib/leger';
+import { periodeSekarang } from '@/lib/periode';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +28,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const daftarKelas = await prisma.kelas.findMany({ where: { grupId: { in: grupIds } }, orderBy: [{ tingkat: 'asc' }, { nama: 'asc' }] });
   const kelas = daftarKelas.find((k) => k.id === Number(sp.kelas)) ?? daftarKelas[0];
-  const periode = bacaPeriode(sp.periode) ?? periodeDariTanggal(new Date());
+  const periode = bacaPeriode(sp.periode) ?? (await periodeSekarang());
   const jenis = sp.jenis && LABEL_JENIS_UJIAN[sp.jenis] ? sp.jenis : 'PAS';
   const pilihanPeriode = kelas ? await daftarPeriodeKelas(kelas.id) : [];
   if (!pilihanPeriode.some((p) => samaPeriode(p, periode))) pilihanPeriode.unshift(periode);
@@ -145,7 +147,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
           </div>
           <p className="mt-2 text-xs text-slate-500">
             TH = tidak hadir · <span className="lencana bg-amber-100 text-amber-800">belum</span> = mengikuti ujian tetapi Nilai Akhir belum diisi · · = bukan peserta sesi mapel itu.
-            Rata-rata dihitung dari nilai yang ada. Periode mengikuti tanggal sesi (Juli–Desember Ganjil, Januari–Juni Genap).
+            Rata-rata dihitung dari nilai yang ada. Periode mengikuti tanggal sesi dan daftar periode semester di Pengaturan.
           </p>
         </>
       )}

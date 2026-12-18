@@ -9,23 +9,19 @@
  * Password diambil dari SETUP_ADMIN_PASSWORD. Bila kosong dan terminal interaktif, skrip menanyakannya.
  * Password tampil di layar saat diketik, jadi bersihkan riwayat terminal setelah selesai.
  */
+import './muat-env';
 import bcrypt from 'bcryptjs';
 import { createInterface } from 'readline/promises';
+import { normalUsername } from '../src/lib/dataMaster';
 import { prisma } from '../src/lib/db';
+import { adaUsernameAdminSama } from '../src/lib/usernameAdmin';
 import { catatLog } from '../src/lib/log';
-import { setPengaturan, type Pengaturan } from '../src/lib/settings';
+import { DEFAULTS, setPengaturan, type Pengaturan } from '../src/lib/settings';
 
 const PANJANG_PASSWORD_MINIMAL = 12;
-const POLA_USERNAME = /^[a-z0-9][a-z0-9._-]{2,31}$/i;
 
-const PENGATURAN_AWAL: [keyof Pengaturan, string | number | boolean][] = [
-  ['namaSekolah', 'SMAS Bina Taruna'],
-  ['tahunAjaran', '2026/2027'],
-  ['semester', 'Ganjil'],
-  ['toleransiEditMenit', 1],
-  ['batasTerlambatDefault', 10],
-  ['gantiPasswordAktif', true],
-];
+/** Sama dengan nilai bawaan, kecuali fitur ganti password: di produksi langsung aktif. */
+const PENGATURAN_AWAL: Pengaturan = { ...DEFAULTS, gantiPasswordAktif: true };
 
 function argumen(nama: string): string | undefined {
   const i = process.argv.indexOf(`--${nama}`);
@@ -50,8 +46,8 @@ async function ambilPassword(): Promise<string> {
 /** Hanya mengisi kunci yang belum ada, supaya nilai yang sudah diubah admin tidak tertimpa. */
 async function isiPengaturanAwal(): Promise<number> {
   const sudahAda = new Set((await prisma.pengaturan.findMany({ select: { kunci: true } })).map((p) => p.kunci));
-  const baru = PENGATURAN_AWAL.filter(([kunci]) => !sudahAda.has(kunci));
-  for (const [kunci, nilai] of baru) await setPengaturan(kunci, nilai);
+  const baru = (Object.keys(PENGATURAN_AWAL) as (keyof Pengaturan)[]).filter((kunci) => !sudahAda.has(kunci));
+  for (const kunci of baru) await setPengaturan(kunci, PENGATURAN_AWAL[kunci]);
   return baru.length;
 }
 
@@ -62,11 +58,12 @@ async function main(): Promise<void> {
     return;
   }
 
-  const username = argumen('username');
+  const usernameMentah = argumen('username');
   const nama = argumen('nama');
-  if (!username || !nama) throw new Error('Pemakaian: npm run setup -- --username <username> --nama "<nama>"');
-  if (!POLA_USERNAME.test(username)) throw new Error('Username 3-32 karakter: huruf, angka, titik, garis bawah, atau strip.');
-  if (await prisma.admin.findUnique({ where: { username }, select: { id: true } })) throw new Error(`Username "${username}" sudah dipakai.`);
+  if (!usernameMentah || !nama) throw new Error('Pemakaian: npm run setup -- --username <username> --nama "<nama>"');
+  // Pola dan huruf kecil sama dengan form akun admin (src/lib/dataMaster.ts), dan login mencocokkannya tanpa membedakan huruf besar/kecil.
+  const username = normalUsername(usernameMentah);
+  if (await adaUsernameAdminSama(prisma, username)) throw new Error(`Username "${username}" sudah dipakai.`);
 
   const password = await ambilPassword();
   if (password.length < PANJANG_PASSWORD_MINIMAL) throw new Error(`Password minimal ${PANJANG_PASSWORD_MINIMAL} karakter.`);

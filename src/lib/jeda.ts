@@ -20,11 +20,21 @@ export const JEDA_PERTAMA_BELUM_MULAI: RentangJeda = [250, 1_500];
 /** Layar "Belum dimulai" setelah hitung mundur habis: tanya server lagi tiap 1,5–2,5 detik sampai langkahnya berubah. */
 export const JEDA_ULANG_BELUM_MULAI: RentangJeda = [1_500, 2_500];
 /**
- * Sinkron berkala selama menunggu hanya dikirim bila sisa waktu ke jam tujuan paling lama sekian ms. Lebih awal dari
- * itu, selisih jam karena timer yang melambat belum berarti, dan siswa yang menunggu lama tidak membebani server.
+ * Sinkron berkala selama menunggu memakai rentang biasa bila sisa waktu ke jam tujuan paling lama sekian ms. Lebih awal
+ * dari itu, selisih jam karena timer yang melambat belum berarti, jadi sinkron dibuat jarang (`JEDA_SINKRON_JAUH`).
  * Sinkron saat halaman kembali terlihat (`visibilitychange`) tetap berlaku kapan saja.
  */
 export const SINKRON_BERKALA_SEBELUM_MS = 5 * 60_000;
+/**
+ * Raka #10: jauh dari jam tujuan tetap sinkron tiap 50–70 detik, karena admin bisa memajukan atau memundurkan jam mulai
+ * selagi siswa menunggu; tanpa ini jadwal baru baru terlihat setelah reload.
+ */
+export const JEDA_SINKRON_JAUH: RentangJeda = [50_000, 70_000];
+
+/** Rentang jeda sinkron berikutnya selama menunggu, menurut sisa waktu ke jam tujuan. */
+export function rentangSinkronMenunggu(sisaMs: number, dekat: RentangJeda): RentangJeda {
+  return sisaMs > SINKRON_BERKALA_SEBELUM_MS ? JEDA_SINKRON_JAUH : dekat;
+}
 
 /**
  * Bilangan bulat acak dalam `[min, maks]` ms. `acak` bisa diganti di test; nilainya dijepit ke [0, 1] dan NaN

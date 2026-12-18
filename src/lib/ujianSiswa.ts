@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { acakDeterministik, acakPerTipe } from './acak';
 import { siswaLogin } from './auth';
@@ -22,6 +23,11 @@ export class GalatUjian extends Error {
 
 export function jawabGalat(e: unknown) {
   if (e instanceof GalatUjian) return NextResponse.json({ pesan: e.pesan, kode: e.kode }, { status: e.status });
+  // P2025: baris peserta atau sesinya hilang di tengah permintaan, mis. sesi dihapus admin tepat saat siswa masuk (Raka #11).
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
+    console.error(e);
+    return NextResponse.json({ pesan: 'Sesi ujian ini tidak ditemukan. Mungkin baru saja dihapus atau diubah admin.' }, { status: 404 });
+  }
   console.error(e);
   return NextResponse.json({ pesan: 'Terjadi kesalahan di server.' }, { status: 500 });
 }

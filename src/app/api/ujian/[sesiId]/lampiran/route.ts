@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { rincianSesiDihapus } from '@/lib/kunciNilai';
 import { hapusLampiran, simpanLampiran } from '@/lib/penyimpanan';
 import {
   MAKS_BYTE_LAMPIRAN,
@@ -20,7 +21,8 @@ async function keadaanUnggah(sesiId: number) {
   const k = await konteksUjian(sesiId);
   const perlu = await adaSoalHitungan(k.sesi.paketId);
   const { menit } = durasiUnggahEfektif(k.sesi.durasiUnggahMenit, k.t.durasiUnggahFotoMenit);
-  const status = statusUnggah({ jamKumpul: k.peserta.jamKumpul, selesai: k.sesi.selesai, menit, now: k.now });
+  // Rincian yang sudah dipurge (Raka #9) tidak boleh terisi lagi, walau jendelanya diperpanjang.
+  const status = k.sesi.rincianDihapusAt ? 'DITUTUP' : statusUnggah({ jamKumpul: k.peserta.jamKumpul, selesai: k.sesi.selesai, menit, now: k.now });
   return { k, perlu, menit, status, batas: batasUnggahFoto(k.sesi.selesai, menit) };
 }
 
@@ -83,8 +85,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const namaFile = await simpanLampiran(k.sesi.id, isi, jenis.ekstensi);
     let baru;
     try {
-      baru = await prisma.lampiranHitungan.create({
-        data: { pesertaId: k.peserta.id, namaFile, namaAsli: rapikanNamaAsli(file.name), mime: jenis.mime, ukuran: isi.length },
+      baru = await prisma.$transaction(async (tx) => {
+        if (await rincianSesiDihapus(tx, k.sesi.id)) throw new GalatUjian(409, PESAN_UNGGAH_DITUTUP, 'UNGGAH_DITUTUP');
+        return tx.lampiranHitungan.create({
+          data: { pesertaId: k.peserta.id, namaFile, namaAsli: rapikanNamaAsli(file.name), mime: jenis.mime, ukuran: isi.length },
+        });
       });
     } catch (e) {
       await hapusLampiran(k.sesi.id, namaFile);

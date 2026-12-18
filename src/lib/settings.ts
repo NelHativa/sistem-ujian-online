@@ -2,8 +2,6 @@ import { prisma } from './db';
 
 export type Pengaturan = {
   namaSekolah: string;
-  tahunAjaran: string;
-  semester: string;
   /** WAKTU-05: toleransi edit global. Toleransi kumpul & masuk awal diatur per sesi. */
   toleransiEditMenit: number;
   batasTerlambatDefault: number;
@@ -15,10 +13,9 @@ export type Pengaturan = {
   durasiUnggahFotoMenit: number;
 };
 
-const DEFAULTS: Pengaturan = {
+/** Satu-satunya sumber nilai bawaan Pengaturan (P3-22); juga dipakai scripts/setup-produksi.ts dan prisma/seed.ts. */
+export const DEFAULTS: Pengaturan = {
   namaSekolah: 'SMAS Bina Taruna',
-  tahunAjaran: '2026/2027',
-  semester: 'Ganjil',
   toleransiEditMenit: 1,
   batasTerlambatDefault: 10,
   gantiPasswordAktif: false,
@@ -26,13 +23,30 @@ const DEFAULTS: Pengaturan = {
   durasiUnggahFotoMenit: 15,
 };
 
-export async function getPengaturan(): Promise<Pengaturan> {
+/** P3-43: Pengaturan dibaca hampir di setiap permintaan ujian, padahal jarang berubah. */
+const UMUR_CACHE_MS = 15_000;
+let cache: { sampai: number; janji: Promise<Pengaturan> } | null = null;
+
+/**
+ * Pengaturan dari cache memori proses (maks. 15 detik). Proses ini sendiri langsung melihat perubahan karena setPengaturan() mengosongkan cache;
+ * proses lain (mis. penjadwal terpisah) tertinggal paling lama 15 detik. Pemuatan yang gagal tidak disimpan.
+ */
+export function getPengaturan(): Promise<Pengaturan> {
+  const now = Date.now();
+  if (cache && now < cache.sampai) return cache.janji;
+  const entri = { sampai: now + UMUR_CACHE_MS, janji: muatPengaturan() };
+  cache = entri;
+  entri.janji.catch(() => {
+    if (cache === entri) cache = null;
+  });
+  return entri.janji;
+}
+
+async function muatPengaturan(): Promise<Pengaturan> {
   const rows = await prisma.pengaturan.findMany();
   const map = Object.fromEntries(rows.map((r) => [r.kunci, r.nilai]));
   return {
     namaSekolah: map.namaSekolah ?? DEFAULTS.namaSekolah,
-    tahunAjaran: map.tahunAjaran ?? DEFAULTS.tahunAjaran,
-    semester: map.semester ?? DEFAULTS.semester,
     toleransiEditMenit: Number(map.toleransiEditMenit ?? DEFAULTS.toleransiEditMenit),
     batasTerlambatDefault: Number(map.batasTerlambatDefault ?? DEFAULTS.batasTerlambatDefault),
     gantiPasswordAktif: map.gantiPasswordAktif != null ? map.gantiPasswordAktif === '1' : DEFAULTS.gantiPasswordAktif,
@@ -48,4 +62,6 @@ export async function setPengaturan(kunci: keyof Pengaturan, nilai: string | num
     create: { kunci, nilai: teks },
     update: { nilai: teks },
   });
+  // Sesudah tersimpan: pembacaan yang dimulai sebelum upsert selesai mungkin membawa nilai lama, jadi tidak boleh tertinggal di cache.
+  cache = null;
 }

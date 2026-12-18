@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FormKoreksi } from '@/components/guru/FormKoreksi';
+import { RincianDihapus } from '@/components/guru/RincianDihapus';
 import { nomorLayarSiswa } from '@/lib/acak';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
@@ -12,6 +13,7 @@ import { lampiranPeserta } from '@/lib/lampiranHitungan';
 import { cekBenar, parseIsi, skorSoal } from '@/lib/penilaian';
 import { pesertaKelas } from '@/lib/rekap';
 import { getPengaturan } from '@/lib/settings';
+import { sesiFotoDihapus } from '@/lib/tandaPembersihan';
 import { batasUnggahFoto, durasiUnggahEfektif } from '@/lib/unggahFoto';
 
 export default async function Koreksi({
@@ -27,21 +29,25 @@ export default async function Koreksi({
   const p = await prisma.pesertaSesi.findUnique({
     where: { id: Number(pesertaId) },
     include: {
-      siswa: { include: { kelas: true } },
+      siswa: true,
+      kelas: true,
       jawaban: true,
       nilai: true,
       sesi: { include: { paket: { include: { mapel: true, soal: { include: { opsi: { orderBy: { urutan: 'asc' } } }, orderBy: { nomor: 'asc' } } } } } },
     },
   });
-  if (!p || !p.sesi.ditutupAt || !mengampuKelas(guru.penugasan, p.siswa.kelasId, p.sesi.paket.mapelId)) notFound();
+  if (!p || !p.sesi.ditutupAt || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) notFound();
   const dari = Number(sp.dari ?? p.sesiId);
-  const rekap = await pesertaKelas(dari, p.siswa.kelasId);
+  if (p.sesi.rincianDihapusAt) {
+    return <RincianDihapus href={`/guru/koreksi/${dari}?kelas=${p.kelasId}`} kelas={p.kelas.nama} keterangan={`${p.siswa.nama} · Nilai Akhir ${p.nilai?.nilaiAkhir ?? '—'}`} />;
+  }
+  const rekap = await pesertaKelas(dari, p.kelasId);
   const urut = rekap.baris.filter((b) => b.jamMasuk);
   const i = urut.findIndex((b) => b.pesertaId === p.id);
-  const href = (b?: (typeof urut)[number]) => (b ? `/guru/koreksi/${b.sesiId}/${b.pesertaId}?kelas=${p.siswa.kelasId}&dari=${dari}` : null);
+  const href = (b?: (typeof urut)[number]) => (b ? `/guru/koreksi/${b.sesiId}/${b.pesertaId}?kelas=${p.kelasId}&dari=${dari}` : null);
   const jawab = new Map(p.jawaban.map((j) => [j.soalId, parseIsi(j.isi)]));
-  const kunci = await kunciNilaiKelas(p.sesi, p.siswa.kelasId);
-  const [lampiran, t] = await Promise.all([lampiranPeserta([p.id]), getPengaturan()]);
+  const kunci = await kunciNilaiKelas(p.sesi, p.kelasId);
+  const [lampiran, t, fotoDihapus] = await Promise.all([lampiranPeserta([p.id]), getPengaturan(), sesiFotoDihapus([p.sesiId])]);
   // Jendela unggah foto hitungan mengikuti aturan Jo #2: sampai N menit setelah jam selesai sesi.
   const { menit } = durasiUnggahEfektif(p.sesi.durasiUnggahMenit, t.durasiUnggahFotoMenit);
   const batasFoto = p.jamKumpul ? batasUnggahFoto(p.sesi.selesai, menit) : null;
@@ -50,12 +56,12 @@ export default async function Koreksi({
 
   return (
     <>
-      <Link href={`/guru/koreksi/${dari}?kelas=${p.siswa.kelasId}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
-        <ArrowLeft className="h-4 w-4" /> Daftar peserta {p.siswa.kelas.nama}
+      <Link href={`/guru/koreksi/${dari}?kelas=${p.kelasId}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
+        <ArrowLeft className="h-4 w-4" /> Daftar peserta {p.kelas.nama}
       </Link>
       <FormKoreksi
         pesertaId={p.id}
-        siswa={{ nama: p.siswa.nama, noUrut: p.siswa.noUrut, kelas: p.siswa.kelas.nama, nis: p.siswa.nis }}
+        siswa={{ nama: p.siswa.nama, noUrut: p.siswa.noUrut, kelas: p.kelas.nama, nis: p.siswa.nis }}
         mapel={`${p.sesi.paket.mapel.nama} (${p.sesi.paket.jenisUjian}${p.sesi.tipe === 'SUSULAN' ? ', susulan' : ''})`}
         pelanggaran={p.pelanggaran}
         pgkParsial={p.sesi.paket.pgkParsial && p.sesi.paket.soal.some((s) => s.tipe === 'PGK')}
@@ -83,6 +89,7 @@ export default async function Koreksi({
         versiNilai={p.nilai?.updatedAt.toISOString() ?? null}
         terkunci={kunci ? { sejak: kunci.sejak.toISOString(), oleh: kunci.oleh } : null}
         lampiran={lampiran.get(p.id) ?? []}
+        fotoDihapus={fotoDihapus.has(p.sesiId)}
         unggahSampai={batasFoto && batasFoto > new Date() ? batasFoto.toISOString() : null}
         sebelumnya={href(urut[i - 1])}
         berikutnya={href(urut[i + 1])}

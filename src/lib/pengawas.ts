@@ -1,6 +1,8 @@
+import type { Prisma } from '@prisma/client';
 import { parseRekap } from './beritaAcara';
 import { prisma } from './db';
 import { GalatApi, aksesGuru } from './guruApi';
+import { bilanganUnik } from './validasiSesi';
 
 const includeSesi = {
   kelas: { include: { kelas: true } },
@@ -16,10 +18,10 @@ export async function daftarGuruPilihan() {
 }
 
 /** Pengawas sesi: daftar guruId yang benar-benar ada (boleh kosong, bisa diatur belakangan di layar Pantau). */
-export async function validasiPengawas(input: unknown) {
-  const ids = [...new Set((Array.isArray(input) ? input : []).map(Number).filter(Number.isInteger))];
+export async function validasiPengawas(input: unknown, db: Prisma.TransactionClient | typeof prisma = prisma) {
+  const ids = bilanganUnik(input);
   if (!ids.length) return [];
-  const ada = await prisma.guru.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  const ada = await db.guru.findMany({ where: { id: { in: ids } }, select: { id: true } });
   if (ada.length !== ids.length) throw new GalatApi(400, 'Ada guru pengawas yang tidak ditemukan.');
   return ids;
 }

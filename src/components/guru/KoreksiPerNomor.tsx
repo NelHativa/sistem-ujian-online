@@ -7,6 +7,7 @@ import { DaftarLampiran, type Lampiran } from '@/components/LampiranHitungan';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
 import { bacaAngkaDesimal, isianAngka, tanggalJam } from '@/lib/format';
+import { PESAN_FOTO_DIHAPUS } from '@/lib/retensi';
 
 type Baris = {
   pesertaId: number;
@@ -20,6 +21,8 @@ type Baris = {
   hrefSiswa: string;
   /** Foto/PDF lembar hitungan siswa ini (hanya diisi untuk soal hitungan). */
   lampiran: Lampiran[];
+  /** Foto hitungan sesi siswa ini sudah dihapus pembersihan admin (P3-08). */
+  fotoDihapus: boolean;
   /** Nomor soal ini di layar/kertas siswa bila urutan soal diacak; null bila tidak diacak. */
   nomorSiswa: number | null;
 };
@@ -158,7 +161,7 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
               </div>
               {soal.hitungan && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
-                  {b.lampiran.length > 0 ? <DaftarLampiran lampiran={b.lampiran} kecil /> : <span className="text-xs text-slate-500">Tidak ada foto hitungan.</span>}
+                  {b.lampiran.length > 0 ? <DaftarLampiran lampiran={b.lampiran} kecil /> : <span className="text-xs text-slate-500">{b.fotoDihapus ? PESAN_FOTO_DIHAPUS : 'Tidak ada foto hitungan.'}</span>}
                   {b.nomorSiswa != null && b.nomorSiswa !== soal.nomor && <span className="text-xs text-slate-500">Di layar dan kertas siswa: soal no. {b.nomorSiswa}</span>}
                 </div>
               )}

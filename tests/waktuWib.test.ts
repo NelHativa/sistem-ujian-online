@@ -25,3 +25,19 @@ describe('format waktu selalu WIB (WAKTU)', () => {
     expect(tahunWIB(new Date('2026-12-31T10:00:00Z'))).toBe('2026');
   });
 });
+
+// P3-29/P3-39: berkas ini memakai helper WIB dari format.ts, bukan Intl atau selisih +7 jam sendiri.
+describe('satu sumber format WIB (P3-29, P3-39)', () => {
+  it.each(['src/components/admin/Pantau.tsx', 'src/components/admin/FormSusulan.tsx', 'src/lib/validasiSesi.ts', 'src/lib/periode.ts', 'src/lib/aturanPeriode.ts'])(
+    '%s tanpa Intl.DateTimeFormat dan tanpa selisih WIB manual',
+    async (berkas) => {
+      const { readFileSync } = await import('node:fs');
+      const isi = readFileSync(new URL(`../${berkas}`, import.meta.url), 'utf8');
+      expect(isi).not.toMatch(/Intl\.DateTimeFormat|SELISIH_WIB|7 \* 60 \* 60_000|7 \* 3600_000/);
+    },
+  );
+
+  it('jam() di tengah malam WIB tetap 00:00 (dipakai validasi waktuWIB dan isian jam form)', () => {
+    expect(jam('2026-01-01T17:00:00Z')).toBe('00:00');
+  });
+});

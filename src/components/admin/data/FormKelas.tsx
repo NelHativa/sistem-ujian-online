@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/components/Modal';
 import { TINGKAT_KELAS, type TingkatKelas } from '@/lib/dataMasterTampilan';
-import { kirimData } from './kirimData';
+import { kirimData } from '@/components/kirimData';
 
 export type KelasForm = {
   id: number;

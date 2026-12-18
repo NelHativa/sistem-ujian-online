@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { Peran, akunLoginPeran } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { validasiPasswordBaru } from '@/lib/password';
 import { getPengaturan } from '@/lib/settings';

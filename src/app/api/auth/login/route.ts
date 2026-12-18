@@ -7,6 +7,7 @@ import { periksaCaptcha } from '@/lib/captcha';
 import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 import { ringkasPerangkat } from '@/lib/perangkat';
+import { cariAdminUntukLogin, idMasukAman } from '@/lib/usernameAdmin';
 
 /** Hash tiruan untuk akun yang tidak ada. bcrypt tetap dijalankan, supaya waktu respons tidak membocorkan ada tidaknya akun. */
 const HASH_TIRUAN = bcrypt.hashSync('tidak-dipakai-untuk-masuk', 10);
@@ -24,7 +25,8 @@ async function cariAkun(peran: Peran, idMasuk: string): Promise<AkunLogin | null
     const g = await prisma.guru.findUnique({ where: { nomorInduk: idMasuk } });
     return g && { id: g.id, hash: g.passwordHash, aktif: g.aktif, harusGantiPassword: g.harusGantiPassword };
   }
-  const a = await prisma.admin.findUnique({ where: { username: idMasuk } });
+  // Username admin tanpa membedakan huruf besar/kecil, sebagai kesamaan (bukan pola). Lihat src/lib/usernameAdmin.ts.
+  const a = await cariAdminUntukLogin(idMasuk);
   return a && { id: a.id, hash: a.passwordHash, aktif: a.aktif, harusGantiPassword: a.harusGantiPassword };
 }
 
@@ -46,7 +48,9 @@ export async function POST(req: Request) {
   const ctx = konteksDari(req);
   const body = await req.json().catch(() => ({}));
   const peran = body.peran as Peran;
-  const idMasuk = String(body.id ?? '').trim();
+  // Id yang mengandung NUL atau sangat panjang tidak mungkin akun: tetap melewati captcha, batas percobaan, dan bcrypt tiruan sebagai akun tak dikenal.
+  const idMentah = String(body.id ?? '').trim();
+  const idMasuk = idMasukAman(idMentah);
   const password = String(body.password ?? '');
   if (!['SISWA', 'GURU', 'ADMIN'].includes(peran)) return NextResponse.json({ pesan: 'Permintaan tidak valid.' }, { status: 400 });
 

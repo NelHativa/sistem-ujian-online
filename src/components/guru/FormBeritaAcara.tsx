@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { BATAS_CATATAN, BATAS_RUANG, LABEL_STATUS_BA, RekapKehadiran } from '@/lib/beritaAcara';
+import { AMBANG_PELANGGARAN_BERAT } from '@/lib/kunciLayar';
 
 type Data = { status: 'BELUM' | 'DRAF' | 'FINAL'; ruang: string; catatan: string; finalAt: string | null; fase: string; rekap: RekapKehadiran };
 
@@ -97,7 +98,7 @@ export function FormBeritaAcara({ sesiId }: { sesiId: number }) {
           ['Hadir', R.hadir],
           ['Terlambat', R.terlambat],
           [d.fase === 'DITUTUP' || terkunci ? 'Tidak hadir' : 'Belum masuk', d.fase === 'DITUTUP' || terkunci ? R.tidakHadir : R.belumMasuk + R.tidakHadir],
-          ['≥ 3 pelanggaran', R.pelanggar],
+          [`≥ ${AMBANG_PELANGGARAN_BERAT} pelanggaran`, R.pelanggar],
         ].map(([l, n]) => (
           <div key={l as string} className="rounded-xl bg-slate-50 p-3">
             <div className="text-xs text-slate-500">{l}</div>

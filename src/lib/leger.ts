@@ -1,8 +1,10 @@
 // Leger nilai (admin): Nilai Akhir semua mapel satu kelas pada satu periode dan jenis ujian, beserta ekspor Excel.
 import ExcelJS from 'exceljs';
-import { labelPeriode, periodeSesi, samaPeriode, susunLeger, urutPeriode, type Periode, type SelLeger } from './aturanNilai';
+import { susunLeger, type SelLeger } from './aturanNilai';
+import { LABEL_SEMESTER, labelPeriode, periodeSesi, samaPeriode, urutPeriode, type Periode } from './aturanPeriode';
 import { prisma } from './db';
 import { jam, LABEL_JENIS_UJIAN, tanggal } from './format';
+import { daftarPeriode } from './periode';
 import { pesertaKelas } from './rekap';
 import { getPengaturan } from './settings';
 
@@ -20,29 +22,37 @@ export type KolomLeger = {
 
 /** Periode yang punya sesi Reguler untuk kelas ini, terbaru dulu. */
 export async function daftarPeriodeKelas(kelasId: number) {
-  const sesi = await prisma.sesiUjian.findMany({ where: { tipe: 'REGULER', kelas: { some: { kelasId } } }, select: { mulai: true } });
+  const [sesi, daftar] = await Promise.all([
+    prisma.sesiUjian.findMany({ where: { tipe: 'REGULER', kelas: { some: { kelasId } } }, select: { mulai: true } }),
+    daftarPeriode(),
+  ]);
   const unik: Periode[] = [];
   for (const s of sesi) {
-    const p = periodeSesi(s);
+    const p = periodeSesi(s, daftar);
     if (!unik.some((u) => samaPeriode(u, p))) unik.push(p);
   }
   return unik.sort(urutPeriode);
 }
 
+/** Daftar siswanya = peserta sesi Reguler periode dan jenis ini menurut kelas saat ujian (P3-05), bukan penghuni kelas sekarang. */
 export async function legerKelas(kelasId: number, periode: Periode, jenis: string) {
-  const [kelas, siswa, semua] = await Promise.all([
+  const [kelas, semua, daftar] = await Promise.all([
     prisma.kelas.findUniqueOrThrow({ where: { id: kelasId } }),
-    prisma.siswa.findMany({ where: { kelasId }, orderBy: { noUrut: 'asc' }, select: { id: true, noUrut: true, nama: true, nis: true } }),
     prisma.sesiUjian.findMany({
       where: { tipe: 'REGULER', kelas: { some: { kelasId } }, paket: { jenisUjian: jenis } },
       include: { paket: { include: { mapel: true } }, kelas: { where: { kelasId } } },
       orderBy: { mulai: 'asc' },
     }),
+    daftarPeriode(),
   ]);
+  const sesiPeriode = semua.filter((s) => samaPeriode(periodeSesi(s, daftar), periode));
+  const siswa = await prisma.siswa.findMany({
+    where: { peserta: { some: { kelasId, sesiId: { in: sesiPeriode.map((s) => s.id) } } } },
+    orderBy: [{ noUrut: 'asc' }, { nama: 'asc' }],
+    select: { id: true, noUrut: true, nama: true, nis: true },
+  });
   const perMapel = new Map<number, typeof semua>();
-  for (const s of semua) {
-    if (samaPeriode(periodeSesi(s), periode)) perMapel.set(s.paket.mapelId, [...(perMapel.get(s.paket.mapelId) ?? []), s]);
-  }
+  for (const s of sesiPeriode) perMapel.set(s.paket.mapelId, [...(perMapel.get(s.paket.mapelId) ?? []), s]);
   // P3-47: leger hanya butuh kehadiran dan Nilai Akhir, jadi memakai pesertaKelas() (tanpa soal dan jawaban), semua mapel bersamaan.
   const kolom: KolomLeger[] = await Promise.all(
     [...perMapel.values()].map(async (daftar) => {
@@ -127,6 +137,6 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   ws.views = [{ state: 'frozen', xSplit: 4, ySplit: r0 + 1 }];
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: `${r0}:${r0 + 1}` };
 
-  const nama = `Leger_${jenis}_${L.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${periode.semester}.xlsx`;
+  const nama = `Leger_${jenis}_${L.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${LABEL_SEMESTER[periode.semester]}.xlsx`;
   return { nama, buffer: await wb.xlsx.writeBuffer() };
 }

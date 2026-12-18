@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Modal } from '@/components/Modal';
-import { batasHitungMundur, bisaUbahJawaban, jedaDetakDitutup, keadaanLayar, samaWaktu, type TingkatTimer, type WaktuUjian } from '@/lib/faseUjian';
+import { batasHitungMundur, bisaUbahJawaban, gabungTertunda, jedaDetakDitutup, keadaanLayar, pesanJamDiubah, samaWaktu, type TingkatTimer, type WaktuUjian } from '@/lib/faseUjian';
 import { formatSisa, jamServerSekarang, jamTerakhir, langgananJam } from '@/lib/jamServer';
 import { hitungTerkunciSampai, pelanggaranBerat, perpanjangKunci, sedangTerkunci } from '@/lib/kunciLayar';
 import { bunyikanSirine, pastikanAudioAktif } from '@/lib/sirine';
@@ -106,6 +106,10 @@ export function LayarUjian(p: Props) {
   const timerTutupLayar = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tangkapTerakhir = useRef(0);
   const [tungguLama, setTungguLama] = useState(false);
+  /** Pemberitahuan bila admin mengubah jam selesai selagi siswa mengerjakan (Raka #10). */
+  const [jamDiubah, setJamDiubah] = useState<string | null>(null);
+  /** Jumlah jawaban di perangkat yang belum tersimpan karena waktu menjawab sudah habis saat halaman dibuka ulang (tidak ditampilkan sebagai jawaban). */
+  const [tertahan, setTertahan] = useState(0);
   const [offline, setOffline] = useState(false);
   const tampilan = useTampilanUjian();
 
@@ -136,6 +140,8 @@ export function LayarUjian(p: Props) {
     (w: Waktu) => {
       // Detak berkala membawa jadwal yang biasanya sama; jangan merender ulang bila tidak berubah (P3-52).
       if (samaWaktu(waktuRef.current, w)) return;
+      const pesan = pesanJamDiubah(waktuRef.current, w);
+      if (pesan) setJamDiubah(pesan);
       waktuRef.current = w;
       setWaktuState(w);
       perbaruiKeadaan();
@@ -151,6 +157,7 @@ export function LayarUjian(p: Props) {
     (jamKumpul: string) => {
       if (selesaiRef.current) return;
       selesaiRef.current = true;
+      pengelola.current?.tandaiSudahKumpul();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
       p.onSelesai(jamKumpul);
     },
@@ -173,8 +180,9 @@ export function LayarUjian(p: Props) {
       detak: (d) => setWaktu(d.waktu),
     });
     pengelola.current = m;
-    const tertunda = m.tertunda();
-    if (Object.keys(tertunda).length) setJawaban((j) => ({ ...j, ...tertunda }));
+    const awal = gabungTertunda({}, m.tertunda(), keadaanSekarang().fase);
+    if (awal.tertahan) setTertahan(awal.tertahan);
+    else if (Object.keys(awal.jawaban).length) setJawaban((j) => ({ ...j, ...awal.jawaban }));
     m.mulai();
     return () => m.hentikan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -210,6 +218,8 @@ export function LayarUjian(p: Props) {
     return () => {
       if (timerDetak) clearTimeout(timerDetak);
       clearTimeout(tunggu);
+      // Fase bisa keluar dari DITUTUP bila admin memperpanjang jam selesai sebelum sesi ditutup server (Raka #10).
+      setTungguLama(false);
     };
   }, [fase]);
 
@@ -375,6 +385,14 @@ export function LayarUjian(p: Props) {
     };
   }, [catat, setKunciSampai, setPelanggaran]);
 
+  // Raka #10: jam selesai diperpanjang setelah halaman dibuka ulang; jawaban yang tertahan di perangkat ditampilkan lagi (dan dikirim oleh PengelolaSimpan).
+  useEffect(() => {
+    if (!bisaUbah || !tertahan) return;
+    const tertunda = pengelola.current?.tertunda() ?? {};
+    setJawaban((j) => ({ ...j, ...tertunda }));
+    setTertahan(0);
+  }, [bisaUbah, tertahan]);
+
   // Setelah kunci berakhir, kirim jawaban yang tertahan selama terkunci (Jo #4).
   const sempatTerkunci = useRef(terkunci);
   useEffect(() => {
@@ -476,6 +494,20 @@ export function LayarUjian(p: Props) {
           </div>
         </header>
 
+        {jamDiubah && (
+          <Pita warna="bg-sky-600 text-white" ikon={<Timer className="h-4 w-4" />}>
+            {jamDiubah}{' '}
+            <button className="ml-1 font-semibold underline" onClick={() => setJamDiubah(null)}>
+              Tutup
+            </button>
+          </Pita>
+        )}
+        {tertahan > 0 && !bisaUbah && (
+          <Pita warna="bg-slate-800 text-white" ikon={<CloudOff className="h-4 w-4" />}>
+            {tertahan} jawaban di perangkat ini belum tersimpan karena waktu menjawab sudah habis, jadi tidak ditampilkan. Jawaban itu dikirim otomatis bila waktu ujian
+            diperpanjang.
+          </Pita>
+        )}
         {fase === 'TOLERANSI_EDIT' && (
           <Pita warna="bg-amber-400 text-slate-900" ikon={<AlertTriangle className="h-4 w-4" />}>
             <strong>Waktu habis.</strong> Anda masih dapat menyelesaikan jawaban yang sedang diketik selama <SisaWaktu sampai={Date.parse(waktu.batasEdit)} />.

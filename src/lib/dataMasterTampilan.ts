@@ -32,3 +32,6 @@ export const TAHUN_LAHIR_GURU = { dari: 1940, sampai: 2008 } as const;
 export function tanggalIso(ymd: string) {
   return `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
 }
+
+/** Batas id per permintaan ke `GET /api/admin/siswa/password`. Klien memecah daftar siswa dalam kelompok sebesar ini. */
+export const MAKS_ID_PASSWORD = 50;

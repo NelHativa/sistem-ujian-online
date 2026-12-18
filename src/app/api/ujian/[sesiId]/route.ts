@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
 import { jawabanPeserta, jawabGalat, konteksUjian, ringkasanSoal, soalUntukSiswa, waktuSesi } from '@/lib/ujianSiswa';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +9,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
     const { sesiId } = await params;
     const k = await konteksUjian(Number(sesiId));
     const { siswa } = k.login;
+    // ABS-01: cap ruang tunggu dihapus bila admin mengubah jam mulai (ubahSesi.ts). Siswa yang masih menunggu, dengan token yang tetap berlaku, diberi cap
+    // lagi begitu ruang tunggu jadwal baru terbuka; ruang tunggu menyinkron halaman ini berkala. Hanya pengisian pertama yang dipakai.
+    if (k.langkah === 'MENUNGGU' && !k.peserta.masukRuangTungguAt) {
+      await prisma.pesertaSesi.updateMany({ where: { id: k.peserta.id, jamMasuk: null, masukRuangTungguAt: null }, data: { masukRuangTungguAt: k.now } });
+    } else if (k.langkah === 'KERJAKAN') {
+      // #17: setelah reload, detak pertama baru dikirim 0–10 detik kemudian; tanpa ini siswa sempat tampil offline di Pantau.
+      // Kedua cabang tidak pernah berjalan bersamaan, jadi GET tetap paling banyak satu update; ruang tunggu tidak ikut ditulis.
+      await prisma.pesertaSesi.update({ where: { id: k.peserta.id }, data: { lastSeen: k.now } });
+    }
     const base = {
       serverNow: k.now.toISOString(),
       fase: k.fase,

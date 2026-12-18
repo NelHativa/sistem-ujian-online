@@ -5,13 +5,14 @@ import { DaftarLampiran } from '@/components/LampiranHitungan';
 import { LogTimeline } from '@/components/LogTimeline';
 import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { idSah } from '@/lib/idParam';
 import { lampiranPeserta } from '@/lib/lampiranHitungan';
 
 export default async function LogAdmin({ params }: { params: Promise<{ pesertaId: string }> }) {
   const { grupIds } = await wajibAdmin();
   const id = Number((await params).pesertaId);
-  const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { siswa: { include: { kelas: true } } } });
-  if (!p || !grupIds.includes(p.siswa.kelas.grupId)) notFound();
+  const p = idSah(id) ? await prisma.pesertaSesi.findUnique({ where: { id }, include: { kelas: true } }) : null;
+  if (!p || !grupIds.includes(p.kelas.grupId)) notFound();
   const lampiran = (await lampiranPeserta([id])).get(id) ?? [];
   return (
     <>

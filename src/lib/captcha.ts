@@ -1,5 +1,6 @@
 // Captcha gambar yang dibuat server sendiri (tanpa layanan internet).
 import { randomBytes, randomInt } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from './db';
 
 const HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -12,12 +13,21 @@ export async function buatCaptcha() {
   return { id, svg: gambarSvg(kode) };
 }
 
-/** Memeriksa dan langsung menghanguskan captcha (sekali pakai). */
+/**
+ * Memeriksa dan langsung menghanguskan captcha (sekali pakai). Barisnya dihapus lebih dulu dan hasil penghapusan itulah yang diperiksa,
+ * jadi dari beberapa permintaan bersamaan hanya satu yang berhasil menghapus dan bisa lolos (P3-14).
+ */
 export async function periksaCaptcha(id: unknown, jawaban: unknown) {
-  if (typeof id !== 'string' || typeof jawaban !== 'string') return false;
-  const c = await prisma.captcha.findUnique({ where: { id } });
-  if (!c) return false;
-  await prisma.captcha.delete({ where: { id } }).catch(() => undefined);
+  // NUL tidak bisa disimpan PostgreSQL; id sepanjang itu pasti bukan captcha buatan server.
+  if (typeof id !== 'string' || typeof jawaban !== 'string' || id.length > 100 || id.includes('\0')) return false;
+  let c;
+  try {
+    c = await prisma.captcha.delete({ where: { id } });
+  } catch (e) {
+    // P2025: baris sudah tidak ada (sudah dipakai atau tak dikenal). Galat lain (mis. database mati) diteruskan, bukan dianggap jawaban salah.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') return false;
+    throw e;
+  }
   if (c.expiresAt < new Date()) return false;
   return c.jawaban === jawaban.trim().toUpperCase();
 }

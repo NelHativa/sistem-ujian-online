@@ -39,8 +39,10 @@ model SesiUjian {
   ruang                String?
   ditutupAt            DateTime?      @db.Timestamptz(3)
   // Durasi jendela unggah foto hitungan setelah jam selesai, dalam menit (Jo #2). Null = default di Pengaturan.
-  // Bisa diubah per sesi oleh admin dan pengawas. Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
+  // Bisa diubah per sesi oleh admin dan pengawas. Konsep Jo 8 Des 2026.
   durasiUnggahMenit    Int?
+  // Diisi saat purge tahun ajaran menghapus jawaban, foto hitungan, dan log sesi ini; nilai akhir tetap tersimpan.
+  rincianDihapusAt     DateTime?      @db.Timestamptz(3)
   sesiIndukId          Int?
   createdAt            DateTime       @default(now()) @db.Timestamptz(3)
   paket                PaketSoal      @relation(fields: [paketId], references: [id])
@@ -50,6 +52,8 @@ model SesiUjian {
   beritaAcara          BeritaAcara?
 
   @@index([ditutupAt])
+  @@index([paketId])
+  @@index([sesiIndukId])
 }
 
 // Kelas peserta sebuah sesi. Pada sesi Reguler (induk), baris ini juga menyimpan kunci nilai kelas tersebut
@@ -64,6 +68,7 @@ model SesiKelas {
   kelas            Kelas     @relation(fields: [kelasId], references: [id])
 
   @@id([sesiId, kelasId])
+  @@index([kelasId])
 }
 
 // Guru yang ditugaskan admin mengawasi sesi. Pengawas hanya memantau, tidak mendapat akses ke soal.
@@ -74,6 +79,7 @@ model PengawasSesi {
   guru   Guru      @relation(fields: [guruId], references: [id])
 
   @@id([sesiId, guruId])
+  @@index([guruId])
 }
 
 // Berita acara pelaksanaan ujian, satu per sesi, diisi pengawas.
@@ -94,6 +100,9 @@ model PesertaSesi {
   id                  Int                @id @default(autoincrement())
   sesiId              Int
   siswaId             Int
+  // Kelas siswa saat sesi dibuat (P3-05). Tidak ikut berubah saat siswa pindah atau naik kelas; rekap, leger, koreksi,
+  // kunci nilai, dan hak guru pengampu memakai kelas ini, bukan Siswa.kelasId.
+  kelasId             Int
   kehadiran           Kehadiran          @default(BELUM)
   jamMasuk            DateTime?          @db.Timestamptz(3)
   jamKumpul           DateTime?          @db.Timestamptz(3)
@@ -106,13 +115,13 @@ model PesertaSesi {
   tokenLoginId        String? // id SesiLogin saat token terakhir dimasukkan dengan benar
   lastSeen            DateTime?          @db.Timestamptz(3)
   perangkat           String?
-  // Perpanjangan waktu untuk siswa ini, dalam menit (tugas #10).
+  // Tidak dipakai: perpanjangan per siswa ditolak 17 Des 2026.
   tambahanMenit       Int                @default(0)
   // Ringkasan untuk dashboard pantau (tugas #17).
   jumlahDijawab       Int                @default(0)
   aktivitasKode       String?
   aktivitasWaktu      DateTime?          @db.Timestamptz(3)
-  // Konsep Jo 8 Des 2026, menunggu tinjauan Raka:
+  // Konsep Jo 8 Des 2026:
   // kunci layar setelah pelanggaran pindah tab (Jo #4/#7); jawaban ditolak server sampai waktu ini.
   terkunciSampai      DateTime?          @db.Timestamptz(3)
   // batas percobaan token pengganti captcha kedua (Jo #6).
@@ -122,12 +131,15 @@ model PesertaSesi {
   masukRuangTungguAt  DateTime?          @db.Timestamptz(3)
   sesi            SesiUjian          @relation(fields: [sesiId], references: [id], onDelete: Cascade)
   siswa               Siswa              @relation(fields: [siswaId], references: [id])
+  kelas               Kelas              @relation(fields: [kelasId], references: [id])
   jawaban             Jawaban[]
   nilai               Nilai?
   lampiran            LampiranHitungan[]
 
   @@unique([sesiId, siswaId])
   @@index([sesiId, jamKumpul])
+  @@index([siswaId])
+  @@index([kelasId])
 }
 
 model Jawaban {
@@ -141,6 +153,7 @@ model Jawaban {
   soal      Soal        @relation(fields: [soalId], references: [id], onDelete: Cascade)
 
   @@unique([pesertaId, soalId])
+  @@index([soalId])
 }
 
 model Nilai {
@@ -155,7 +168,7 @@ model Nilai {
 }
 
 // Foto/PDF lembar hitungan yang diunggah siswa setelah selesai ujian (Jo #2, ditampilkan di koreksi Gusti #6).
-// File disimpan lewat src/lib/penyimpanan.ts di <UPLOAD_DIR>/lampiran/<sesiId>/<namaFile>. Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
+// File disimpan lewat src/lib/penyimpanan.ts di <UPLOAD_DIR>/lampiran/<sesiId>/<namaFile>. Konsep Jo 8 Des 2026.
 model LampiranHitungan {
   id        Int         @id @default(autoincrement())
   pesertaId Int

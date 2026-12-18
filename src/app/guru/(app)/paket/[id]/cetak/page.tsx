@@ -9,6 +9,7 @@ import { prisma } from '@/lib/db';
 import { idSah } from '@/lib/idParam';
 import { daftarTeks } from '@/lib/kolomJson';
 import { paketMilikGuru } from '@/lib/paket';
+import { daftarPeriode, periodeSesi } from '@/lib/periode';
 import { getPengaturan } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
@@ -20,16 +21,17 @@ export default async function CetakSoal({ params, searchParams }: { params: Prom
   const { guru } = await wajibGuru();
   const id = Number((await params).id);
   if (!idSah(id) || !(await paketMilikGuru(id, guru.id))) notFound();
-  const [paket, pengaturan] = await Promise.all([
+  const [paket, pengaturan, daftar] = await Promise.all([
     prisma.paketSoal.findUniqueOrThrow({
       where: { id },
       include: {
         mapel: true,
         soal: { include: { opsi: { orderBy: { urutan: 'asc' } } }, orderBy: { nomor: 'asc' } },
-        sesi: { select: { ditutupAt: true } },
+        sesi: { select: { ditutupAt: true, mulai: true }, orderBy: { mulai: 'desc' } },
       },
     }),
     getPengaturan(),
+    daftarPeriode(),
   ]);
   const denganKunci = (await searchParams).kunci === '1';
   // Aturan ditegakkan di sini, bukan hanya lewat tombol di editor.
@@ -76,7 +78,8 @@ export default async function CetakSoal({ params, searchParams }: { params: Prom
         </ul>
       </div>
       <LembarSoalCetak
-        kop={{ namaSekolah: pengaturan.namaSekolah, tahunAjaran: pengaturan.tahunAjaran, semester: pengaturan.semester }}
+        // Periode sesi terakhir yang memakai paket ini (P3-04); pasti ada, karena paket tanpa sesi sudah ditolak di atas.
+        kop={{ namaSekolah: pengaturan.namaSekolah, periode: periodeSesi(paket.sesi[0], daftar) }}
         paket={{ judul: paket.judul, mapel: paket.mapel.nama, tingkat: paket.tingkat, jenisUjian: paket.jenisUjian }}
         soal={paket.soal.map((s) => ({
           id: s.id,

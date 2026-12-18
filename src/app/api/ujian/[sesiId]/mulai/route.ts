@@ -12,6 +12,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const k = await konteksUjian(Number(sesiId));
     if (k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
     // WAKTU-05: di ruang tunggu soal belum terbuka; klien mencoba lagi saat jam mulai tiba.
+    // BELUM_MULAI: ruang tunggu belum dibuka lagi karena jam mulai diundur admin (Raka #10); klien mengambil jadwal terbaru.
+    if (k.langkah === 'BELUM_MULAI') throw new GalatUjian(409, 'Ujian belum dimulai. Jam mulai sesi ini sudah diubah.', 'BELUM_MULAI');
     if (k.langkah === 'MENUNGGU') throw new GalatUjian(409, 'Ujian belum dimulai. Soal terbuka otomatis tepat pada jam mulai.', 'BELUM_MULAI');
     if (k.langkah !== 'KONFIRMASI') throw new GalatUjian(409, 'Ujian tidak dapat dimulai saat ini.');
     // ABS-01: siswa yang sudah menunggu di ruang tunggu sebelum jam mulai tetap HADIR (Konsep Jo 15 Des 2026).

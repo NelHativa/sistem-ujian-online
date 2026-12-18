@@ -3,10 +3,13 @@ import Link from 'next/link';
 import { TombolGantiPassword } from '@/components/GantiPassword';
 import { HitungMundur } from '@/components/HitungMundur';
 import { Lambang } from '@/components/Logo';
+import { SegarkanBerkala } from '@/components/SegarkanBerkala';
 import { TombolKeluar } from '@/components/TombolKeluar';
+import { LABEL_SEMESTER } from '@/lib/aturanPeriode';
 import { wajibSiswa } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { isoTanggalWIB, jam, tanggal } from '@/lib/format';
+import { periodeSekarang } from '@/lib/periode';
 import { getPengaturan } from '@/lib/settings';
 import { batasUnggahFoto, durasiUnggahEfektif, statusUnggah } from '@/lib/unggahFoto';
 import { bukaMasuk, faseSesi, toleransiSesi } from '@/lib/waktu';
@@ -15,8 +18,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function BerandaSiswa() {
   const { siswa } = await wajibSiswa();
-  const t = await getPengaturan();
   const now = new Date();
+  const [t, periode] = await Promise.all([getPengaturan(), periodeSekarang(now)]);
   const hariIni = isoTanggalWIB(now);
   const semua = await prisma.pesertaSesi.findMany({
     where: { siswaId: siswa.id },
@@ -44,7 +47,7 @@ export default async function BerandaSiswa() {
             <div className="leading-tight">
               <div className="font-heading text-sm font-bold">Ujian SMAS Bina Taruna</div>
               <div className="text-xs text-emas">
-                {t.tahunAjaran} · Semester {t.semester}
+                {periode.tahunAjaran} · Semester {LABEL_SEMESTER[periode.semester]}
               </div>
             </div>
           </div>
@@ -159,6 +162,8 @@ export default async function BerandaSiswa() {
             );
           })}
         </ul>
+        {/* Raka #10, #11: selama siswa masih punya sesi yang belum ditutup (hari apa pun, karena jadwalnya bisa dipindah ke hari ini), beranda disegarkan berkala. */}
+        {semua.some((p) => !p.sesi.ditutupAt && !p.jamKumpul) && <SegarkanBerkala />}
         <p className="mt-6 text-center text-xs text-slate-500">Waktu mengikuti jam server sekolah, bukan jam di perangkat Anda.</p>
       </main>
     </div>

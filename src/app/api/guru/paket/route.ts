@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { mengajarMapel } from '@/lib/aturanPenugasan';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
-import { aksesGuru, jawabGalatApi } from '@/lib/guruApi';
+import { aksesGuru, bacaBodyJson, jawabGalatApi } from '@/lib/guruApi';
 
 export async function POST(req: Request) {
   try {
     const { guru } = await aksesGuru();
-    const b = await req.json();
+    const b = await bacaBodyJson(req);
     const mapelId = Number(b.mapelId);
     const tingkat = String(b.tingkat);
     const jenis = String(b.jenisUjian);

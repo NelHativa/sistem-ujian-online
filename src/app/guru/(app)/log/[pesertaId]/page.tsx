@@ -11,13 +11,13 @@ import { lampiranPeserta } from '@/lib/lampiranHitungan';
 export default async function LogGuru({ params }: { params: Promise<{ pesertaId: string }> }) {
   const { guru } = await wajibGuru();
   const id = Number((await params).pesertaId);
-  const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { siswa: true, sesi: { include: { paket: true } } } });
+  const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { sesi: { include: { paket: true } } } });
   // Guru hanya melihat log siswa yang diajarnya (LOG-05).
-  if (!p || !mengampuKelas(guru.penugasan, p.siswa.kelasId, p.sesi.paket.mapelId)) notFound();
+  if (!p || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) notFound();
   const lampiran = (await lampiranPeserta([id])).get(id) ?? [];
   return (
     <>
-      <Link href={`/guru/koreksi/${p.sesiId}?kelas=${p.siswa.kelasId}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
+      <Link href={`/guru/koreksi/${p.sesiId}?kelas=${p.kelasId}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
         <ArrowLeft className="h-4 w-4" /> Kembali ke daftar peserta
       </Link>
       <h1 className="mb-4 text-2xl font-bold">Log aktivitas siswa</h1>

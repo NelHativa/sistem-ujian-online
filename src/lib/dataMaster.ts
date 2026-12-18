@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
 import type { StatusSiswa } from '@prisma/client';
+import type { DataPeriode } from './aturanPeriode';
 import { esJenisNomorGuru, esStatusSiswa, TAHUN_LAHIR_GURU, TINGKAT_KELAS, type JenisNomorGuru, type TingkatKelas } from './dataMasterTampilan';
-import { GalatApi } from './guruApi';
+import { GalatApi } from './galatApi';
 
 /** Batas nilai Int PostgreSQL. Id dari form dan URL di atas batas ini tidak mungkin ada. */
 const INT_MAKS = 2_147_483_647;
@@ -9,9 +10,14 @@ const POLA_NIS = /^[A-Za-z0-9.-]{3,20}$/;
 const POLA_NISN = /^\d{10}$/;
 const POLA_NOMOR_INDUK = /^\d{4,20}$/;
 const TAHUN_LAHIR_SISWA = { dari: 1950, sampai: 2025 } as const;
+/** Satu sumber pola username admin: skrip setup produksi dan form akun admin. */
+const POLA_USERNAME = /^[a-z0-9][a-z0-9._-]{2,31}$/i;
+const POLA_TAHUN_AJARAN = /^(\d{4})\/(\d{4})$/;
 
 export const PESAN_BUKAN_UTAMA_GURU = 'Hanya Admin Utama yang dapat mengelola data guru.';
+export const PESAN_BUKAN_UTAMA_ADMIN = 'Hanya Admin Utama yang dapat mengelola akun admin.';
 export const PESAN_BUKAN_UTAMA_MAPEL = 'Hanya Admin Utama yang dapat mengelola mata pelajaran.';
+export const PESAN_BUKAN_UTAMA_PERIODE = 'Hanya Admin Utama yang dapat mengatur periode semester.';
 
 export type DataSiswa = {
   nis: string;
@@ -40,6 +46,8 @@ export type DataGuru = {
   nama: string;
   tglLahir: string;
 };
+
+export type DataAdmin = { nama: string; peran: 'UTAMA' | 'GRUP'; grupIds: number[] };
 
 export type DataMapel = { nama: string };
 
@@ -117,6 +125,32 @@ export function normalGuru(b: Record<string, unknown>): DataGuru {
   };
 }
 
+/**
+ * Username admin disimpan dalam huruf kecil. Login mencocokkannya tanpa membedakan huruf besar/kecil (api/auth/login),
+ * jadi dua username yang hanya beda huruf tidak boleh ada.
+ */
+export function normalUsername(nilai: unknown): string {
+  const username = String(nilai ?? '').trim();
+  if (!POLA_USERNAME.test(username)) throw new GalatApi(400, 'Username 3-32 karakter: huruf, angka, titik, garis bawah, atau strip.');
+  return username.toLowerCase();
+}
+
+/** Isian akun admin. Admin Utama tidak menyimpan grup (mencakup semua), Admin Grup wajib punya minimal satu grup. Username hanya saat tambah. */
+export function normalAdmin(b: Record<string, unknown>, denganUsername: false): DataAdmin;
+export function normalAdmin(b: Record<string, unknown>, denganUsername: true): DataAdmin & { username: string };
+export function normalAdmin(b: Record<string, unknown>, denganUsername: boolean): DataAdmin & { username?: string } {
+  const peran = rapikan(b.peran);
+  if (peran !== 'UTAMA' && peran !== 'GRUP') throw new GalatApi(400, 'Peran harus Admin Utama atau Admin Grup.');
+  const data: DataAdmin = { nama: teksWajib(rapikan(b.nama), 2, 100, 'Nama admin 2–100 karakter.'), peran, grupIds: [] };
+  if (peran === 'GRUP') {
+    const mentah = Array.isArray(b.grupIds) ? b.grupIds : [];
+    const ids = mentah.map((g) => bilanganBulat(g, 1, INT_MAKS, 'Id grup kelas tidak valid.'));
+    data.grupIds = [...new Set(ids)];
+    if (data.grupIds.length === 0) throw new GalatApi(400, 'Admin Grup wajib punya minimal satu grup kelas.');
+  }
+  return denganUsername ? { ...data, username: normalUsername(b.username) } : data;
+}
+
 export function normalMapel(b: Record<string, unknown>): DataMapel {
   return { nama: teksWajib(rapikan(b.nama), 2, 60, 'Nama mapel 2–60 karakter.') };
 }
@@ -127,6 +161,21 @@ export function normalPenugasan(b: Record<string, unknown>): DataPenugasan {
     mapelId: bilanganBulat(b.mapelId, 1, INT_MAKS, 'Pilih mapel.'),
     kelasId: bilanganBulat(b.kelasId, 1, INT_MAKS, 'Pilih kelas.'),
   };
+}
+
+/** Periode semester (P3-04). Tumpang tindih dengan periode lain diperiksa saat menyimpan, di simpanPeriode(). */
+export function normalPeriode(b: Record<string, unknown>): DataPeriode {
+  const tahunAjaran = rapikan(b.tahunAjaran);
+  const tahun = POLA_TAHUN_AJARAN.exec(tahunAjaran);
+  if (!tahun || Number(tahun[2]) !== Number(tahun[1]) + 1) throw new GalatApi(400, 'Tahun ajaran harus dua tahun berurutan, contoh: 2026/2027.');
+  if (b.semester !== 'GANJIL' && b.semester !== 'GENAP') throw new GalatApi(400, 'Pilih semester Ganjil atau Genap.');
+  const mulai = tanggalKalender(b.mulai, 'Tanggal mulai tidak valid.');
+  const selesai = tanggalKalender(b.selesai, 'Tanggal selesai tidak valid.');
+  if (selesai < mulai) throw new GalatApi(400, 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
+  if (mulai < `${tahun[1]}-01-01` || selesai > `${tahun[2]}-12-31`) {
+    throw new GalatApi(400, `Tanggal periode ${tahunAjaran} harus di dalam tahun ${tahun[1]} atau ${tahun[2]}.`);
+  }
+  return { tahunAjaran, semester: b.semester, mulai, selesai };
 }
 
 /** Status aktif guru opsional. Bila tidak dikirim, status yang sudah ada dipertahankan. */
@@ -141,12 +190,7 @@ export function teksPenugasan(guru: string, mapel: string, kelas: string): strin
   return `${guru}: ${mapel} ${kelas}`;
 }
 
-/** Id dari URL harus bilangan bulat positif. Selain itu data dianggap tidak ada (404). */
-export function idDariUrl(teks: string): number {
-  const id = /^\d+$/.test(teks) ? Number(teks) : 0;
-  if (id < 1 || id > INT_MAKS) throw new GalatApi(404, 'Data tidak ditemukan.');
-  return id;
-}
+export { idDariUrl } from './idParam';
 
 /** Body permintaan harus berupa objek JSON. */
 export function objekBody(nilai: unknown): Record<string, unknown> {
@@ -173,6 +217,16 @@ function pesanKolomUnik(target: unknown, pesanUnik: Record<string, string>): str
     .sort((a, b) => b.length - a.length)
     .find((k) => teks.includes(k.toLowerCase()));
   return (kunci && pesanUnik[kunci]) || 'Data sudah dipakai data lain.';
+}
+
+/** Tanggal YYYY-MM-DD yang benar-benar ada di kalender, tahun 2000–2100 (menolak salah ketik seperti tahun 0202). */
+function tanggalKalender(nilai: unknown, pesan: string): string {
+  const teks = rapikan(nilai);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(teks) ? new Date(`${teks}T00:00:00Z`) : null;
+  // Tanggal mustahil (30 Februari) bergeser ke bulan lain saat dibentuk ulang, jadi ketahuan di sini.
+  if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== teks) throw new GalatApi(400, pesan);
+  if (teks < '2000-01-01' || teks > '2100-12-31') throw new GalatApi(400, pesan);
+  return teks;
 }
 
 function adalahObjek(nilai: unknown): nilai is Record<string, unknown> {

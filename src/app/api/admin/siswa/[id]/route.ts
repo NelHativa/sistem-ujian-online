@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdmin, kelasDalamCakupan } from '@/lib/adminApi';
 import { idDariUrl, normalSiswa, objekBody, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_SISWA = { nis: 'NIS sudah dipakai siswa lain.', nisn: 'NISN sudah dipakai siswa lain.' };

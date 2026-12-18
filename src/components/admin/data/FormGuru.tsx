@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/components/Modal';
 import { JENIS_NOMOR_GURU, TAHUN_LAHIR_GURU, tanggalIso, type JenisNomorGuru } from '@/lib/dataMasterTampilan';
-import { kirimData } from './kirimData';
+import { kirimData } from '@/components/kirimData';
 
 export type GuruForm = {
   id: number;

@@ -65,12 +65,20 @@ describe('nilaiSel', () => {
     expect(nilaiSel(new Date(Date.UTC(2010, 4, 17, 23, 59)))).toBe('2010-05-17');
   });
 
-  it('sel kosong, tanggal tidak valid, dan galat rumus menjadi teks kosong', () => {
+  it('sel kosong dan tanggal tidak valid menjadi teks kosong', () => {
     expect(nilaiSel(null)).toBe('');
     expect(nilaiSel(undefined)).toBe('');
     expect(nilaiSel(new Date('tidak valid'))).toBe('');
     expect(nilaiSel(Number.NaN)).toBe('');
-    expect(nilaiSel({ error: '#N/A' })).toBe('');
+  });
+
+  it('galat rumus dan rumus tanpa hasil tetap berupa teks, bukan dibaca kosong', () => {
+    expect(nilaiSel({ error: '#N/A' })).toBe('#N/A');
+    expect(nilaiSel({ formula: 'VLOOKUP(A2,X:Y,2,0)', result: { error: '#N/A' } })).toBe('#N/A');
+    expect(nilaiSel({ formula: 'A1', result: undefined })).toBe('=A1');
+    expect(nilaiSel({ formula: 'A1' })).toBe('=A1');
+    expect(nilaiSel({ sharedFormula: 'B2' })).toBe('=B2');
+    expect(nilaiSel({ formula: 'A1', result: 0 })).toBe('0');
   });
 
   it('rich text, formula, dan hyperlink diambil teksnya', () => {
@@ -205,6 +213,15 @@ describe('periksaBarisGuru', () => {
     expect(hasil.galat.map((g) => g.baris)).toEqual([2, 3]);
     expect(hasil.galat[0]?.pesan).toBe('Jenis nomor harus NUPTK, NRG, NPK, atau INTERNAL.');
     expect(hasil.galat[1]?.pesan).toBe('Tanggal lahir tidak valid. Pilih tanggal yang benar (tahun 1940–2008).');
+  });
+});
+
+describe('galat rumus di berkas impor', () => {
+  it.each(['#N/A', '#REF!', '#VALUE!', '#NAME?', '#DIV/0!', '=A1'])('baris dengan %s ditolak di kolom mana pun, termasuk Nama dan NISN yang opsional', (isi) => {
+    for (const kolom of ['Nama', 'NISN', 'No Urut']) {
+      expect(periksaBarisSiswa([barisSiswa({ [kolom]: isi })], KONTEKS_SISWA)).toEqual({ valid: [], galat: [{ baris: 2, pesan: `Kolom ${kolom} berisi rumus yang gagal (${isi}). Ganti dengan isian biasa.` }] });
+    }
+    expect(periksaBarisGuru([barisGuru({ Nama: isi })], KONTEKS_GURU).galat).toHaveLength(1);
   });
 });
 

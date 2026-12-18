@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdmin, grupDalamCakupan, kelasDalamCakupan } from '@/lib/adminApi';
 import { idDariUrl, normalKelas, objekBody, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_KELAS = { nama: 'Nama kelas sudah dipakai kelas lain.' };
@@ -23,20 +23,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 }
 
-/** Menghapus kelas hanya bila tidak punya siswa, sesi ujian, maupun penugasan guru. */
+/** Menghapus kelas hanya bila tidak punya siswa, data ujian (sesi dan peserta, P3-05), maupun penugasan guru. */
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const a = await aksesAdmin();
     const id = idDariUrl((await params).id);
     const kelas = await kelasDalamCakupan(a.grupIds, id);
-    const [siswa, sesi, penugasan] = await Promise.all([
+    const [siswa, sesi, peserta, penugasan] = await Promise.all([
       prisma.siswa.count({ where: { kelasId: id } }),
       prisma.sesiKelas.count({ where: { kelasId: id } }),
+      prisma.pesertaSesi.count({ where: { kelasId: id } }),
       prisma.penugasan.count({ where: { kelasId: id } }),
     ]);
     const dipakai: string[] = [];
     if (siswa > 0) dipakai.push(`${siswa} siswa`);
     if (sesi > 0) dipakai.push(`${sesi} sesi ujian`);
+    if (peserta > 0) dipakai.push(`${peserta} peserta ujian`);
     if (penugasan > 0) dipakai.push(`${penugasan} penugasan guru`);
     if (dipakai.length > 0) throw new GalatApi(409, `Kelas ${kelas.nama} masih punya ${dipakai.join(', ')}. Pindahkan atau hapus dulu.`);
     await prisma.kelas.delete({ where: { id } });

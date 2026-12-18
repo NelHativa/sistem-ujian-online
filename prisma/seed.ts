@@ -14,26 +14,25 @@
  *   - Matematika X IPA 1         : besok 07:30–09:00 (paket Draf, tampil merah di dashboard Admin Angkatan X)
  * Semua nama dan nomor induk fiktif.
  */
-import { Prisma, PrismaClient } from '@prisma/client';
+import '../scripts/muat-env';
+import type { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { copyFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync } from 'fs';
 import path from 'path';
 import { rekapKehadiran } from '../src/lib/beritaAcara';
+import { prisma } from '../src/lib/db';
+import { pelanggaranBerat } from '../src/lib/kunciLayar';
+import { sudahDijawab } from '../src/lib/penilaian';
+import { FOLDER_DASAR } from '../src/lib/penyimpanan';
+import { DEFAULTS, setPengaturan, type Pengaturan } from '../src/lib/settings';
 import { pastikanDataPengembangan } from '../scripts/penjaga-dev';
 
-try {
-  process.loadEnvFile('.env');
-} catch {
-  /* .env opsional */
-}
 pastikanDataPengembangan();
 
 // Nilai di bawah hanya untuk data pengembangan. Produksi memakai menu Pengaturan dan `npm run setup`.
 const PASSWORD_ADMIN_CONTOH = 'BinaTaruna2026';
-const TOLERANSI_EDIT_CONTOH_MENIT = 1;
 const TOLERANSI_KUMPUL_CONTOH_MENIT = 3;
 
-const prisma = new PrismaClient();
 const MENIT = 60_000;
 
 function arg(nama: string) {
@@ -119,31 +118,30 @@ async function buatPaket(args: {
   return prisma.paketSoal.findUniqueOrThrow({ where: { id: paket.id }, include: { soal: { include: { opsi: true } } } });
 }
 
+/** Berhenti sebelum menyentuh apa pun bila database sudah berisi data sekolah. Periode awal dari migrasi tidak dihitung. */
+async function pastikanDatabaseKosong() {
+  const jumlah = await Promise.all([prisma.pengaturan.count(), prisma.grupKelas.count(), prisma.mapel.count(), prisma.guru.count(), prisma.admin.count()]);
+  if (jumlah.some((n) => n > 0)) throw new Error('Database sudah berisi data. Data contoh hanya bisa diisi ke database kosong; tidak ada yang diubah.');
+}
+
+/** Menyalin gambar contoh ke folder unggahan (UPLOAD_DIR). File yang sudah ada di sana tidak dihapus dan tidak ditimpa. */
+function salinGambarContoh() {
+  mkdirSync(FOLDER_DASAR, { recursive: true });
+  for (const f of ['sel-hewan.svg', 'jaring-makanan.svg']) {
+    const tujuan = path.join(FOLDER_DASAR, f);
+    if (!existsSync(tujuan)) copyFileSync(path.join(__dirname, 'aset', f), tujuan);
+  }
+}
+
 async function main() {
+  await pastikanDatabaseKosong();
   const T = jamAcuan();
   console.log(`Jam acuan jadwal (T): ${T.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`);
 
-  // Salin gambar contoh ke folder unggahan.
-  const uploads = path.join(process.cwd(), 'data', 'uploads');
-  if (existsSync(uploads)) {
-    for (const f of readdirSync(uploads)) if (f !== '.gitkeep') rmSync(path.join(uploads, f));
-  }
-  mkdirSync(uploads, { recursive: true });
-  for (const f of ['sel-hewan.svg', 'jaring-makanan.svg']) {
-    copyFileSync(path.join(process.cwd(), 'prisma', 'aset', f), path.join(uploads, f));
-  }
+  salinGambarContoh();
 
-  // Pengaturan global
-  const pengaturan: Record<string, string> = {
-    namaSekolah: 'SMAS Bina Taruna',
-    tahunAjaran: '2026/2027',
-    semester: 'Ganjil',
-    toleransiEditMenit: String(TOLERANSI_EDIT_CONTOH_MENIT),
-    batasTerlambatDefault: '10',
-    // Fitur ganti password dimatikan secara default; Admin Utama dapat menyalakannya di menu Pengaturan.
-    gantiPasswordAktif: '0',
-  };
-  for (const [kunci, nilai] of Object.entries(pengaturan)) await prisma.pengaturan.create({ data: { kunci, nilai } });
+  // Pengaturan global: nilai bawaan aplikasi. Periode semester sudah diisi migrasi.
+  for (const kunci of Object.keys(DEFAULTS) as (keyof Pengaturan)[]) await setPengaturan(kunci, DEFAULTS[kunci]);
 
   // Grup & kelas
   const gX = await prisma.grupKelas.create({ data: { nama: 'Angkatan X' } });
@@ -516,7 +514,7 @@ async function main() {
     });
     for (const k of a.kelasNama) {
       for (const s of siswaPerKelas[k]) {
-        await prisma.pesertaSesi.create({ data: { sesiId: sesi.id, siswaId: s.id, seed: seedAcak() } });
+        await prisma.pesertaSesi.create({ data: { sesiId: sesi.id, siswaId: s.id, kelasId: kelas[k], seed: seedAcak() } });
       }
     }
     return sesi;
@@ -556,9 +554,9 @@ async function main() {
   await isiHasilMatematika(sesiMat.id, mulaiMat, selesaiMat, paketMat, guruMat.nama);
 
   // Berita acara sesi Matematika kemarin sudah difinalkan pengawas.
-  const pesertaMat = await prisma.pesertaSesi.findMany({ where: { sesiId: sesiMat.id }, include: { siswa: { include: { kelas: true } } } });
+  const pesertaMat = await prisma.pesertaSesi.findMany({ where: { sesiId: sesiMat.id }, include: { siswa: true, kelas: true } });
   const rekapMat = rekapKehadiran(
-    pesertaMat.map((p) => ({ nama: p.siswa.nama, kelas: p.siswa.kelas.nama, noUrut: p.siswa.noUrut, kehadiran: p.kehadiran, jamMasuk: p.jamMasuk, pelanggaran: p.pelanggaran })),
+    pesertaMat.map((p) => ({ nama: p.siswa.nama, kelas: p.kelas.nama, noUrut: p.siswa.noUrut, kehadiran: p.kehadiran, jamMasuk: p.jamMasuk, pelanggaran: p.pelanggaran })),
   );
   await prisma.beritaAcara.create({
     data: {
@@ -581,8 +579,8 @@ type PaketLengkap = Awaited<ReturnType<typeof buatPaket>>;
 async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, paket: PaketLengkap, namaGuru: string) {
   const peserta = await prisma.pesertaSesi.findMany({
     where: { sesiId },
-    include: { siswa: { include: { kelas: true } } },
-    orderBy: [{ siswa: { kelasId: 'asc' } }, { siswa: { noUrut: 'asc' } }],
+    include: { siswa: true },
+    orderBy: [{ kelasId: 'asc' }, { siswa: { noUrut: 'asc' } }],
   });
   // Tidak hadir: dua siswa per kelas (kandidat susulan).
   const tidakHadir = new Set(['Gilang Ramadhan', 'Joshua Manurung', 'Putra Wijaya', 'Tasya Amelia']);
@@ -632,6 +630,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
     // Jawaban
     const kualitas = 0.45 + rnd() * 0.5;
     let menitKe = 4;
+    let dijawab = 0;
     for (const soal of paket.soal) {
       let isi: number | number[] | string | null = null;
       if (soal.tipe === 'ESAI') {
@@ -649,6 +648,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
       const w = new Date(jamMasuk.getTime() + menitKe * MENIT);
       menitKe += 3 + Math.floor(rnd() * 6);
       await prisma.jawaban.create({ data: { pesertaId: p.id, soalId: soal.id, isi } });
+      if (sudahDijawab(soal.tipe, isi)) dijawab++;
       logs.push({ kode: 'JAWABAN_DISIMPAN', waktu: w, data: { nomor: soal.nomor, isi } });
     }
 
@@ -657,7 +657,7 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
       const dur = 8 + Math.floor(rnd() * 40);
       durasiTotal += dur;
       logs.push({ kode: 'KELUAR_TAB', waktu: keluar, data: { urutan: i } });
-      if (i >= 3) logs.push({ kode: 'SIRINE_DIBUNYIKAN', waktu: new Date(keluar.getTime() + 500), data: { urutan: i } });
+      if (pelanggaranBerat(i)) logs.push({ kode: 'SIRINE_DIBUNYIKAN', waktu: new Date(keluar.getTime() + 500), data: { urutan: i } });
       logs.push({ kode: 'KEMBALI_TAB', waktu: new Date(keluar.getTime() + dur * 1000), data: { urutan: i, durasiDetik: dur } });
     }
     if (nama === 'Bagas Saputra Nainggolan') {
@@ -674,9 +674,13 @@ async function isiHasilMatematika(sesiId: number, mulai: Date, selesai: Date, pa
         caraKumpul: otomatis ? 'OTOMATIS' : 'MANUAL',
         pelanggaran: nPel,
         durasiKeluarDetik: durasiTotal,
-        sirine: nPel >= 3,
+        sirine: pelanggaranBerat(nPel),
         perangkat,
         lastSeen: jamKumpul,
+        // Ringkasan Pantau (#17): log di bawah ditulis langsung, tanpa catatLog, jadi diisi di sini. Log terakhir = KUMPUL_*.
+        jumlahDijawab: dijawab,
+        aktivitasKode: logs[logs.length - 1].kode,
+        aktivitasWaktu: logs[logs.length - 1].waktu,
       },
     });
     for (const l of logs) {

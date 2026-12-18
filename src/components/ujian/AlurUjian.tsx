@@ -15,7 +15,7 @@ import {
   JEDA_ULANG_BELUM_MULAI,
   jedaAcak,
   type RentangJeda,
-  SINKRON_BERKALA_SEBELUM_MS,
+  rentangSinkronMenunggu,
   ulangiDenganJeda,
 } from '@/lib/jeda';
 import { bukaIzinSuara } from '@/lib/sirine';
@@ -50,9 +50,14 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
   // WAKTU-05: "Saya siap" di ruang tunggu harus bertahan bila sinkron ulang membuat langkah berganti MENUNGGU →
   // KONFIRMASI (jam perangkat tertinggal dari server), karena komponen Konfirmasi dipasang ulang dengan key lain.
   const siapRef = useRef(false);
+  // Sinkron berkala dan pemuatan setelah tombol bisa berjalan bersamaan; respons yang lebih tua dari yang sudah ditampilkan diabaikan,
+  // supaya jadwal yang baru diubah admin tidak tertimpa jadwal lama (Raka #10).
+  const nomorMuat = useRef(0);
+  const nomorTampil = useRef(0);
 
   /** Muat ulang state dari server. Hasilnya `true` bila berhasil, supaya pemanggil (mis. ruang tunggu) bisa mencoba lagi. */
   const muat = useCallback(async (): Promise<boolean> => {
+    const nomor = ++nomorMuat.current;
     try {
       const t0 = performance.now();
       const r = await fetch(`/api/ujian/${sesiId}`, { cache: 'no-store' });
@@ -61,8 +66,12 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
         setLoginHabis(true);
         return false;
       }
+      if (nomor < nomorTampil.current) return r.ok;
+      nomorTampil.current = nomor;
       if (!r.ok) {
         setGalat(j.pesan ?? 'Gagal memuat ujian.');
+        // Sesi dihapus atau siswa dilepas dari sesi (Raka #11): tampilkan pesannya, bukan layar lama.
+        if (r.status === 404) setData(null);
         return false;
       }
       sinkronJam(j.serverNow, performance.now() - t0);
@@ -84,9 +93,14 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
     return (
       <Bingkai>
         <p className="text-rose-700">{galat}</p>
-        <button className="btn-primer mt-4" onClick={muat}>
-          Coba lagi
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn-primer" onClick={muat}>
+            Coba lagi
+          </button>
+          <Link href="/ujian" className="btn-garis">
+            <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
+          </Link>
+        </div>
       </Bingkai>
     );
   if (!data)
@@ -166,7 +180,14 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
         </Bingkai>
       );
     default:
-      return (
+      return <Tertutup data={data} onMuat={muat} />;
+  }
+}
+
+/** Ujian tertutup bagi siswa ini. Selama sesinya belum lewat batas kumpul, admin masih bisa memperpanjang jam selesai (Raka #10), jadi state disinkron berkala. */
+function Tertutup({ data, onMuat }: { data: Data; onMuat: () => Promise<boolean> }) {
+  useSinkronSelamaMenunggu(data.fase !== 'DITUTUP', onMuat, data.waktu.batasKumpul, JEDA_SINKRON_RUANG_TUNGGU);
+  return (
         <Bingkai>
           <Lock className="h-8 w-8 text-slate-500" />
           <h1 className="mt-3 text-xl font-bold">Ujian telah ditutup</h1>
@@ -175,8 +196,7 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
             <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
           </Link>
         </Bingkai>
-      );
-  }
+  );
 }
 
 function Bingkai({ children }: { children: React.ReactNode }) {
@@ -236,10 +256,9 @@ function useSinkronSelamaMenunggu(aktif: boolean, sinkron: () => Promise<boolean
     const berhenti = ulangiDenganJeda(
       () => {
         if (document.visibilityState !== 'visible') return;
-        if (tujuan - jamServerSekarang() > SINKRON_BERKALA_SEBELUM_MS) return;
         return sinkron();
       },
-      () => jedaAcak(rentang),
+      () => jedaAcak(rentangSinkronMenunggu(tujuan - jamServerSekarang(), rentang)),
     );
     return () => {
       berhenti();
@@ -360,6 +379,8 @@ function MasukkanToken({ data, sesiId, onBerhasil }: { data: Data; sesiId: numbe
       });
       const j = await r.json();
       if (!r.ok) {
+        // 409: langkah sudah berubah (mis. jam sesi diubah admin), jadi tampilkan langkah terbaru.
+        if (r.status === 409) return onBerhasil();
         setGalat(j.pesan ?? 'Token tidak dapat diperiksa. Coba lagi.');
         if (r.status === 429 && j.tokenTerkunciSampai) {
           if (j.serverNow) sinkronJam(j.serverNow);
@@ -501,10 +522,13 @@ function Konfirmasi({
         }
         if (r.status === 409 && j.kode === 'BELUM_MULAI' && percobaan < 15) {
           percobaan++;
-          timer = setTimeout(bukaSoal, 1000);
+          // Jadwal diambil ulang dulu: bila jam mulai diundur admin (Raka #10), hitung mundur naik lagi dan percobaan ini dibatalkan.
+          await onMulai();
+          if (!batal) timer = setTimeout(bukaSoal, 1000);
           return;
         }
-        setGalat(j.pesan ?? 'Gagal membuka soal ujian.');
+        if (r.status === 409) await onMulai();
+        if (!batal) setGalat(j.pesan ?? 'Gagal membuka soal ujian.');
       } catch {
         if (!batal) setGalat('Tidak dapat terhubung ke server.');
       }
@@ -517,7 +541,7 @@ function Konfirmasi({
       clearTimeout(timer);
       sedangCoba.current = false;
     };
-  }, [waktunyaBuka, sesiId, muatHalamanSoal, putaran]);
+  }, [waktunyaBuka, sesiId, muatHalamanSoal, putaran, onMulai]);
 
   // Ruang tunggu: sinkron ulang jam selama soal belum dibuka; berhenti begitu pembukaan otomatis berjalan.
   useSinkronSelamaMenunggu(menunggu && !waktunyaBuka, onMulai, data.waktu.mulai, JEDA_SINKRON_RUANG_TUNGGU);
@@ -532,10 +556,13 @@ function Konfirmasi({
       const j = await r.json();
       if (!r.ok) {
         // Jam perangkat sedikit lebih cepat dari server: serahkan ke pembukaan otomatis, yang mencoba ulang tiap detik.
-        if (menunggu && r.status === 409 && j.kode === 'BELUM_MULAI') {
+        if (r.status === 409 && j.kode === 'BELUM_MULAI') {
           setSiap();
+          // Server belum lewat jam mulai (jam mulai mungkin diundur admin): ambil jadwal terbaru.
+          if (!menunggu) await onMulai();
           return;
         }
+        if (r.status === 409) await onMulai();
         setGalat(j.pesan ?? 'Gagal membuka soal ujian.');
         return;
       }

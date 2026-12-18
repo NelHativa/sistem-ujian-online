@@ -4,7 +4,9 @@ import {
   bisaUbahJawaban,
   hitungFase,
   jedaDetakDitutup,
+  gabungTertunda,
   keadaanLayar,
+  pesanJamDiubah,
   samaWaktu,
   terkunciDiFase,
   tingkatTimer,
@@ -164,5 +166,28 @@ describe('langgananJam (P3-52)', () => {
     expect(formatSisa(65_000)).toBe('01:05');
     expect(formatSisa(3_725_000)).toBe('1:02:05');
     expect(formatSisa(-1)).toBe('00:00');
+  });
+});
+
+describe('pesanJamDiubah (Raka #10)', () => {
+  const w = (selesai: string) => ({ mulai: '2026-12-18T00:00:00.000Z', selesai, batasEdit: selesai, batasKumpul: selesai });
+  it('memberi tahu jam selesai yang baru beserta arah perubahannya', () => {
+    expect(pesanJamDiubah(w('2026-12-18T03:00:00.000Z'), w('2026-12-18T03:15:00.000Z'))).toBe('Jam selesai ujian diubah menjadi pukul 10:15 WIB (diperpanjang 15 menit).');
+    expect(pesanJamDiubah(w('2026-12-18T03:00:00.000Z'), w('2026-12-18T02:50:00.000Z'))).toBe('Jam selesai ujian diubah menjadi pukul 09:50 WIB (dimajukan 10 menit).');
+  });
+  it('tidak memberi tahu apa pun bila jam selesai tetap', () => {
+    expect(pesanJamDiubah(w('2026-12-18T03:00:00.000Z'), { ...w('2026-12-18T03:00:00.000Z'), batasKumpul: 'x' })).toBeNull();
+  });
+});
+
+describe('gabungTertunda (tinjauan C1 no. 7)', () => {
+  const server = { 1: { isi: 10, ragu: false } };
+  const tertunda = { 1: { isi: 11, ragu: false }, 2: { isi: 22, ragu: true } };
+  it('memulihkan jawaban yang belum terkirim selama jawaban masih boleh diubah', () => {
+    for (const fase of ['BERLANGSUNG', 'TOLERANSI_EDIT'] as const) expect(gabungTertunda(server, tertunda, fase)).toEqual({ jawaban: { ...server, ...tertunda }, tertahan: 0 });
+  });
+  it('tidak menampilkan jawaban yang tertahan seolah tersimpan setelah waktu menjawab habis, tetapi menghitungnya', () => {
+    for (const fase of ['TOLERANSI_KUMPUL', 'DITUTUP'] as const) expect(gabungTertunda(server, tertunda, fase)).toEqual({ jawaban: server, tertahan: 2 });
+    expect(gabungTertunda(server, {}, 'DITUTUP')).toEqual({ jawaban: server, tertahan: 0 });
   });
 });

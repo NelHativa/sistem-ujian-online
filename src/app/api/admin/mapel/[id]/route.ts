@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdminUtama } from '@/lib/adminApi';
 import { idDariUrl, normalMapel, objekBody, PESAN_BUKAN_UTAMA_MAPEL, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_MAPEL = { nama: 'Nama mapel sudah dipakai.' };

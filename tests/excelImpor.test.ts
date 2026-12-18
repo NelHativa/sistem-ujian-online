@@ -22,6 +22,12 @@ describe('templat dan pembacaan berkas impor (ExcelJS sungguhan)', () => {
     expect(await bacaSheetImpor(await keArrayBuffer(new Uint8Array([1, 2, 3])), 7)).toBeNull();
   });
 
+  it('galat rumus dan rumus tanpa hasil di berkas sungguhan dibaca sebagai teks', async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet('Data').addRow([{ error: '#N/A' }, { formula: 'VLOOKUP(1,A:B,2,0)', result: { error: '#N/A' } }, { formula: 'D1' }, { formula: '1+1', result: 2 }, null]);
+    expect(await bacaSheetImpor(await keArrayBuffer(new Uint8Array(await wb.xlsx.writeBuffer())), 5)).toEqual([['#N/A', '#N/A', '=D1', '2', '']]);
+  });
+
   it('NIS angka dibaca tanpa ".0", tanggal Date dibaca sebagai YYYY-MM-DD, dan baris lolos pemeriksaan', async () => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Data');

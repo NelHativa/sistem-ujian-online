@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BeritaAcaraCetak } from '@/components/BeritaAcaraCetak';
 import { aksesSesiAdmin } from '@/lib/adminApi';
-import { GalatApi } from '@/lib/guruApi';
+import { GalatApi } from '@/lib/galatApi';
 import { dataCetakBeritaAcara } from '@/lib/pengawas';
 
 export const dynamic = 'force-dynamic';

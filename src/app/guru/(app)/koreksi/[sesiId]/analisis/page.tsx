@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, Check } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { RincianDihapus } from '@/components/guru/RincianDihapus';
 import { JudulHalaman } from '@/components/StafShell';
 import { TeksKaya } from '@/components/TeksKaya';
 import { analisisButir } from '@/lib/analisisButir';
@@ -44,9 +45,10 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
 
   // P3-47: soal (opsi terurut, untuk huruf pengecoh), jawaban, dan poin esai diambil dari rekap, tanpa memuat ulang.
   const r = await rekapKelas(sesiId, kelasId);
+  if (sesi.rincianDihapusAt) return <RincianDihapus href={`/guru/koreksi/${sesiId}?kelas=${kelasId}`} kelas={r.kelas.nama} keterangan="Analisis butir soal" />;
   const hasil = analisisButir(
     r.soal,
-    r.baris.filter((b) => b.jamMasuk).map((b) => ({ id: b.pesertaId, jawaban: b.jawaban, poinEsai: b.poinEsai })),
+    r.baris.filter((b) => b.jamMasuk && !b.rincianDihapus).map((b) => ({ id: b.pesertaId, jawaban: b.jawaban, poinEsai: b.poinEsai })),
     r.sesi.paket,
   );
   const jumlah = (f: (b: (typeof hasil.butir)[number]) => boolean) => hasil.butir.filter(f).length;

@@ -13,12 +13,21 @@
  */
 import bcrypt from 'bcryptjs';
 import { randomBytes, randomInt } from 'node:crypto';
-import type { Prisma, TipeSoal } from '@prisma/client';
+import type { PeranAdmin, Prisma, TipeAkun, TipeSoal } from '@prisma/client';
 import { prisma } from '@/lib/db';
 
 export { prisma };
 
 export const MENIT = 60_000;
+
+/**
+ * Pita tahun untuk data Periode uji, satu pita per file test. File test berjalan paralel di DB yang sama dan Periode tidak boleh tumpang tindih,
+ * jadi tiap file memakai pita yang tidak beririsan (pemakai boleh memakai sampai tahun dasar + 8). Tahun dasar diacak di dalam pita supaya sisa run
+ * yang terhenti tidak menggagalkan run berikutnya. Tambahkan pita baru di sini untuk file test baru.
+ */
+const PITA_TAHUN_UJI = { periode: [2030, 2050], sesiAdmin: [2060, 2080], aksesAdmin: [2085, 2088], eksporNilai: [2110, 2115], purge: [2130, 2150] } as const;
+
+export const tahunDasarUji = (berkas: keyof typeof PITA_TAHUN_UJI) => randomInt(PITA_TAHUN_UJI[berkas][0], PITA_TAHUN_UJI[berkas][1]);
 
 /** Jam relatif terhadap jam nyata sekarang (bukan fake timer), karena dibandingkan dengan jam di DB dan penjadwal. */
 export const menitDariSekarang = (menit: number) => new Date(Date.now() + menit * MENIT);
@@ -115,6 +124,8 @@ export type OpsiSesi = {
   toleransiKumpulMenit?: number;
   batasTerlambatMenit?: number;
   durasiUnggahMenit?: number | null;
+  /** Diisi berarti sesi Susulan dari sesi ini. */
+  sesiIndukId?: number;
   ditutupAt?: Date | null;
   token?: string;
 };
@@ -122,6 +133,9 @@ export type OpsiSesi = {
 /** Password siswa uji. bcrypt cost 4 agar cepat; `bcrypt.compare` tetap membaca cost dari hash. */
 export const PASSWORD_SISWA = 'rahasia-uji-123';
 const HASH_SISWA = bcrypt.hashSync(PASSWORD_SISWA, 4);
+/** Password akun admin uji: acak per run, tidak pernah tertulis di repo. */
+export const PASSWORD_ADMIN = randomBytes(12).toString('base64url');
+const HASH_ADMIN = bcrypt.hashSync(PASSWORD_ADMIN, 4);
 
 export class DataUji {
   /** Penanda unik per run dan per file, dipakai di semua kolom unik. */
@@ -134,6 +148,8 @@ export class DataUji {
   readonly guruIds: number[] = [];
   readonly paketIds: number[] = [];
   readonly siswaIds: number[] = [];
+  readonly adminIds: number[] = [];
+  readonly periodeIds: number[] = [];
   readonly sesiIds: number[] = [];
   readonly captchaIds: string[] = [];
   /** Id masuk (NIS/NISN) yang dipakai di route login, untuk membersihkan log LOGIN_GAGAL anonim. */
@@ -151,17 +167,52 @@ export class DataUji {
   async buatSekolah() {
     const grup = await prisma.grupKelas.create({ data: { nama: `Grup Uji ${this.akhiran}` } });
     this.grupIds.push(grup.id);
-    const kelas = await prisma.kelas.create({
-      data: { nama: `Kelas Uji ${this.akhiran}`, tingkat: 'XI', jurusan: 'IPA', nomor: 99, grupId: grup.id },
-    });
-    this.kelasIds.push(kelas.id);
+    const kelas = await this.buatKelas(grup.id);
     const mapel = await prisma.mapel.create({ data: { nama: `Mapel Uji ${this.akhiran}` } });
     this.mapelIds.push(mapel.id);
+    const guru = await this.buatGuru();
+    return { grup, kelas, mapel, guru };
+  }
+
+  async buatKelas(grupId: number, data: Partial<Prisma.KelasUncheckedCreateInput> = {}) {
+    const kelas = await prisma.kelas.create({
+      data: { nama: `Kelas Uji ${this.akhiran} ${this.urut()}`, tingkat: 'XI', jurusan: 'IPA', nomor: 99, grupId, ...data },
+    });
+    this.kelasIds.push(kelas.id);
+    return kelas;
+  }
+
+  /** Guru baru. `penugasan` menjadikannya guru pengampu mapel itu di kelas itu. */
+  async buatGuru(penugasan: { mapelId: number; kelasId: number }[] = []) {
+    const n = this.urut();
     const guru = await prisma.guru.create({
-      data: { nomorInduk: `GURU-UJI-${this.akhiran}`, jenisNomor: 'INTERNAL', nama: 'Guru Uji', tglLahir: '19800101', passwordHash: HASH_SISWA },
+      data: {
+        nomorInduk: `GURU-UJI-${this.akhiran}-${n}`,
+        jenisNomor: 'INTERNAL',
+        nama: `Guru Uji ${n}`,
+        tglLahir: '19800101',
+        passwordHash: HASH_SISWA,
+        penugasan: { create: penugasan },
+      },
     });
     this.guruIds.push(guru.id);
-    return { grup, kelas, mapel, guru };
+    return guru;
+  }
+
+  async buatAdmin(o: { peran: PeranAdmin; grupIds?: number[]; harusGantiPassword?: boolean }) {
+    const n = this.urut();
+    const admin = await prisma.admin.create({
+      data: {
+        username: `admin-uji-${this.akhiran}-${n}`,
+        nama: `Admin Uji ${n}`,
+        peran: o.peran,
+        passwordHash: HASH_ADMIN,
+        harusGantiPassword: o.harusGantiPassword ?? false,
+        grup: { create: (o.grupIds ?? []).map((grupId) => ({ grupId })) },
+      },
+    });
+    this.adminIds.push(admin.id);
+    return admin;
   }
 
   /** Paket FINAL beserta soal dan opsinya. Mengembalikan paket dan soal (dengan opsi) sesuai urutan nomor. */
@@ -223,6 +274,8 @@ export class DataUji {
     const sesi = await prisma.sesiUjian.create({
       data: {
         paketId: o.paketId,
+        tipe: o.sesiIndukId ? 'SUSULAN' : 'REGULER',
+        sesiIndukId: o.sesiIndukId ?? null,
         mulai: o.mulai,
         selesai: o.selesai,
         masukAwalMenit: o.masukAwalMenit ?? 3,
@@ -238,20 +291,30 @@ export class DataUji {
     return sesi;
   }
 
+  /** `kelasId` (kelas saat ujian, P3-05) diisi kelas siswa sekarang bila tidak diberikan, sama seperti pembuatan sesi Reguler. */
   async buatPeserta(sesiId: number, siswaId: number, data: Partial<Prisma.PesertaSesiUncheckedCreateInput> = {}) {
-    return prisma.pesertaSesi.create({ data: { sesiId, siswaId, seed: randomInt(1, 1_000_000), ...data } });
+    const kelasId = data.kelasId ?? (await prisma.siswa.findUniqueOrThrow({ where: { id: siswaId } })).kelasId;
+    return prisma.pesertaSesi.create({ data: { sesiId, siswaId, seed: randomInt(1, 1_000_000), ...data, kelasId } });
   }
 
-  /** Sesi login siswa langsung di tabel (tanpa route login), untuk test yang tidak menguji login. */
-  async buatSesiLogin(siswaId: number) {
+  /** Sesi login langsung di tabel (tanpa route login), untuk test yang tidak menguji login. */
+  async buatSesiLogin(akunId: number, akunTipe: TipeAkun = 'SISWA') {
     const id = randomBytes(24).toString('hex');
-    await prisma.sesiLogin.create({ data: { id, akunTipe: 'SISWA', akunId: siswaId, perangkat: AGEN_UJI } });
+    await prisma.sesiLogin.create({ data: { id, akunTipe, akunId, perangkat: AGEN_UJI } });
     return id;
   }
 
   /** Perangkat yang sudah login sebagai siswa ini (cookie `sid_siswa` menunjuk ke SesiLogin baru). */
   async perangkatSiswa(siswaId: number) {
     return new Perangkat({ sid_siswa: await this.buatSesiLogin(siswaId) });
+  }
+
+  async perangkatGuru(guruId: number) {
+    return new Perangkat({ sid_guru: await this.buatSesiLogin(guruId, 'GURU') });
+  }
+
+  async perangkatAdmin(adminId: number) {
+    return new Perangkat({ sid_admin: await this.buatSesiLogin(adminId, 'ADMIN') });
   }
 
   /**
@@ -284,6 +347,8 @@ export class DataUji {
           { sesiId: { in: sesiIds } },
           { pesertaId: { in: pesertaIds } },
           { aktorTipe: 'SISWA', aktorId: { in: siswaIds.map(String) } },
+          { aktorTipe: 'GURU', aktorId: { in: this.guruIds.map(String) } },
+          { aktorTipe: 'ADMIN', aktorId: { in: this.adminIds.map(String) } },
           ...idMasuk.map((id) => ({ aktorTipe: 'ANONIM' as const, data: { path: ['id'], equals: id } })),
         ],
       },
@@ -292,15 +357,27 @@ export class DataUji {
       where: { kunci: { in: [...siswaIds.map((id) => `akun:SISWA:#${id}`), ...idMasuk.map((id) => `akun:SISWA:${id.toLowerCase()}`)] } },
     });
     await prisma.captcha.deleteMany({ where: { id: { in: this.captchaIds } } });
-    await prisma.sesiLogin.deleteMany({ where: { akunTipe: 'SISWA', akunId: { in: siswaIds } } });
+    await prisma.sesiLogin.deleteMany({
+      where: {
+        OR: [
+          { akunTipe: 'SISWA', akunId: { in: siswaIds } },
+          { akunTipe: 'GURU', akunId: { in: this.guruIds } },
+          { akunTipe: 'ADMIN', akunId: { in: this.adminIds } },
+        ],
+      },
+    });
     // SesiUjian menghapus SesiKelas, PesertaSesi, Jawaban, Nilai, dan LampiranHitungan lewat cascade.
     await prisma.sesiUjian.deleteMany({ where: { id: { in: sesiIds } } });
     await prisma.siswa.deleteMany({ where: { id: { in: siswaIds } } });
     // PaketSoal menghapus Soal dan Opsi lewat cascade.
     await prisma.paketSoal.deleteMany({ where: { id: { in: this.paketIds } } });
+    await prisma.penugasan.deleteMany({ where: { OR: [{ guruId: { in: this.guruIds } }, { kelasId: { in: this.kelasIds } }] } });
+    await prisma.adminGrup.deleteMany({ where: { adminId: { in: this.adminIds } } });
+    await prisma.admin.deleteMany({ where: { id: { in: this.adminIds } } });
     await prisma.kelas.deleteMany({ where: { id: { in: this.kelasIds } } });
     await prisma.guru.deleteMany({ where: { id: { in: this.guruIds } } });
     await prisma.mapel.deleteMany({ where: { id: { in: this.mapelIds } } });
+    await prisma.periode.deleteMany({ where: { id: { in: this.periodeIds } } });
     await prisma.grupKelas.deleteMany({ where: { id: { in: this.grupIds } } });
   }
 }

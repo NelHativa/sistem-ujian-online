@@ -7,6 +7,8 @@ export default defineConfig({
   resolve: {
     alias: [{ find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) }],
   },
+  // tsconfig memakai jsx "preserve" (diolah Next); di sini JSX diolah sendiri supaya halaman bisa dipanggil dari test.
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',

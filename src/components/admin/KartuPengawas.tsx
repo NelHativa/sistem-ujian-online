@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Modal } from '@/components/Modal';
+import { kirimData } from '@/components/kirimData';
 import { LABEL_STATUS_BA } from '@/lib/beritaAcara';
 import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 
@@ -37,19 +38,11 @@ export function KartuPengawas({
   async function simpan() {
     setProses(true);
     setGalat(null);
-    try {
-      const r = await fetch(`/api/admin/sesi/${sesiId}/aksi`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi: 'ATUR_PENGAWAS', pengawasIds: pilih }),
-      });
-      const j = await r.json();
-      if (!r.ok) return setGalat(j.pesan ?? 'Gagal menyimpan.');
-      setUbah(false);
-      router.refresh();
-    } finally {
-      setProses(false);
-    }
+    const pesan = await kirimData(`/api/admin/sesi/${sesiId}/aksi`, 'POST', { aksi: 'ATUR_PENGAWAS', pengawasIds: pilih });
+    setProses(false);
+    if (pesan) return setGalat(pesan);
+    setUbah(false);
+    router.refresh();
   }
 
   return (

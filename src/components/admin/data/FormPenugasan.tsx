@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/components/Modal';
 import type { KelasPilihan } from './FormSiswa';
-import { kirimData } from './kirimData';
+import { kirimData } from '@/components/kirimData';
 import { TombolHapus } from './TombolHapus';
 
 export type PenugasanGuru = { id: number; mapel: string; kelas: string; bisaHapus: boolean };

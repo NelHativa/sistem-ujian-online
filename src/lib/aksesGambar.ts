@@ -20,9 +20,13 @@ async function paketPemakai(nama: string) {
  * 3. siswa yang sedang mengerjakan sesi yang memakai paket itu (token sah di sesi login ini, sudah mulai, belum kumpul).
  */
 export async function bolehLihatGambar(nama: string) {
+  const [guruMasuk, adminMasuk] = await Promise.all([guruLogin(), adminLogin()]);
+  // P3-03: identitas staf yang masih wajib ganti password diabaikan (dianggap tidak login), sama seperti route API staf lain. Identitas lain
+  // di browser yang sama, mis. siswa yang sedang ujian, tetap dinilai sendiri.
+  const g = guruMasuk?.guru.harusGantiPassword ? null : guruMasuk;
+  const a = adminMasuk?.admin.harusGantiPassword ? null : adminMasuk;
   const paketIds = await paketPemakai(nama);
 
-  const g = await guruLogin();
   if (g) {
     if (nama.startsWith(awalanPengunggah(g.guru.id))) return true;
     if (paketIds.length) {
@@ -35,7 +39,6 @@ export async function bolehLihatGambar(nama: string) {
 
   if (!paketIds.length) return false;
 
-  const a = await adminLogin();
   if (a) {
     if (a.admin.peran === 'UTAMA') return true;
     const n = await prisma.sesiUjian.count({ where: { paketId: { in: paketIds }, kelas: { some: { kelas: { grupId: { in: a.grupIds } } } } } });

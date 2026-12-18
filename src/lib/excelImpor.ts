@@ -1,7 +1,29 @@
 import ExcelJS from 'exceljs';
+import { GalatApi } from './galatApi';
 import { KOLOM_IMPOR, nilaiSel, type JenisImpor } from './imporDataMaster';
 
 const NAVY = 'FF1E3A8A';
+const MAKS_BERKAS = 2 * 1024 * 1024;
+const PESAN_FORMAT = 'Berkas harus .xlsx dari templat impor.';
+
+/** Membaca `berkas` dari form unggahan menjadi baris teks (header di indeks 0). Bukan .xlsx, rusak, atau lebih dari 2 MB menjadi 400. */
+export async function bacaBerkasForm(form: FormData, jumlahKolom: number): Promise<string[][]> {
+  const berkas = form.get('berkas');
+  if (!(berkas instanceof File)) throw new GalatApi(400, 'Berkas tidak ditemukan.');
+  if (berkas.size > MAKS_BERKAS) throw new GalatApi(400, 'Ukuran berkas maksimal 2 MB.');
+  const isi = await berkas.arrayBuffer();
+  if (!Buffer.from(isi).subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) throw new GalatApi(400, PESAN_FORMAT);
+  const sheet = await bacaSheetImpor(isi, jumlahKolom);
+  if (!sheet) throw new GalatApi(400, PESAN_FORMAT);
+  return sheet;
+}
+
+/** Form multipart dari permintaan. Body yang bukan form menjadi 400. */
+export async function bacaForm(req: Request): Promise<FormData> {
+  const form = await req.formData().catch(() => null);
+  if (!form) throw new GalatApi(400, PESAN_FORMAT);
+  return form;
+}
 
 /**
  * Membaca sheet "Data" (atau sheet pertama) dan mengembalikan semua baris, header di indeks 0, sebagai teks. Null bila berkas tidak bisa dibaca.
@@ -52,7 +74,8 @@ export async function buatBerkasTemplat(jenis: JenisImpor): Promise<Uint8Array<A
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
 
-function gayaKepala(baris: ExcelJS.Row) {
+/** Gaya baris kepala yang sama untuk semua templat dan ekspor data master. */
+export function gayaKepala(baris: ExcelJS.Row) {
   baris.eachCell((c) => {
     c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };

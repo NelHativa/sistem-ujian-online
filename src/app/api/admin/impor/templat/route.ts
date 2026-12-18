@@ -1,7 +1,7 @@
 import { aksesAdmin, aksesAdminUtama } from '@/lib/adminApi';
 import { PESAN_BUKAN_UTAMA_GURU } from '@/lib/dataMaster';
 import { buatBerkasTemplat } from '@/lib/excelImpor';
-import { jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
 import { jenisImporDari } from '@/lib/imporDataMaster';
 
 /** Unduh templat impor. Templat guru hanya untuk Admin Utama. */

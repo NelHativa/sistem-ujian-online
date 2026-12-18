@@ -1,6 +1,7 @@
 // Aturan berita acara pelaksanaan ujian (fungsi murni, tanpa akses database).
 import type { Prisma } from '@prisma/client';
 import { objekJson } from './kolomJson';
+import { pelanggaranBerat } from './kunciLayar';
 import type { FaseSesi } from './waktu';
 
 export type RekapKehadiran = {
@@ -16,9 +17,6 @@ export type RekapKehadiran = {
 
 type PesertaRekap = { nama: string; kelas: string; noUrut: number; kehadiran: string; jamMasuk: string | Date | null; pelanggaran: number };
 
-/** Ambang pelanggaran yang memicu sirine dan dianggap pelanggar di dashboard (PANTAU-07). */
-const AMBANG_PELANGGAR = 3;
-
 export function rekapKehadiran(peserta: PesertaRekap[]): RekapKehadiran {
   const tidakHadir = peserta.filter((p) => p.kehadiran === 'TIDAK_HADIR');
   return {
@@ -27,7 +25,7 @@ export function rekapKehadiran(peserta: PesertaRekap[]): RekapKehadiran {
     terlambat: peserta.filter((p) => p.kehadiran === 'TERLAMBAT').length,
     tidakHadir: tidakHadir.length,
     belumMasuk: peserta.filter((p) => p.kehadiran === 'BELUM' && !p.jamMasuk).length,
-    pelanggar: peserta.filter((p) => p.pelanggaran >= AMBANG_PELANGGAR).length,
+    pelanggar: peserta.filter((p) => pelanggaranBerat(p.pelanggaran)).length,
     daftarTidakHadir: tidakHadir.map((p) => ({ nama: p.nama, kelas: p.kelas, noUrut: p.noUrut })),
   };
 }

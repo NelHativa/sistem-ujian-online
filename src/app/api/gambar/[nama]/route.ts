@@ -1,7 +1,7 @@
-import { readFile } from 'fs/promises';
 import path from 'path';
 import { bolehLihatGambar } from '@/lib/aksesGambar';
-import { FOLDER_UNGGAHAN, namaAman } from '@/lib/unggahan';
+import { bacaGambarSoal } from '@/lib/penyimpanan';
+import { namaAman } from '@/lib/unggahan';
 
 // .svg tetap dilayani untuk gambar contoh dari seed; unggahan guru hanya PNG/JPG, dan CSP di bawah memblokir skrip di SVG.
 
@@ -12,16 +12,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ nama: s
   const { nama } = await params;
   const aman = namaAman(decodeURIComponent(nama));
   if (!aman || !(await bolehLihatGambar(aman))) return new Response('Tidak ditemukan', { status: 404 });
-  try {
-    const buf = await readFile(path.join(FOLDER_UNGGAHAN, aman));
-    return new Response(new Uint8Array(buf), {
-      headers: {
-        'Content-Type': TIPE[path.extname(aman).toLowerCase()] ?? 'application/octet-stream',
-        'Cache-Control': 'private, max-age=3600',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
-      },
-    });
-  } catch {
-    return new Response('Tidak ditemukan', { status: 404 });
-  }
+  const buf = await bacaGambarSoal(aman);
+  if (!buf) return new Response('Tidak ditemukan', { status: 404 });
+  return new Response(new Uint8Array(buf), {
+    headers: {
+      'Content-Type': TIPE[path.extname(aman).toLowerCase()] ?? 'application/octet-stream',
+      'Cache-Control': 'private, max-age=3600',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+    },
+  });
 }

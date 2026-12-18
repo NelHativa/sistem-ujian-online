@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Camera, Clock, Eye, FileText, FileUp, Image as IkonGambar, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { JEDA_SINKRON_JAUH, jedaAcak, ulangiDenganJeda } from '@/lib/jeda';
 import { formatSisa, jamServerSekarang, sinkronJam } from '@/lib/jamServer';
 
 type Lampiran = { id: number; namaAsli: string; mime: string; ukuran: number; createdAt: string };
@@ -78,6 +79,15 @@ export function UnggahHitungan({ sesiId }: { sesiId: number }) {
 
   const terbuka = !!data?.perlu && data.status === 'TERBUKA';
   const batasMs = data?.perlu ? Date.parse(data.batas) : 0;
+
+  // Batas unggah mengikuti jam selesai sesi, yang bisa diubah admin (Raka #10): selama jendela terbuka, ambil keadaan terbaru tiap 50-70 detik.
+  useEffect(() => {
+    if (!terbuka) return;
+    return ulangiDenganJeda(
+      () => (document.visibilityState === 'visible' ? muat() : undefined),
+      () => jedaAcak(JEDA_SINKRON_JAUH),
+    );
+  }, [terbuka, muat]);
 
   // Hitung mundur memakai jam server tersinkron; saat batas lewat, minta keadaan terbaru dari server.
   useEffect(() => {

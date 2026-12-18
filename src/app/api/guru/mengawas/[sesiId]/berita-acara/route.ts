@@ -2,7 +2,7 @@ import { StatusBeritaAcara } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { alasanTolakFinal, alasanTolakSimpan, BATAS_CATATAN, BATAS_RUANG, parseRekap, rekapKehadiran } from '@/lib/beritaAcara';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { dataPantau } from '@/lib/pantau';
 import { aksesSesiPengawas } from '@/lib/pengawas';
@@ -25,7 +25,8 @@ export async function GET(_req: Request, { params }: Params) {
     const rekap = ba?.status === 'FINAL' ? parseRekap(ba.rekap) : await rekapTerkini(sesi.id);
     return NextResponse.json({
       status: ba?.status ?? 'BELUM',
-      ruang: ba?.ruang ?? '',
+      // Raka #12: selama pengawas belum menyimpan, isian ruang diisi dari ruang yang ditetapkan admin.
+      ruang: ba ? ba.ruang : (sesi.ruang ?? ''),
       catatan: ba?.catatan ?? '',
       finalAt: ba?.finalAt?.toISOString() ?? null,
       fase: faseSesi(sesi, toleransiSesi(sesi, await getPengaturan())),
@@ -40,7 +41,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PUT(req: Request, { params }: Params) {
   try {
     const { guru, sesi } = await aksesSesiPengawas(Number((await params).sesiId));
-    const b = await req.json();
+    const b = await bacaBodyJson(req);
     const statusLama = sesi.beritaAcara?.status ?? 'DRAF';
     const tolakSimpan = alasanTolakSimpan(statusLama);
     if (tolakSimpan) throw new GalatApi(409, tolakSimpan);

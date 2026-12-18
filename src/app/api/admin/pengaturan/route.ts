@@ -1,17 +1,13 @@
 import { NextResponse } from 'next/server';
-import { aksesAdmin } from '@/lib/adminApi';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { aksesAdminUtama } from '@/lib/adminApi';
+import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 import { setPengaturan } from '@/lib/settings';
 import { DURASI_UNGGAH_MAKS, DURASI_UNGGAH_MIN } from '@/lib/unggahFoto';
+import { peringatanToleransiEdit } from '@/lib/validasiSesi';
 
 export const dynamic = 'force-dynamic';
-
-async function aksesAdminUtama() {
-  const a = await aksesAdmin();
-  if (a.admin.peran !== 'UTAMA') throw new GalatApi(403, 'Hanya Admin Utama yang dapat mengubah pengaturan.');
-  return a;
-}
 
 /**
  * WAKTU-05: toleransi edit global, diatur Admin Utama; toleransi kumpul dan masuk lebih awal diatur per sesi di halaman Pantau.
@@ -19,15 +15,17 @@ async function aksesAdminUtama() {
  */
 export async function POST(req: Request) {
   try {
-    const a = await aksesAdminUtama();
-    const b = await req.json();
+    const a = await aksesAdminUtama('Hanya Admin Utama yang dapat mengubah pengaturan.');
+    const b = await bacaBodyJson(req);
     const diubah: Record<string, number | boolean> = {};
+    let peringatan: string | null = null;
 
     if (b.toleransiEditMenit !== undefined) {
       const edit = Number(b.toleransiEditMenit);
       if (!Number.isInteger(edit) || edit < 0 || edit > 30) throw new GalatApi(400, 'Toleransi edit harus bilangan bulat 0–30 menit.');
       await setPengaturan('toleransiEditMenit', edit);
       diubah.toleransiEditMenit = edit;
+      peringatan = peringatanToleransiEdit(await prisma.sesiUjian.count({ where: { ditutupAt: null, toleransiKumpulMenit: { lte: edit } } }), edit);
     }
 
     if (b.gantiPasswordAktif !== undefined) {
@@ -54,7 +52,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(diubah).length === 0) throw new GalatApi(400, 'Tidak ada pengaturan yang diubah.');
     await catatLog({ kode: 'PENGATURAN_DIUBAH', aktorTipe: 'ADMIN', aktorId: a.admin.id, data: diubah, ctx: konteksDari(req) });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, peringatan });
   } catch (e) {
     return jawabGalatApi(e);
   }

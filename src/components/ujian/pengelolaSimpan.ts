@@ -2,6 +2,7 @@
 
 import { jamServerSekarang, sinkronJam } from '@/lib/jamServer';
 import { JEDA_DETAK, JEDA_DETAK_PERTAMA, jedaAcak, ulangiDenganJeda } from '@/lib/jeda';
+import { bolehUbahJawaban, type FaseSesi } from '@/lib/waktu';
 import type { IsiJawaban } from './tipe';
 
 export type StatusSimpan = 'tersimpan' | 'menyimpan' | 'offline' | 'terkunci';
@@ -44,7 +45,10 @@ export class PengelolaSimpan {
   /** Akhir kunci layar pelanggaran (jam server, ms) dari respons server terakhir (Jo #4). */
   private kunciSampai: number | null = null;
   private offlineSejak: number | null = null;
+  /** Server menolak jawaban karena waktu (409). Bisa dibuka lagi bila admin memperpanjang jam selesai (Raka #10), kecuali `sudahKumpul`. */
   private terkunci = false;
+  /** Siswa sudah mengumpulkan: kunci permanen, antrean dibuang. */
+  private sudahKumpul = false;
   private mati = false;
   private kunciLokal: string;
 
@@ -114,9 +118,11 @@ export class PengelolaSimpan {
   };
 
   ubah(soalId: number, isi: IsiJawaban, ragu: boolean, segera: boolean) {
-    if (this.terkunci) return;
+    if (this.sudahKumpul) return;
+    // Selama ditolak karena waktu, ketikan tetap disimpan di perangkat dan baru dikirim bila jam selesai diperpanjang (Raka #10).
     this.antrean[String(soalId)] = { isi, ragu, v: ++this.versi };
     this.simpanLokal();
+    if (this.terkunci) return;
     if (this.offlineSejak == null) this.cb.status('menyimpan');
     if (this.timerDebounce) clearTimeout(this.timerDebounce);
     if (segera) this.kirim();
@@ -127,6 +133,13 @@ export class PengelolaSimpan {
     this.peristiwa.push({ kode, data, t: jamServerSekarang() });
     this.simpanLokal();
     this.kirim();
+  }
+
+  /** Jawaban sudah final di server: sisa antrean (mis. ketikan setelah batas edit) tidak akan pernah diterima, jadi dibuang dari perangkat. */
+  tandaiSudahKumpul() {
+    this.sudahKumpul = this.terkunci = true;
+    this.antrean = {};
+    this.simpanLokal();
   }
 
   adaTertunda() {
@@ -219,11 +232,15 @@ export class PengelolaSimpan {
         const r = await this.panggil(`${base}/jawaban`, 'PUT', { items });
         const j = await r.json().catch(() => ({}));
         if (r.status === 409) {
-          this.antrean = {};
-          this.simpanLokal();
-          if (j.kode === 'SUDAH_KUMPUL') this.detak();
           this.terkunci = true;
           this.cb.status('terkunci');
+          if (j.kode === 'SUDAH_KUMPUL') {
+            this.sudahKumpul = true;
+            this.antrean = {};
+            this.simpanLokal();
+          }
+          // Ambil fase dan jadwal terbaru: layar langsung mengikuti, dan jam yang sudah diperpanjang admin membuka kunci lagi.
+          void this.detak();
           return false;
         }
         if (r.status === 423) {
@@ -282,7 +299,14 @@ export class PengelolaSimpan {
       sinkronJam(j.serverNow, rtt);
       this.cb.pelanggaran(j.pelanggaran);
       this.cb.detak({ fase: j.fase, waktu: j.waktu });
-      if (j.jamKumpul) this.cb.sudahKumpul(j.jamKumpul);
+      if (j.jamKumpul) {
+        this.tandaiSudahKumpul();
+        this.cb.sudahKumpul(j.jamKumpul);
+      } else if (this.terkunci && !this.sudahKumpul && j.langkah === 'KERJAKAN' && bolehUbahJawaban(j.fase as FaseSesi)) {
+        // Raka #10: jam selesai diperpanjang admin; jawaban yang tertahan dikirim lagi.
+        this.terkunci = false;
+        this.cb.status(this.adaTertunda() ? 'menyimpan' : 'tersimpan');
+      }
       if (sempatOffline || this.adaTertunda()) this.kirim();
     } catch {
       if (this.offlineSejak == null) {

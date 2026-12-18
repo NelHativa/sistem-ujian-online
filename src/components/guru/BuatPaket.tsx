@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Modal } from '@/components/Modal';
+import { kirimJson } from '@/components/kirimData';
 
 export function BuatPaket({ opsi }: { opsi: { mapelId: number; mapel: string; tingkat: string }[] }) {
   const router = useRouter();
@@ -11,16 +12,17 @@ export function BuatPaket({ opsi }: { opsi: { mapelId: number; mapel: string; ti
   const [pilih, setPilih] = useState(0);
   const [jenis, setJenis] = useState('PAS');
   const [galat, setGalat] = useState<string | null>(null);
+  const [proses, setProses] = useState(false);
   async function buat() {
     const o = opsi[pilih];
-    const r = await fetch('/api/guru/paket', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mapelId: o.mapelId, tingkat: o.tingkat, jenisUjian: jenis }),
-    });
-    const j = await r.json();
-    if (!r.ok) return setGalat(j.pesan);
-    router.push(`/guru/paket/${j.id}`);
+    setProses(true);
+    setGalat(null);
+    const r = await kirimJson<{ id: number }>('/api/guru/paket', 'POST', { mapelId: o.mapelId, tingkat: o.tingkat, jenisUjian: jenis });
+    if (!r.ok) {
+      setProses(false);
+      return setGalat(r.pesan);
+    }
+    router.push(`/guru/paket/${r.isi.id}`);
   }
   return (
     <>
@@ -53,10 +55,10 @@ export function BuatPaket({ opsi }: { opsi: { mapelId: number; mapel: string; ti
             {galat && <p className="text-sm text-rose-700">{galat}</p>}
           </div>
           <div className="mt-5 flex gap-2">
-            <button className="btn-garis flex-1" onClick={() => setBuka(false)}>
+            <button className="btn-garis flex-1" onClick={() => setBuka(false)} disabled={proses}>
               Batal
             </button>
-            <button className="btn-primer flex-1" onClick={buat}>
+            <button className="btn-primer flex-1" onClick={buat} disabled={proses}>
               Buat paket
             </button>
           </div>

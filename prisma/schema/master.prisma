@@ -1,8 +1,24 @@
-// Data master sekolah: pengaturan, grup kelas, kelas, mapel, dan penugasan guru.
+// Data master sekolah: pengaturan, periode semester, grup kelas, kelas, mapel, dan penugasan guru.
+
+enum Semester {
+  GANJIL
+  GENAP
+}
 
 model Pengaturan {
   kunci String @id
   nilai String
+}
+
+// Periode semester yang diatur Admin Utama (P3-04). Rentangnya tidak boleh tumpang tindih; diperiksa saat disimpan (src/lib/periode.ts).
+model Periode {
+  id          Int      @id @default(autoincrement())
+  tahunAjaran String // "2026/2027"
+  semester    Semester
+  mulai       DateTime @db.Date
+  selesai     DateTime @db.Date // inklusif
+
+  @@unique([tahunAjaran, semester])
 }
 
 model GrupKelas {
@@ -13,16 +29,19 @@ model GrupKelas {
 }
 
 model Kelas {
-  id        Int         @id @default(autoincrement())
-  nama      String      @unique // "XI IPA 1"
+  id        Int           @id @default(autoincrement())
+  nama      String        @unique // "XI IPA 1"
   tingkat   String // X | XI | XII
   jurusan   String // IPA | IPS
   nomor     Int
   grupId    Int
-  grup      GrupKelas   @relation(fields: [grupId], references: [id])
+  grup      GrupKelas     @relation(fields: [grupId], references: [id])
   siswa     Siswa[]
   penugasan Penugasan[]
   sesi      SesiKelas[]
+  peserta   PesertaSesi[]
+
+  @@index([grupId])
 }
 
 model Mapel {
@@ -42,6 +61,8 @@ model Penugasan {
   kelas   Kelas @relation(fields: [kelasId], references: [id])
 
   @@unique([guruId, mapelId, kelasId])
+  @@index([kelasId])
+  @@index([mapelId])
 }
 
 // Detak layanan latar, misalnya penjadwal. Dipakai halaman kesehatan sistem (tugas #14).

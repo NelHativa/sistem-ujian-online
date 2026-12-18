@@ -1,10 +1,12 @@
 import type { Prisma, StatusSiswa } from '@prisma/client';
+import { AksiAkunAdmin, TombolFormAdmin } from '@/components/admin/data/FormAdmin';
 import { TombolFormGrup } from '@/components/admin/data/FormGrup';
 import { TombolFormGuru } from '@/components/admin/data/FormGuru';
 import { TombolFormKelas } from '@/components/admin/data/FormKelas';
 import { TombolFormMapel } from '@/components/admin/data/FormMapel';
 import { TombolPenugasan } from '@/components/admin/data/FormPenugasan';
 import { TombolFormSiswa } from '@/components/admin/data/FormSiswa';
+import { PembungkusPasswordSiswa, SelPasswordSiswa, TombolTampilPassword } from '@/components/admin/data/PasswordSiswa';
 import { TombolHapus } from '@/components/admin/data/TombolHapus';
 import { TombolResetPassword } from '@/components/admin/TombolResetPassword';
 import { JudulHalaman } from '@/components/StafShell';
@@ -41,10 +43,11 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
   const kelasPilihan = kelas.map((k) => ({ id: k.id, nama: k.nama }));
   const grupPilihan = grup.map((g) => ({ id: g.id, nama: g.nama }));
 
-  const [jumlahSiswa, jumlahGuru, daftarMapel] = await Promise.all([
+  const [jumlahSiswa, jumlahGuru, daftarMapel, jumlahAdmin] = await Promise.all([
     prisma.siswa.count({ where: { kelasId: { in: kelasIds } } }),
     prisma.guru.count(),
     prisma.mapel.findMany({ include: { _count: { select: { paket: true, penugasan: true } } }, orderBy: { nama: 'asc' } }),
+    utama ? prisma.admin.count() : 0,
   ]);
   const mapelPilihan = daftarMapel.map((m) => ({ id: m.id, nama: m.nama }));
   const tabs: [string, string][] = [
@@ -54,16 +57,25 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
   if (utama) tabs.push(['mapel', `Mapel (${daftarMapel.length})`]);
   tabs.push(['kelas', `Kelas (${kelas.length})`]);
   if (utama) tabs.push(['grup', `Grup kelas (${grup.length})`]);
+  if (utama) tabs.push(['admin', `Admin (${jumlahAdmin})`]);
   const tab = tabs.find(([k]) => k === sp.tab)?.[0] ?? 'siswa';
 
   const filter = filterSiswaDari(sp, kelasIds);
   const siswa = tab === 'siswa' ? await ambilSiswa(filter, kelasIds, Math.floor(Number(sp.hal)) || 1) : null;
   const guru = tab === 'guru' ? await prisma.guru.findMany({ include: { penugasan: { include: { mapel: true, kelas: true } }, _count: { select: { paket: true, penugasan: true, mengawas: true } } }, orderBy: { nama: 'asc' } }) : [];
+  // Akun admin: tanpa passwordHash. Hanya Admin Utama.
+  const daftarAdmin =
+    tab === 'admin' && utama
+      ? await prisma.admin.findMany({
+          select: { id: true, username: true, nama: true, peran: true, aktif: true, harusGantiPassword: true, grup: { select: { grupId: true, grup: { select: { nama: true } } } } },
+          orderBy: { username: 'asc' },
+        })
+      : [];
   const adaFilter = filter.q !== '' || filter.kelas !== null || filter.status !== null;
 
   return (
     <>
-      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas. Username dan password ditampilkan apa adanya, jaga layar ini dari siswa." />
+      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas. Password siswa tersembunyi sampai Anda menekan Tampilkan password, dan password guru tampil apa adanya, jadi jaga layar ini dari siswa." />
       <div className="mb-3 flex flex-wrap gap-1">
         {tabs.map(([k, l]) => (
           <a key={k} href={`?tab=${k}`} className={`btn btn-kecil ${tab === k ? 'bg-navy text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
@@ -73,6 +85,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
       </div>
 
       {siswa && (
+        <PembungkusPasswordSiswa ids={siswa.rows.map((s) => s.id)}>
         <div className="kartu">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 p-3">
             <form method="get" className="flex flex-wrap items-end gap-2">
@@ -122,9 +135,15 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   Kartu peserta
                 </a>
               )}
+              <TombolTampilPassword />
               <a href="/admin/data/impor?jenis=siswa" className="btn-garis">
                 Impor Excel
               </a>
+              {utama && (
+                <a href="/admin/data/kenaikan" className="btn-garis">
+                  Kenaikan kelas
+                </a>
+              )}
               <TombolFormSiswa kelas={kelasPilihan} />
             </div>
           </div>
@@ -156,7 +175,9 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                     <td>{s.jk}</td>
                     <td className="font-mono text-sm">{`${s.tglLahir.slice(6)}-${s.tglLahir.slice(4, 6)}-${s.tglLahir.slice(0, 4)}`}</td>
                     <td className="font-mono text-sm">{s.nisn ?? s.nis}</td>
-                    <td className="font-mono">{s.passwordTeks ?? <span className="text-slate-400">belum tercatat</span>}</td>
+                    <td className="font-mono">
+                      <SelPasswordSiswa id={s.id} tercatat={s.passwordTeks !== null} />
+                    </td>
                     <td>
                       <span className={`lencana ${WARNA_STATUS[s.status]}`}>{LABEL_STATUS_SISWA[s.status]}</span>
                     </td>
@@ -202,6 +223,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
             </div>
           </div>
         </div>
+        </PembungkusPasswordSiswa>
       )}
 
       {tab === 'guru' && (
@@ -401,6 +423,64 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   <tr>
                     <td colSpan={4} className="text-center text-slate-500">
                       Belum ada grup kelas.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'admin' && utama && (
+        <div className="kartu">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-3">
+            <p className="text-sm text-slate-600">Password awal dan hasil reset dibuat acak oleh sistem, tampil sekali, dan wajib diganti saat login.</p>
+            <TombolFormAdmin grup={grupPilihan} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="tabel">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Nama</th>
+                  <th>Peran</th>
+                  <th>Grup</th>
+                  <th>Status</th>
+                  <th>Wajib ganti password</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {daftarAdmin.map((ad) => {
+                  const diriSendiri = ad.id === admin.id;
+                  return (
+                    <tr key={ad.id}>
+                      <td className="font-mono text-sm">{ad.username}</td>
+                      <td className="font-semibold">{ad.nama}</td>
+                      <td>{ad.peran === 'UTAMA' ? 'Admin Utama' : 'Admin Grup'}</td>
+                      <td className="text-sm">{ad.peran === 'UTAMA' ? 'Semua grup' : ad.grup.map((g) => g.grup.nama).join(', ')}</td>
+                      <td>
+                        <span className={`lencana ${ad.aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}`}>{ad.aktif ? 'Aktif' : 'Nonaktif'}</span>
+                      </td>
+                      <td>{ad.harusGantiPassword ? 'Ya' : 'Tidak'}</td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <TombolFormAdmin
+                            admin={{ id: ad.id, username: ad.username, nama: ad.nama, peran: ad.peran, grupIds: ad.grup.map((g) => g.grupId) }}
+                            grup={grupPilihan}
+                            diriSendiri={diriSendiri}
+                          />
+                          <AksiAkunAdmin id={ad.id} username={ad.username} nama={ad.nama} aktif={ad.aktif} diriSendiri={diriSendiri} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {daftarAdmin.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="text-center text-slate-500">
+                      Belum ada akun admin.
                     </td>
                   </tr>
                 )}

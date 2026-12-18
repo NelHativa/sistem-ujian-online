@@ -9,6 +9,7 @@ import {
   normalKelas,
   normalMapel,
   normalPenugasan,
+  normalPeriode,
   normalSiswa,
   objekBody,
   tanggalLahirDalamRentang,
@@ -240,6 +241,41 @@ describe('normalPenugasan dan teksPenugasan (DATA-02)', () => {
 
   it('teks penugasan untuk log menyebut guru, mapel, dan kelas', () => {
     expect(teksPenugasan('Budi Santoso', 'Matematika', 'XI IPA 1')).toBe('Budi Santoso: Matematika XI IPA 1');
+  });
+});
+
+describe('normalPeriode (P3-04)', () => {
+  const VALID = { tahunAjaran: ' 2026/2027 ', semester: 'GANJIL', mulai: '2026-07-01', selesai: '2026-12-31' };
+
+  it('isian valid dirapikan; periode satu hari boleh', () => {
+    expect(normalPeriode(VALID)).toEqual({ tahunAjaran: '2026/2027', semester: 'GANJIL', mulai: '2026-07-01', selesai: '2026-12-31' });
+    expect(normalPeriode({ ...VALID, selesai: '2026-07-01' }).selesai).toBe('2026-07-01');
+  });
+
+  it.each([
+    { tahunAjaran: '2026' },
+    { tahunAjaran: '2026/2026' },
+    { tahunAjaran: '2026/2028' },
+    { tahunAjaran: '2026-2027' },
+    { tahunAjaran: undefined },
+    { semester: 'Ganjil' },
+    { semester: undefined },
+    { mulai: '2026-02-30' },
+    { mulai: '2026-7-1' },
+    { mulai: '0202-07-01' },
+    { selesai: '2026-13-01' },
+    { selesai: undefined },
+    { selesai: '2026-06-30' },
+    { mulai: '2025-12-31' },
+    { selesai: '2028-01-01' },
+    { tahunAjaran: '2027/2028' },
+  ])('isian tidak valid %j ditolak', (ubahan) => {
+    expect(galatDari(() => normalPeriode({ ...VALID, ...ubahan }))).toMatchObject({ status: 400 });
+  });
+
+  it('tanggal harus di dalam kedua tahun pada tahun ajarannya; ujungnya boleh', () => {
+    expect(normalPeriode({ ...VALID, mulai: '2026-01-01', selesai: '2027-12-31' })).toMatchObject({ mulai: '2026-01-01', selesai: '2027-12-31' });
+    expect(galatDari(() => normalPeriode({ ...VALID, selesai: '2028-01-01' }))).toMatchObject({ pesan: 'Tanggal periode 2026/2027 harus di dalam tahun 2026 atau 2027.' });
   });
 });
 

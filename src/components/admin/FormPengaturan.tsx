@@ -3,15 +3,13 @@
 import { Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 
 async function kirimPengaturan(data: Record<string, unknown>) {
-  const r = await fetch('/api/admin/pengaturan', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  const j = await r.json();
-  return r.ok ? 'Pengaturan disimpan dan langsung berlaku.' : (j.pesan as string);
+  const r = await kirimJson<{ peringatan?: string | null }>('/api/admin/pengaturan', 'POST', data);
+  if (!r.ok) return r.pesan;
+  // WAKTU-05: tetap disimpan, tetapi sesi yang toleransi kumpulnya tidak melebihi toleransi edit baru disebutkan.
+  return ['Pengaturan disimpan dan langsung berlaku.', r.isi.peringatan].filter(Boolean).join(' ');
 }
 
 type PropsPengaturan = {

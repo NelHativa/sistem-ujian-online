@@ -8,8 +8,8 @@ Sumber: file `saran perbaikan.pdf` (12 Des 2026).
 
 | No | Saran | Status |
 |---|---|---|
-| Saran #1 | Halaman login utama hanya berisi dua pilihan, siswa dan guru, seperti screenshot di file saran. Tidak ada tampilan login admin; admin masuk lewat cara tersembunyi yang tidak terlihat dan tidak mudah dikenali | Selesai (12 Des), belum di-commit, belum dicek di HP |
-| Saran #2 | Guru bisa mengekspor soal ke PDF, dengan syarat soal sudah dikunci. Tujuannya: setelah ujian, soal dibagikan ke siswa untuk dibahas dan dipelajari | Selesai (12 Des), belum di-commit. PDF paket 2 sudah dicetak lewat Edge; rumus KaTeX dan gambar di PDF belum dicek (data lokal tidak punya paket yang bisa dicetak dan berisi keduanya) |
+| Saran #1 | Halaman login utama hanya berisi dua pilihan, siswa dan guru, seperti screenshot di file saran. Tidak ada tampilan login admin; admin masuk lewat cara tersembunyi yang tidak terlihat dan tidak mudah dikenali | Selesai (12 Des, `aba342a`), belum dicek di HP |
+| Saran #2 | Guru bisa mengekspor soal ke PDF, dengan syarat soal sudah dikunci. Tujuannya: setelah ujian, soal dibagikan ke siswa untuk dibahas dan dipelajari | Selesai (12 Des, `aba342a`). PDF paket 2 sudah dicetak lewat Edge; rumus KaTeX dan gambar di PDF belum dicek (data lokal tidak punya paket yang bisa dicetak dan berisi keduanya) |
 
 ### Saran #1: halaman pilih peran dan login admin tersembunyi
 

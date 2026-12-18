@@ -2,8 +2,10 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { TombolCetak } from '@/components/TombolCetak';
+import { LABEL_SEMESTER } from '@/lib/aturanPeriode';
 import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { periodeSekarang } from '@/lib/periode';
 import { getPengaturan } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
@@ -18,9 +20,10 @@ export default async function KartuPeserta({ searchParams }: { searchParams: Pro
   // Kelas di luar grup admin disamakan dengan kelas yang tidak ada, supaya tidak ada informasi yang bocor.
   if (!kelas || !grupIds.includes(kelas.grupId)) notFound();
 
-  const [siswa, t] = await Promise.all([
+  const [siswa, t, periode] = await Promise.all([
     prisma.siswa.findMany({ where: { kelasId: kelas.id, status: 'AKTIF' }, orderBy: { noUrut: 'asc' } }),
     getPengaturan(),
+    periodeSekarang(),
   ]);
 
   return (
@@ -47,7 +50,7 @@ export default async function KartuPeserta({ searchParams }: { searchParams: Pro
               <header className="border-b border-slate-300 pb-2">
                 <div className="font-heading text-sm font-bold">{t.namaSekolah}</div>
                 <div className="text-xs">
-                  Tahun ajaran {t.tahunAjaran} / {t.semester}
+                  Tahun ajaran {periode.tahunAjaran} / {LABEL_SEMESTER[periode.semester]}
                 </div>
               </header>
               <h2 className="mt-2 text-center text-base font-bold uppercase tracking-wide">Kartu Peserta Ujian</h2>

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdminUtama } from '@/lib/adminApi';
 import { idDariUrl, normalGrup, objekBody, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_GRUP = { nama: 'Nama grup kelas sudah dipakai.' };

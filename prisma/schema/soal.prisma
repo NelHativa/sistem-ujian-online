@@ -21,7 +21,7 @@ model PaketSoal {
   guruId     Int
   status     StatusPaket @default(DRAF)
   finalAt    DateTime?   @db.Timestamptz(3)
-  // Pengacakan per siswa (Jo #1, sakelar di editor Gusti #4). Konsep Jo 8 Des 2026, menunggu tinjauan Raka.
+  // Pengacakan per siswa (Jo #1, sakelar di editor Gusti #4). Konsep Jo 8 Des 2026.
   acakSoal   Boolean     @default(false) // acak urutan soal di dalam kelompok tipe yang sama
   acakOpsi   Boolean     @default(true) // acak urutan opsi PG/PGK
   // Skor sebagian PGK: bobot × max(0, (benar dipilih − salah dipilih) ÷ jumlah kunci), lihat skorSoal() (Gusti).
@@ -32,6 +32,9 @@ model PaketSoal {
   guru       Guru        @relation(fields: [guruId], references: [id])
   soal       Soal[]
   sesi       SesiUjian[]
+
+  @@index([guruId])
+  @@index([mapelId])
 }
 
 model Soal {
@@ -47,6 +50,8 @@ model Soal {
   paket    PaketSoal @relation(fields: [paketId], references: [id], onDelete: Cascade)
   opsi     Opsi[]
   jawaban  Jawaban[]
+
+  @@index([paketId])
 }
 
 model Opsi {
@@ -56,4 +61,6 @@ model Opsi {
   urutan Int
   benar  Boolean @default(false)
   soal   Soal    @relation(fields: [soalId], references: [id], onDelete: Cascade)
+
+  @@index([soalId])
 }

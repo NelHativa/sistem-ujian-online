@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
 import { responsPantau } from '@/lib/pantau';
 import { aksesSesiPengawas } from '@/lib/pengawas';
 

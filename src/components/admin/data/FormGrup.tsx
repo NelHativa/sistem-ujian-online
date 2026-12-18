@@ -4,7 +4,7 @@ import { Loader2, Pencil, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '@/components/Modal';
-import { kirimData } from './kirimData';
+import { kirimData } from '@/components/kirimData';
 
 export type GrupForm = { id: number; nama: string };
 

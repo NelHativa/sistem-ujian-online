@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aksesAdminUtama } from '@/lib/adminApi';
 import { aktifDariInput, idDariUrl, normalGuru, objekBody, PESAN_BUKAN_UTAMA_GURU, terjemahkanGalatPrisma } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { catatLog, konteksDari } from '@/lib/log';
 
 const GALAT_UNIK_GURU = { nomorInduk: 'Nomor induk sudah dipakai guru lain.' };

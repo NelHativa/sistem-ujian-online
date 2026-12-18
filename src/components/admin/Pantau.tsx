@@ -25,8 +25,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { Portal } from '@/components/Portal';
+import { kirimJson } from '@/components/kirimData';
+import { isoTanggalWIB, jam } from '@/lib/format';
 import { formatSisa } from '@/lib/jamServer';
-import { LABEL_SINGKAT } from '@/lib/labelAktivitas';
+import { AMBANG_PELANGGARAN_BERAT, pelanggaranBerat } from '@/lib/kunciLayar';
+import { labelSingkat } from '@/lib/labelAktivitas';
+import { pollingSaatTampak } from '@/lib/pollingTampak';
 
 type Baris = {
   id: number;
@@ -39,7 +43,8 @@ type Baris = {
   jamMasuk: string | null;
   jamKumpul: string | null;
   caraKumpul: string | null;
-  dijawab: number;
+  /** Null bila rincian sesi sudah dipurge. */
+  dijawab: number | null;
   totalSoal: number;
   pelanggaran: number;
   sedangKeluar: boolean;
@@ -47,6 +52,8 @@ type Baris = {
   loginAktif: boolean;
   perangkat: string | null;
   aktivitas: { kode: string; waktu: string } | null;
+  /** Sudah memasukkan token di ruang tunggu, belum masuk ujian (#17). */
+  diRuangTunggu: boolean;
 };
 type Data = {
   serverNow: string;
@@ -70,10 +77,7 @@ type Data = {
   baris: Baris[];
   ringkas: { terdaftar: number; belumMasuk: number; mengerjakan: number; sudahKumpul: number; tidakHadir: number; online: number; pelanggar: number };
 };
-type Info = { mapel: string; jenisUjian: string; guru: string; tipe: string; kelas: { id: number; nama: string }[]; batasTerlambat: number };
-
-const jam = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)).replace(/\./g, ':') : '—';
+type Info = { mapel: string; jenisUjian: string; guru: string; tipe: string; kelas: { id: number; nama: string }[]; batasTerlambat: number; ruang: string | null };
 
 const LABEL_FASE: Record<string, string> = {
   BELUM_MULAI: 'Belum dimulai',
@@ -117,6 +121,9 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
   const [editWaktu, setEditWaktu] = useState(false);
   const [masukAwalBaru, setMasukAwalBaru] = useState('');
   const [kumpulBaru, setKumpulBaru] = useState('');
+  /** Raka #10: isian modal Ubah jam (tanggal dan jam WIB), null bila modal tertutup. */
+  const [ubahJam, setUbahJam] = useState<{ tanggal: string; mulai: string; selesai: string } | null>(null);
+  const [galatJam, setGalatJam] = useState<string | null>(null);
   const [notif, setNotif] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
   const sebelumnya = useRef<Map<number, number> | null>(null);
@@ -132,7 +139,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
       // PANTAU-07: notifikasi saat siswa mencapai pelanggaran ke-3
       const lama = sebelumnya.current;
       if (lama) {
-        const baru = (j.baris as Baris[]).filter((b) => b.pelanggaran >= 3 && (lama.get(b.id) ?? 0) < 3).map((b) => `${b.nama} (${b.kelas}) mencapai pelanggaran ke-${b.pelanggaran}`);
+        const baru = (j.baris as Baris[]).filter((b) => pelanggaranBerat(b.pelanggaran) && !pelanggaranBerat(lama.get(b.id) ?? 0)).map((b) => `${b.nama} (${b.kelas}) mencapai pelanggaran ke-${b.pelanggaran}`);
         if (baru.length) setNotif((n) => [...baru, ...n].slice(0, 5));
       }
       sebelumnya.current = new Map((j.baris as Baris[]).map((b) => [b.id, b.pelanggaran]));
@@ -151,11 +158,11 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
   }, [tokenBesar]);
 
   useEffect(() => {
-    muat();
-    const id = setInterval(muat, 5000);
+    // #17: polling berhenti saat tab tersembunyi, dan langsung menyegarkan saat tab tampak lagi.
+    const hentiPolling = pollingSaatTampak(muat, 5000);
     const id2 = setInterval(() => setNow(Date.now()), 1000);
     return () => {
-      clearInterval(id);
+      hentiPolling();
       clearInterval(id2);
     };
   }, [muat]);
@@ -165,6 +172,8 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
     let b = d.baris;
     if (kelas !== 'SEMUA') b = b.filter((x) => x.kelas === kelas);
     if (filter === 'PELANGGAR') b = b.filter((x) => x.pelanggaran > 0);
+    else if (filter === 'RUANG_TUNGGU') b = b.filter((x) => x.diRuangTunggu);
+    else if (filter === 'BELUM_DATANG') b = b.filter((x) => x.status === 'BELUM_MASUK' && !x.diRuangTunggu);
     else if (filter !== 'SEMUA') b = b.filter((x) => x.status === filter);
     if (urut === 'PELANGGARAN') b = [...b].sort((x, y) => y.pelanggaran - x.pelanggaran || x.noUrut - y.noUrut);
     return b;
@@ -192,6 +201,21 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
     }
   }
 
+  async function simpanJam() {
+    if (!ubahJam || !d) return;
+    setProses(true);
+    setGalatJam(null);
+    const belumMulai = d.sesi.fase === 'BELUM_MULAI';
+    // Jam mulai hanya dikirim sebelum ujian dimulai; setelah itu server menolaknya.
+    const isi = belumMulai ? { tanggal: ubahJam.tanggal, jamMulai: ubahJam.mulai, jamSelesai: ubahJam.selesai } : { tanggal: isoTanggalWIB(new Date(d.sesi.mulai)), jamSelesai: ubahJam.selesai };
+    const r = await kirimJson<{ pesan: string }>(baseApi, 'PATCH', isi);
+    setProses(false);
+    if (!r.ok) return setGalatJam(r.pesan);
+    setUbahJam(null);
+    setPesan(r.isi.pesan);
+    await muat();
+  }
+
   if (!d)
     return (
       <div className="flex items-center gap-2 text-slate-500">
@@ -209,6 +233,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
   const target = s.fase === 'BELUM_MULAI' ? (menungguRuangTunggu ? s.bukaMasuk : s.mulai) : s.fase === 'BERLANGSUNG' ? s.selesai : s.fase === 'TOLERANSI_EDIT' ? s.batasEdit : s.batasKumpul;
   const labelTarget = s.fase === 'BELUM_MULAI' ? (menungguRuangTunggu ? 'ruang tunggu dibuka dalam' : 'mulai dalam') : s.fase === 'BERLANGSUNG' ? 'sisa waktu' : s.fase === 'TOLERANSI_EDIT' ? 'jawaban terkunci dalam' : 'paksa kumpul otomatis dalam';
   const R = d.ringkas;
+  const diRuangTunggu = d.baris.filter((b) => b.diRuangTunggu).length;
 
   return (
     <>
@@ -225,6 +250,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
           </div>
           <p className="mt-1 text-sm text-slate-600">
             {info.jenisUjian} · {jam(s.mulai)}–{jam(s.selesai)} WIB · batas terlambat {info.batasTerlambat} menit · penyusun {info.guru}
+            {info.ruang ? ` · ruang ${info.ruang}` : ''}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className={`lencana ${s.fase === 'BERLANGSUNG' ? 'bg-blue-100 text-navy' : s.fase === 'DITUTUP' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'}`}>{LABEL_FASE[s.fase]}</span>
@@ -283,18 +309,30 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
             </p>
             <p className="mt-1 text-xs text-slate-500">Toleransi edit {s.toleransiEditMenit} menit berlaku untuk semua sesi.</p>
             {admin && (
-              <button
-                className="btn-garis btn-kecil mt-2"
-                disabled={s.ditutup}
-                onClick={() => {
-                  setMasukAwalBaru(String(s.masukAwalMenit));
-                  setKumpulBaru(String(s.toleransiKumpulMenit));
-                  setPesan(null);
-                  setEditWaktu(true);
-                }}
-              >
-                <Pencil className="h-3.5 w-3.5" /> Edit
-              </button>
+              <div className="mt-2 flex flex-wrap gap-1">
+                <button
+                  className="btn-garis btn-kecil"
+                  disabled={s.ditutup}
+                  onClick={() => {
+                    setMasukAwalBaru(String(s.masukAwalMenit));
+                    setKumpulBaru(String(s.toleransiKumpulMenit));
+                    setPesan(null);
+                    setEditWaktu(true);
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </button>
+                <button
+                  className="btn-garis btn-kecil"
+                  disabled={s.ditutup}
+                  onClick={() => {
+                    setUbahJam({ tanggal: isoTanggalWIB(new Date(s.mulai)), mulai: jam(s.mulai), selesai: jam(s.selesai) });
+                    setGalatJam(null);
+                  }}
+                >
+                  <FileClock className="h-3.5 w-3.5" /> Ubah jam
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -377,11 +415,12 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
           ['Sudah kumpul', R.sudahKumpul, 'text-emerald-700'],
           ['Tidak hadir', R.tidakHadir, 'text-rose-700'],
           ['Online', R.online, 'text-emerald-700'],
-          ['≥ 3 pelanggaran', R.pelanggar, 'text-rose-600'],
+          [`≥ ${AMBANG_PELANGGARAN_BERAT} pelanggaran`, R.pelanggar, 'text-rose-600'],
         ].map(([l, n, c]) => (
           <div key={l as string} className="kartu p-3">
             <div className="text-xs text-slate-500">{l}</div>
             <div className={`angka font-heading text-2xl font-bold ${c}`}>{n}</div>
+            {l === 'Belum masuk' && diRuangTunggu > 0 && <div className="text-xs text-amber-700">{diRuangTunggu} di ruang tunggu</div>}
           </div>
         ))}
       </div>
@@ -396,7 +435,10 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
           </select>
           <select className="input w-auto min-h-[38px] py-1 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter status">
             <option value="SEMUA">Semua status</option>
-            <option value="BELUM_MASUK">Belum masuk</option>
+            {/* #17: "Belum masuk" = belum datang + sudah di ruang tunggu, sama dengan kartu ringkasan. */}
+            <option value="BELUM_MASUK">Belum masuk (semua)</option>
+            <option value="BELUM_DATANG">Belum masuk: belum datang</option>
+            <option value="RUANG_TUNGGU">Belum masuk: di ruang tunggu</option>
             <option value="MENGERJAKAN">Mengerjakan</option>
             <option value="SUDAH_KUMPUL">Sudah kumpul</option>
             <option value="TIDAK_HADIR">Tidak hadir</option>
@@ -445,16 +487,20 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
             </thead>
             <tbody>
               {baris.map((b) => (
-                <tr key={b.id} className={b.pelanggaran >= 3 ? 'bg-rose-50' : 'hover:bg-slate-50'}>
+                <tr key={b.id} className={pelanggaranBerat(b.pelanggaran) ? 'bg-rose-50' : 'hover:bg-slate-50'}>
                   <td className="angka text-slate-500">{b.noUrut}</td>
                   <td>
-                    <div className={`whitespace-nowrap font-semibold ${b.pelanggaran >= 3 ? 'text-rose-700' : ''}`}>{b.nama}</div>
+                    <div className={`whitespace-nowrap font-semibold ${pelanggaranBerat(b.pelanggaran) ? 'text-rose-700' : ''}`}>{b.nama}</div>
                     <div className="text-xs text-slate-500">
                       {b.kelas} · <span className="font-mono">{b.nis}</span>
                     </div>
                   </td>
                   <td>
-                    <span className={`lencana ${STATUS[b.status][1]}`}>{STATUS[b.status][0]}</span>
+                    {b.diRuangTunggu ? (
+                      <span className="lencana bg-amber-100 text-amber-800">Di ruang tunggu</span>
+                    ) : (
+                      <span className={`lencana ${STATUS[b.status][1]}`}>{STATUS[b.status][0]}</span>
+                    )}
                     {b.status === 'SUDAH_KUMPUL' && (
                       <div className="mt-0.5 text-xs text-slate-500">
                         {jam(b.jamKumpul)} · {CARA[b.caraKumpul ?? ''] ?? ''}
@@ -467,17 +513,23 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
                     {b.kehadiran === 'HADIR' && <div className="text-xs text-emerald-700">Hadir</div>}
                   </td>
                   <td className="min-w-[110px]">
-                    <div className="angka text-sm">
-                      {b.dijawab}/{b.totalSoal}
-                    </div>
-                    <div className="mt-1 h-1.5 rounded-full bg-slate-200">
-                      <div className="h-1.5 rounded-full bg-navy" style={{ width: `${b.totalSoal ? (b.dijawab / b.totalSoal) * 100 : 0}%` }} />
-                    </div>
+                    {b.dijawab === null ? (
+                      '—'
+                    ) : (
+                      <>
+                        <div className="angka text-sm">
+                          {b.dijawab}/{b.totalSoal}
+                        </div>
+                        <div className="mt-1 h-1.5 rounded-full bg-slate-200">
+                          <div className="h-1.5 rounded-full bg-navy" style={{ width: `${b.totalSoal ? (b.dijawab / b.totalSoal) * 100 : 0}%` }} />
+                        </div>
+                      </>
+                    )}
                   </td>
                   <td className="whitespace-nowrap text-xs text-slate-600">
                     {b.aktivitas ? (
                       <>
-                        {LABEL_SINGKAT[b.aktivitas.kode] ?? b.aktivitas.kode}
+                        {labelSingkat(b.aktivitas.kode)}
                         <div className="angka text-slate-400">{jam(b.aktivitas.waktu)}</div>
                       </>
                     ) : (
@@ -502,7 +554,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
                   <td>
                     <span
                       className={`angka inline-flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-sm font-bold ${
-                        b.pelanggaran >= 3 ? 'bg-rose-600 text-white' : b.pelanggaran > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'
+                        pelanggaranBerat(b.pelanggaran) ? 'bg-rose-600 text-white' : b.pelanggaran > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       {b.pelanggaran}
@@ -617,6 +669,60 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
               onClick={() => jalankan({ aksi: 'ATUR_DURASI_UNGGAH', menit: Number(durasiBaru), judul: '', isi: '' })}
             >
               {proses && <Loader2 className="h-4 w-4 animate-spin" />} Simpan
+            </button>
+          </div>
+        </Modal>
+      )}
+      {ubahJam && (
+        <Modal label="Ubah jam sesi" onTutup={() => !proses && setUbahJam(null)}>
+          <h3 className="text-lg font-bold">Ubah jam sesi</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            {s.fase === 'BELUM_MULAI'
+              ? 'Jam mulai dan selesai boleh diubah ke waktu yang belum lewat.'
+              : 'Ujian sudah dimulai, jadi hanya jam selesai yang bisa diubah. Memperpanjang jam selesai membuka lagi jawaban siswa yang belum mengumpulkan; yang sudah mengumpulkan tetap.'}{' '}
+            Layar siswa mengikuti jam baru tanpa dimuat ulang. Perubahan dicatat di log.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="label" htmlFor="ubah-tanggal">
+                Tanggal
+              </label>
+              <input
+                id="ubah-tanggal"
+                type="date"
+                className="input"
+                value={ubahJam.tanggal}
+                disabled={s.fase !== 'BELUM_MULAI'}
+                onChange={(e) => setUbahJam({ ...ubahJam, tanggal: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="ubah-mulai">
+                Jam mulai (WIB)
+              </label>
+              <input
+                id="ubah-mulai"
+                type="time"
+                className="input"
+                value={ubahJam.mulai}
+                disabled={s.fase !== 'BELUM_MULAI'}
+                onChange={(e) => setUbahJam({ ...ubahJam, mulai: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="ubah-selesai">
+                Jam selesai (WIB)
+              </label>
+              <input id="ubah-selesai" type="time" className="input" value={ubahJam.selesai} onChange={(e) => setUbahJam({ ...ubahJam, selesai: e.target.value })} />
+            </div>
+          </div>
+          {galatJam && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{galatJam}</p>}
+          <div className="mt-5 flex gap-2">
+            <button className="btn-garis flex-1" onClick={() => setUbahJam(null)} disabled={proses}>
+              Batal
+            </button>
+            <button className="btn-primer flex-1" disabled={proses || !ubahJam.selesai || !ubahJam.mulai || !ubahJam.tanggal} onClick={simpanJam}>
+              {proses && <Loader2 className="h-4 w-4 animate-spin" />} Simpan jam
             </button>
           </div>
         </Modal>

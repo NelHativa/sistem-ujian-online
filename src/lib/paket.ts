@@ -1,10 +1,8 @@
 import type { Prisma } from '@prisma/client';
-import { existsSync } from 'fs';
-import path from 'path';
 import { masalahIsiSoal } from './aturanSoal';
 import { prisma } from './db';
 import { daftarTeks } from './kolomJson';
-import { FOLDER_UNGGAHAN } from './unggahan';
+import { gambarSoalAda } from './penyimpanan';
 
 export type SoalValidasi = {
   nomor: number;
@@ -23,7 +21,7 @@ export function validasiPaket(soal: SoalValidasi[]) {
     const n = `Soal ${s.nomor}`;
     for (const m of masalahIsiSoal(s)) masalah.push(`${n}: ${m}`);
     for (const g of daftarTeks(s.gambar)) {
-      if (!existsSync(path.join(FOLDER_UNGGAHAN, g))) masalah.push(`${n}: gambar "${g}" tidak ditemukan, unggah ulang.`);
+      if (!gambarSoalAda(g)) masalah.push(`${n}: gambar "${g}" tidak ditemukan, unggah ulang.`);
     }
   }
   const perTipe: Record<string, number> = { PG: 0, PGK: 0, BS: 0, ESAI: 0 };

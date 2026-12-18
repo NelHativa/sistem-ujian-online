@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { aksesSesiAdmin } from '@/lib/adminApi';
-import { jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
 import { responsPantau } from '@/lib/pantau';
 
 export const dynamic = 'force-dynamic';

@@ -1,23 +1,11 @@
 import { TipeSoal } from '@prisma/client';
-import { NextResponse } from 'next/server';
 import { PESAN_GANTI_PASSWORD_API, guruLogin } from './auth';
+import { GalatApi } from './galatApi';
 import { paketMilikGuru } from './paket';
 import { namaAman } from './unggahan';
 
-export class GalatApi extends Error {
-  constructor(
-    public status: number,
-    public pesan: string,
-  ) {
-    super(pesan);
-  }
-}
-
-export function jawabGalatApi(e: unknown) {
-  if (e instanceof GalatApi) return NextResponse.json({ pesan: e.pesan }, { status: e.status });
-  console.error(e);
-  return NextResponse.json({ pesan: 'Terjadi kesalahan di server.' }, { status: 500 });
-}
+// P3-19: GalatApi dan jawabGalatApi pindah ke galatApi.ts; di-re-export supaya import lama tetap jalan.
+export { GalatApi, bacaBodyJson, jawabGalatApi } from './galatApi';
 
 /**
  * Penjaga API guru (P3-17): guru aktif yang sudah login dan tidak sedang wajib ganti password (Raka #16).

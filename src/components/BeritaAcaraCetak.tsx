@@ -2,6 +2,7 @@ import { Lambang } from './Logo';
 import { TombolCetak } from './TombolCetak';
 import type { DataCetakBeritaAcara } from '@/lib/pengawas';
 import { jam, LABEL_JENIS_UJIAN, tanggal, tanggalJam } from '@/lib/format';
+import { AMBANG_PELANGGARAN_BERAT } from '@/lib/kunciLayar';
 
 /** Lembar berita acara pelaksanaan ujian, siap dicetak lewat dialog cetak browser (tanpa dependensi tambahan). */
 export function BeritaAcaraCetak({ d }: { d: DataCetakBeritaAcara }) {
@@ -46,7 +47,7 @@ export function BeritaAcaraCetak({ d }: { d: DataCetakBeritaAcara }) {
         <table className="mt-2 w-full border-collapse text-center text-sm">
           <thead>
             <tr>
-              {['Terdaftar', 'Hadir tepat waktu', 'Terlambat', 'Tidak hadir', 'Pelanggaran ≥ 3'].map((h) => (
+              {['Terdaftar', 'Hadir tepat waktu', 'Terlambat', 'Tidak hadir', `Pelanggaran ≥ ${AMBANG_PELANGGARAN_BERAT}`].map((h) => (
                 <th key={h} className="border border-slate-400 px-2 py-1.5 font-semibold">
                   {h}
                 </th>

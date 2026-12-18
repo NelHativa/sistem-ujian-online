@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JudulHalaman } from '@/components/StafShell';
 import { PanelKunciNilai } from '@/components/guru/PanelKunciNilai';
+import { PitaRincianDihapus } from '@/components/guru/RincianDihapus';
 import { alasanTolakKunci } from '@/lib/aturanNilai';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
@@ -10,6 +11,7 @@ import { prisma } from '@/lib/db';
 import { idInduk, kunciNilaiKelas, riwayatKunci } from '@/lib/kunciNilai';
 import { jumlahLampiran } from '@/lib/lampiranHitungan';
 import { angkaDesimal, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from '@/lib/format';
+import { pelanggaranBerat } from '@/lib/kunciLayar';
 import { rekapKelas } from '@/lib/rekap';
 
 export default async function PesertaKelas({ params, searchParams }: { params: Promise<{ sesiId: string }>; searchParams: Promise<{ kelas?: string }> }) {
@@ -20,7 +22,8 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
   if (!sesi || !sesi.ditutupAt || !mengampuKelas(guru.penugasan, kelasId, sesi.paket.mapelId)) notFound();
   // P3-47: rekap, status kunci, dan riwayat kunci dimuat bersamaan; daftar esai diambil dari soal rekap.
   const [r, kunci, riwayat] = await Promise.all([rekapKelas(sesiId, kelasId), kunciNilaiKelas(sesi, kelasId), riwayatKunci(idInduk(sesi), kelasId)]);
-  const esai = r.soal.filter((s) => s.tipe === 'ESAI');
+  const dihapus = sesi.rincianDihapusAt !== null;
+  const esai = dihapus ? [] : r.soal.filter((s) => s.tipe === 'ESAI');
   const alasanTolak = alasanTolakKunci(
     r.baris.map((b) => ({ nama: b.siswa.nama, jamMasuk: b.jamMasuk, nilaiAkhir: b.nilaiAkhir })),
     r.semuaSesi.filter((x) => x.tipe === 'SUSULAN' && !x.ditutupAt).length,
@@ -37,16 +40,22 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
         sub={`${r.sesi.paket.jenisUjian} · ${tanggal(r.sesi.mulai)} · Nilai Akhir adalah nilai resmi; Nilai Saran hanya referensi.`}
         aksi={
           <>
-            <Link href={`/guru/koreksi/${sesiId}/analisis?kelas=${kelasId}`} className="btn-garis">
-              <ChartColumn className="h-4 w-4" /> Analisis butir
-            </Link>
+            {!dihapus && (
+              <Link href={`/guru/koreksi/${sesiId}/analisis?kelas=${kelasId}`} className="btn-garis">
+                <ChartColumn className="h-4 w-4" /> Analisis butir
+              </Link>
+            )}
             <a href={`/api/rekap?sesiId=${sesiId}&kelasId=${kelasId}`} className="btn-emas">
               <Download className="h-4 w-4" /> Ekspor Excel
             </a>
           </>
         }
       />
-      <PanelKunciNilai sesiId={idInduk(sesi)} kelasId={kelasId} terkunci={kunci ? { sejak: kunci.sejak.toISOString(), oleh: kunci.oleh } : null} alasanTolak={alasanTolak} riwayat={riwayat} />
+      {dihapus ? (
+        <PitaRincianDihapus />
+      ) : (
+        <PanelKunciNilai sesiId={idInduk(sesi)} kelasId={kelasId} terkunci={kunci ? { sejak: kunci.sejak.toISOString(), oleh: kunci.oleh } : null} alasanTolak={alasanTolak} riwayat={riwayat} />
+      )}
       {esai.length > 0 && (
         <div className="kartu mb-4 flex flex-wrap items-center gap-2 p-3">
           <ListChecks className="h-4 w-4 text-navy" />
@@ -101,8 +110,8 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
                     '—'
                   )}
                 </td>
-                <td className="angka">{b.jamMasuk ? `${b.dijawab}/${b.totalSoal}` : '—'}</td>
-                <td className="angka">{b.jamMasuk ? `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}` : '—'}</td>
+                <td className="angka">{b.jamMasuk && b.dijawab !== null ? `${b.dijawab}/${b.totalSoal}` : '—'}</td>
+                <td className="angka">{b.jamMasuk && b.skorObjektif !== null ? `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}` : '—'}</td>
                 <td className="angka font-semibold text-slate-600">{b.nilaiSaran ?? '—'}</td>
                 <td>
                   {b.nilaiAkhir != null ? (
@@ -114,11 +123,11 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
                   )}
                 </td>
                 <td>
-                  <span className={`angka font-bold ${b.pelanggaran >= 3 ? 'text-rose-600' : b.pelanggaran ? 'text-amber-700' : 'text-slate-400'}`}>{b.pelanggaran}</span>
+                  <span className={`angka font-bold ${pelanggaranBerat(b.pelanggaran) ? 'text-rose-600' : b.pelanggaran ? 'text-amber-700' : 'text-slate-400'}`}>{b.pelanggaran}</span>
                 </td>
                 <td>
                   <div className="flex justify-end gap-1">
-                    {b.jamMasuk && (
+                    {b.jamMasuk && !b.rincianDihapus && (
                       <Link href={`/guru/koreksi/${b.sesiId}/${b.pesertaId}?kelas=${kelasId}&dari=${sesiId}`} className="btn-primer btn-kecil">
                         <Pencil className="h-3.5 w-3.5" /> {kunci ? 'Lihat' : 'Koreksi'}
                       </Link>

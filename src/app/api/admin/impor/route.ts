@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 import { aksesAdmin } from '@/lib/adminApi';
 import { PESAN_BUKAN_UTAMA_GURU, terjemahkanGalatPrisma, type DataGuru, type DataSiswa } from '@/lib/dataMaster';
 import { prisma } from '@/lib/db';
-import { bacaSheetImpor } from '@/lib/excelImpor';
-import { GalatApi, jawabGalatApi } from '@/lib/guruApi';
+import { bacaBerkasForm, bacaForm } from '@/lib/excelImpor';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import {
   barisTerisi,
   BATAS_BARIS_IMPOR,
@@ -23,9 +23,7 @@ import {
 } from '@/lib/imporDataMaster';
 import { catatLog, konteksDari } from '@/lib/log';
 
-const MAKS_BERKAS = 2 * 1024 * 1024;
 const JUMLAH_CONTOH = 10;
-const PESAN_FORMAT = 'Berkas harus .xlsx dari templat impor.';
 const PESAN_BATAL = 'Impor dibatalkan. Perbaiki baris yang bergalat, lalu unggah ulang berkasnya.';
 /** Pesan untuk galat unik saat menyimpan (balapan dengan input lain). Kuncinya nama kolom atau constraint. */
 const GALAT_UNIK = {
@@ -41,19 +39,11 @@ const GALAT_UNIK = {
 export async function POST(req: Request) {
   try {
     const a = await aksesAdmin();
-    const form = await req.formData().catch(() => null);
-    if (!form) throw new GalatApi(400, PESAN_FORMAT);
+    const form = await bacaForm(req);
     const jenis = jenisImporDari(form.get('jenis'));
     if (jenis === 'guru' && a.admin.peran !== 'UTAMA') throw new GalatApi(403, PESAN_BUKAN_UTAMA_GURU);
     const mode = modeDari(form.get('mode'));
-    const berkas = form.get('berkas');
-    if (!(berkas instanceof File)) throw new GalatApi(400, 'Berkas tidak ditemukan.');
-    if (berkas.size > MAKS_BERKAS) throw new GalatApi(400, 'Ukuran berkas maksimal 2 MB.');
-    const isi = await berkas.arrayBuffer();
-    if (!Buffer.from(isi).subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) throw new GalatApi(400, PESAN_FORMAT);
-    const sheet = await bacaSheetImpor(isi, KOLOM_IMPOR[jenis].length);
-    if (!sheet) throw new GalatApi(400, PESAN_FORMAT);
-    const [header = [], ...baris] = sheet;
+    const [header = [], ...baris] = await bacaBerkasForm(form, KOLOM_IMPOR[jenis].length);
     if (!headerCocok(header, jenis)) throw new GalatApi(400, 'Header kolom tidak sesuai templat. Unduh templat terbaru, lalu isi ulang.');
     if (terlampauiBatasBaris(baris)) throw new GalatApi(400, `Maksimal ${BATAS_BARIS_IMPOR} baris data per impor. Bagi berkas menjadi beberapa impor.`);
 

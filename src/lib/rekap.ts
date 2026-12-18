@@ -8,6 +8,7 @@ import { hitungNilai, parseIsi } from './penilaian';
  * Daftar peserta satu kelas pada satu sesi beserta susulannya, tanpa soal dan jawaban (P3-47).
  * Untuk pemanggil yang hanya butuh kehadiran dan nilai: leger, kunci nilai, navigasi koreksi, koreksi per nomor.
  * Siswa yang ikut susulan memakai baris susulan (SUS-04).
+ * Daftar siswanya menurut kelas saat ujian (PesertaSesi.kelasId, P3-05), jadi siswa yang sudah pindah kelas tetap ada di sini.
  */
 export async function pesertaKelas(sesiId: number, kelasId: number) {
   const sesi = await prisma.sesiUjian.findUniqueOrThrow({ where: { id: sesiId }, include: { paket: { include: { mapel: true, guru: true } } } });
@@ -15,10 +16,10 @@ export async function pesertaKelas(sesiId: number, kelasId: number) {
   const [semuaSesi, kelas, siswa, peserta, penugasan] = await Promise.all([
     prisma.sesiUjian.findMany({ where: keluarga, include: { paket: true }, orderBy: { mulai: 'asc' } }),
     prisma.kelas.findUniqueOrThrow({ where: { id: kelasId } }),
-    prisma.siswa.findMany({ where: { kelasId }, orderBy: { noUrut: 'asc' } }),
+    prisma.siswa.findMany({ where: { peserta: { some: { kelasId, sesi: keluarga } } }, orderBy: [{ noUrut: 'asc' }, { nama: 'asc' }] }),
     // Diurutkan menurut jam mulai sesi supaya "susulan terakhir" di pilihPesertaPerSiswa() pasti, tidak bergantung urutan fisik tabel.
     prisma.pesertaSesi.findMany({
-      where: { sesi: keluarga, siswa: { kelasId } },
+      where: { sesi: keluarga, kelasId },
       include: { nilai: true },
       orderBy: [{ sesi: { mulai: 'asc' } }, { id: 'asc' }],
     }),
@@ -77,13 +78,16 @@ export async function rekapKelas(sesiId: number, kelasId: number) {
     const soal = soalPerPaket.get(paket.id) ?? [];
     const jawaban = jawabanPerPeserta.get(b.pesertaId) ?? new Map<number, unknown>();
     const h = hitungNilai(soal, jawaban, b.poinEsai, paket);
+    // Setelah purge tahun ajaran jawabannya sudah tidak ada, jadi kolom turunannya null ("—"), bukan 0. Nilai Akhir tetap ada.
+    const rincianDihapus = sesiPerId.get(b.sesiId)!.rincianDihapusAt !== null;
     return {
       ...b,
-      dijawab: h.dijawab,
+      rincianDihapus,
+      dijawab: rincianDihapus ? null : h.dijawab,
       totalSoal: soal.length,
-      skorObjektif: h.skorObjektif,
+      skorObjektif: rincianDihapus ? null : h.skorObjektif,
       totalObjektif: h.totalObjektif,
-      nilaiSaran: b.jamMasuk ? h.nilaiSaran : null,
+      nilaiSaran: b.jamMasuk && !rincianDihapus ? h.nilaiSaran : null,
       jawaban,
     };
   });

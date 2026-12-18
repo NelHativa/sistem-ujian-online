@@ -6,7 +6,7 @@ Pekerjaan dibagi per sudut pandang pengguna. Setiap orang memegang satu bagian.
 
 | Orang | Bagian | Cakupan di kode |
 |---|---|---|
-| **Jo** | Murid | `src/app/page.tsx` (login siswa), `src/app/ujian/**`, `src/app/api/ujian/**`, `src/components/ujian/**`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
+| **Jo** | Murid | `src/app/page.tsx` (halaman pilih peran), `src/app/siswa/**` (login siswa), `src/app/ujian/**`, `src/app/api/ujian/**`, `src/components/ujian/**`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
 | **Gusti** | Guru (termasuk guru sebagai pengawas) | `src/app/guru/**`, `src/app/api/guru/**`, `src/app/api/unggah`, `src/app/api/gambar`, `src/app/api/rekap`, `src/components/guru/**`, `src/components/StafShell.tsx`, `src/lib/paket.ts`, `src/lib/penilaian.ts`, `src/lib/rekap.ts`, `src/lib/excel.ts` |
 | **Raka** | Admin & server | `src/app/admin/**`, `src/app/api/admin/**`, `src/app/api/auth/**`, `src/lib/auth.ts`, `src/lib/penutupan.ts`, `src/lib/pantau.ts`, `src/lib/settings.ts`, `src/lib/log.ts`, `prisma/**`, `scripts/**`, `next.config.ts`, deploy, CI |
 
@@ -25,7 +25,7 @@ _Daftar tugas ini sudah dibaca dan disetujui Jo (8 Desember 2026). Keputusan tam
 1. **Acak urutan soal per jenis.** Soal diacak per siswa, tetapi hanya di dalam kelompok tipe yang sama: PG dengan PG, PGK dengan PGK, BS dengan BS, Esai dengan Esai. Urutan kelompok tidak berubah, dan tidak ada soal yang pindah ke kelompok lain. Ada dua sakelar per paket: **acak soal** (default **nonaktif**) dan **acak opsi jawaban** PG/PGK (default **aktif**, seperti perilaku sekarang). Urutannya harus deterministik per siswa (pakai `acakDeterministik` dengan `peserta.seed`) supaya tetap sama setelah reload. Nomor soal di layar mengikuti urutan baru, sedangkan log dan koreksi tetap memakai nomor asli. Sakelar aktif/nonaktif per paket dibuat Gusti.
 2. **Unggah foto lembar hitungan.**
    - Muncul **setelah siswa selesai ujian** (kumpul manual, otomatis, atau paksa admin).
-   - Jendela unggah ditutup **15 menit setelah jam selesai sesi** (diputuskan 8 Des). Lewat dari itu, unggahan ditolak server. Durasi ini setelan tersendiri, terpisah dari toleransi edit (1 menit) dan toleransi kumpul jawaban (15 menit). Akibatnya siswa yang baru selesai di akhir toleransi kumpul (misalnya dipaksa kumpul penjadwal di menit ke-16) tidak sempat mengunggah, dan harus menghubungi pengawas di ruangan.
+   - Jendela unggah ditutup **15 menit setelah jam selesai sesi** (diputuskan 8 Des). Lewat dari itu, unggahan ditolak server. Durasi ini setelan tersendiri, terpisah dari toleransi edit (global, default 1 menit) dan toleransi kumpul (per sesi sejak 14 Des, default 3 menit, maksimal 60). Bila toleransi kumpul sebuah sesi diatur lebih lama dari jendela unggah, siswa yang dikumpulkan di akhir toleransi tidak sempat mengunggah dan harus menghubungi pengawas di ruangan.
    - Durasinya bisa diubah: nilai default global diatur admin di Pengaturan, lalu admin dan pengawas bisa mengubahnya per sesi. Jangan ditulis langsung di kode.
    - Format **PNG, JPG, JPEG, PDF**, ditambah **HEIC** dari iPhone (8 Des, berjaga bila konversi otomatis ke JPEG gagal; di laptop staf filenya diunduh karena Chrome belum bisa menampilkannya). Periksa isi file (signature), bukan hanya ekstensinya, seperti di `src/app/api/unggah/route.ts`. Tentukan batas ukuran dan jumlah file.
    - Bisa dikerjakan dari HP (ambil foto langsung dari kamera).
@@ -120,7 +120,7 @@ Fokus: data master, sesi ujian, pemantauan, dan semua yang berjalan di server.
 10. **Atur waktu ujian secara manual**: admin bisa mengubah jam mulai dan jam selesai sesi kapan saja, termasuk saat sedang berlangsung, dan memperpanjang waktu per sesi atau per siswa. Setiap perubahan tercatat di log.
 11. **Edit dan hapus sesi**, serta **jadwal massal** (banyak sesi sekaligus dari satu tabel).
 12. **Ruang dan penugasan pengawas**: admin menetapkan ruang dan guru pengawas untuk setiap sesi, lalu membaca berita acara yang diisi pengawas. Tampilan pengawas di aplikasi guru dikerjakan Gusti.
-13. **Backup** database dan file unggahan setiap hari, disimpan di luar VPS, dengan prosedur pemulihan yang sudah diuji. Bila database memakai Supabase, cek juga backup bawaan paketnya.
+13. **Backup** database dan file unggahan setiap hari, disimpan di luar VPS, dengan prosedur pemulihan yang sudah diuji. Bila database memakai Supabase, cek juga backup bawaan paketnya. **Dikerjakan paling akhir** (diputuskan 17 Des 2026), lihat [Backup: dikerjakan paling akhir](#backup-dikerjakan-paling-akhir).
 14. **Halaman kesehatan sistem**: status penjadwal, siswa online, ukuran database, penyimpanan.
 15. **Pengaturan baru**: sakelar suara sirine (default mati, karena sirine diganti kunci layar), durasi jendela unggah foto hitungan (default 15 menit, bisa diubah per sesi oleh admin dan pengawas), dan sakelar lain yang dibutuhkan Jo/Gusti. `Pengaturan` berbentuk kunci-nilai, jadi setelan global tidak butuh migrasi.
 
@@ -207,6 +207,25 @@ Diputuskan 7 Desember 2026: aplikasi berjalan di **VPS** dan diakses siswa, guru
 - File unggahan boleh tetap di folder VPS, atau di **Supabase Storage** dengan bucket privat.
 
 **Rekomendasi:** PostgreSQL di VPS yang sama. Lebih sederhana, satu tempat backup, dan tidak perlu mengurus RLS Supabase.
+
+## Backup: dikerjakan paling akhir
+
+Diputuskan 17 Desember 2026: tugas Raka #13 dikerjakan setelah semua tugas admin lain selesai, karena tujuan penyimpanannya belum ditentukan. Backup tetap **wajib selesai sebelum sistem dipakai ujian sungguhan**, dan sebelum purge tahun ajaran pertama dijalankan, karena purge tidak bisa dibatalkan.
+
+**Yang harus diputuskan dulu**
+1. Tujuan di luar VPS: Google Drive sekolah, penyimpanan objek (S3/R2/B2), atau server lain. Siapa pemilik akunnya?
+2. Lama simpan. Usulan: 14 salinan harian dan 6 salinan bulanan.
+3. Enkripsi. Isi backup memuat data pribadi dan password siswa yang terbaca (`passwordTeks`), jadi file backup sebaiknya dienkripsi sebelum keluar dari VPS.
+4. Siapa yang menerima pemberitahuan bila backup gagal.
+
+**Yang harus dikerjakan**
+1. Skrip backup: `pg_dump -Fc` untuk database, ditambah folder `UPLOAD_DIR` (gambar soal dan `lampiran/`). Keduanya diambil berdekatan supaya isi database dan file cocok.
+2. Pengiriman ke luar VPS, misalnya dengan `rclone`, lalu penghapusan salinan lama.
+3. Jadwal lewat systemd timer di `deploy/systemd/`: setiap malam, ditambah sekali sebelum hari ujian.
+4. Skrip dan langkah pemulihan di `docs/DEPLOY-VPS.md`, **diuji** dengan memulihkan ke database kosong dan membuka aplikasinya.
+5. Catat waktu backup terakhir di tabel `StatusLayanan` dengan nama `backup`, lalu ganti baris "Backup: belum diatur" di halaman kesehatan sistem (#14).
+
+Sampai itu siap, pakai langkah backup manual di `docs/DEPLOY-VPS.md`.
 
 ## Ditunda
 

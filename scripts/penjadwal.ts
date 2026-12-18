@@ -4,8 +4,9 @@
  * Pemakaian:
  *   npm run penjadwal
  */
+import './muat-env';
 import { prisma } from '../src/lib/db';
-import { INTERVAL_SAPU_MS, putaranPenjadwal } from '../src/lib/penutupan';
+import { INTERVAL_SAPU_MS, putaranPenjadwal, tungguPemeliharaan } from '../src/lib/penutupan';
 
 let putaranAktif: Promise<void> | null = null;
 
@@ -31,6 +32,7 @@ async function berhenti(sinyal: NodeJS.Signals) {
   sedangBerhenti = true;
   clearInterval(timer);
   await putaranAktif;
+  await tungguPemeliharaan();
   await prisma.$disconnect();
   console.log(`[penjadwal] berhenti (${sinyal})`);
   process.exit(0);

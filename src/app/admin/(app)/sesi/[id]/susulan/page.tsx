@@ -3,30 +3,28 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JudulHalaman } from '@/components/StafShell';
 import { FormSusulan } from '@/components/admin/FormSusulan';
-import { aksesSesiAdmin } from '@/lib/adminApi';
-import { prisma } from '@/lib/db';
+import { PitaRincianDihapus } from '@/components/guru/RincianDihapus';
+import { aksesSesiInduk } from '@/lib/adminApi';
 import { isoTanggalWIB, tanggalJam } from '@/lib/format';
-import { GalatApi } from '@/lib/guruApi';
+import { GalatApi } from '@/lib/galatApi';
+import { idSah } from '@/lib/idParam';
 import { daftarGuruPilihan } from '@/lib/pengawas';
+import { getPengaturan } from '@/lib/settings';
+import { calonSusulan } from '@/lib/susulan';
 
 export default async function Susulan({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
+  if (!idSah(id)) notFound();
   let r;
   try {
-    r = await aksesSesiAdmin(id);
+    // Dari sesi susulan pun, yang dipakai sebagai induk adalah sesi Reguler-nya.
+    r = await aksesSesiInduk(id);
   } catch (e) {
     if (e instanceof GalatApi) notFound();
     throw e;
   }
   const s = r.sesi;
-  const tidakHadir = await prisma.pesertaSesi.findMany({
-    where: { sesiId: id, kehadiran: 'TIDAK_HADIR' },
-    include: { siswa: { include: { kelas: true } } },
-    orderBy: [{ siswa: { kelasId: 'asc' } }, { siswa: { noUrut: 'asc' } }],
-  });
-  // Siswa yang sudah ikut sesi susulan lain untuk sesi ini
-  const sudahSusulan = await prisma.pesertaSesi.findMany({ where: { sesi: { sesiIndukId: id } }, select: { siswaId: true } });
-  const dijadwalkan = new Set(sudahSusulan.map((x) => x.siswaId));
+  const [siswa, pengaturan] = await Promise.all([calonSusulan(s, r.grupIds), getPengaturan()]);
   return (
     <>
       <Link href={`/admin/sesi/${id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
@@ -36,12 +34,17 @@ export default async function Susulan({ params }: { params: Promise<{ id: string
         judul="Buat sesi susulan"
         sub={`${s.paket.mapel.nama} (${s.paket.jenisUjian}) · sesi reguler ${tanggalJam(s.mulai)} · memakai paket soal yang sama dengan token baru`}
       />
-      <FormSusulan
-        sesiIndukId={id}
-        guru={await daftarGuruPilihan()}
-        tanggalAwal={isoTanggalWIB(new Date())}
-        siswa={tidakHadir.map((p) => ({ id: p.siswaId, nama: p.siswa.nama, kelas: p.siswa.kelas.nama, noUrut: p.siswa.noUrut, dijadwalkan: dijadwalkan.has(p.siswaId) }))}
-      />
+      {s.rincianDihapusAt ? (
+        <PitaRincianDihapus />
+      ) : (
+        <FormSusulan
+          sesiIndukId={s.id}
+          guru={await daftarGuruPilihan()}
+          tanggalAwal={isoTanggalWIB(new Date())}
+          batasDefault={pengaturan.batasTerlambatDefault}
+          siswa={siswa.map((x) => ({ id: x.id, nama: x.nama, kelas: x.kelas, noUrut: x.noUrut }))}
+        />
+      )}
     </>
   );
 }

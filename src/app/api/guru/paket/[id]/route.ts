@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesPaket, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { GalatApi, aksesPaket, bacaBodyJson, jawabGalatApi, normalSoal } from '@/lib/guruApi';
 import { catatLog, konteksDari } from '@/lib/log';
 import { kunciBarisPaket, paketTerkunci, validasiPaket } from '@/lib/paket';
 
@@ -11,7 +11,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     const id = Number((await params).id);
     await aksesPaket(id, true);
-    const s = normalSoal(await req.json());
+    const s = normalSoal(await bacaBodyJson(req));
     // P3-49: nomor maks + 1 dibaca dan dipakai dalam satu transaksi dengan baris paket terkunci,
     // supaya dua tab atau impor yang berjalan bersamaan tidak memberi nomor yang sama.
     const soal = await prisma.$transaction(async (tx) => {
@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   try {
     const id = Number((await params).id);
     const { guru, paket } = await aksesPaket(id, false);
-    const { aksi, aktif } = await req.json();
+    const { aksi, aktif } = await bacaBodyJson(req);
     const ctx = konteksDari(req);
     if (aksi === 'ACAK_SOAL' || aksi === 'PGK_PARSIAL') {
       // Pengaturan paket hanya saat Draf, sama seperti mengubah soal. Draf tidak bisa dibuka lagi setelah sesi dimulai (paketTerkunci),

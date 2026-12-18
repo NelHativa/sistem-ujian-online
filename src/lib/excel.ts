@@ -1,28 +1,35 @@
 import ExcelJS from 'exceljs';
+import { LABEL_SEMESTER, periodeSesi } from './aturanPeriode';
 import { prisma } from './db';
-import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from './format';
+import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_JENIS_UJIAN, LABEL_KEHADIRAN, tanggal } from './format';
 import { objekJson } from './kolomJson';
-import { durasiKunciMenit } from './kunciLayar';
+import { AMBANG_PELANGGARAN_BERAT, durasiKunciMenit, pelanggaranBerat } from './kunciLayar';
+import { idInduk } from './kunciNilai';
+import { daftarPeriode } from './periode';
 import { rekapKelas } from './rekap';
+import { PESAN_LOG_DIHAPUS } from './retensi';
 import { getPengaturan } from './settings';
+import { kelasLogDihapus, kunciLogDihapus } from './tandaPembersihan';
 
 const NAVY = 'FF1E3A8A';
 
 /** REKAP-02: ekspor Excel per kelas per mapel (Lampiran A PRD). */
 export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor: string) {
   const r = await rekapKelas(sesiId, kelasId);
-  const t = await getPengaturan();
+  const [t, daftar] = await Promise.all([getPengaturan(), daftarPeriode()]);
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Ujian SMAS Bina Taruna';
   wb.created = new Date();
   const mapel = r.sesi.paket.mapel.nama;
-  const jenis = r.sesi.paket.jenisUjian;
-  const ta = t.tahunAjaran.replace('/', '-');
+  const kodeJenis = r.sesi.paket.jenisUjian;
+  const jenis = LABEL_JENIS_UJIAN[kodeJenis] ?? kodeJenis;
+  // Susulan bisa jatuh di semester berikutnya; periodenya mengikuti sesi Reguler-nya, sama dengan leger (P3-04).
+  const periode = periodeSesi(r.semuaSesi.find((s) => s.id === idInduk(r.sesi)) ?? r.sesi, daftar);
 
   const kepala = (ws: ExcelJS.Worksheet, judul: string, lebar: number) => {
     const info: [string, string][] = [
       ['Sekolah', t.namaSekolah],
-      ['Tahun ajaran / semester', `${t.tahunAjaran} / ${t.semester}`],
+      ['Tahun ajaran / semester', `${periode.tahunAjaran} / ${LABEL_SEMESTER[periode.semester]}`],
       ['Jenis ujian', jenis],
       ['Mata pelajaran', mapel],
       ['Kelas', r.kelas.nama],
@@ -77,9 +84,9 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
       b.jamMasuk ? jam(b.jamMasuk) : '',
       b.jamKumpul ? jam(b.jamKumpul) : '',
       b.caraKumpul ? LABEL_CARA_KUMPUL[b.caraKumpul] : '',
-      b.jamMasuk ? `${b.dijawab}/${b.totalSoal}` : '',
-      b.jamMasuk ? `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}` : '',
-      b.nilaiSaran ?? '',
+      !b.jamMasuk ? '' : b.dijawab === null ? '—' : `${b.dijawab}/${b.totalSoal}`,
+      !b.jamMasuk ? '' : b.skorObjektif === null ? '—' : `${angkaDesimal(b.skorObjektif)}/${b.totalObjektif}`,
+      b.nilaiSaran ?? (b.jamMasuk && b.rincianDihapus ? '—' : ''),
       b.nilaiAkhir ?? '',
       b.sudahDikoreksi ? 'Sudah' : 'Belum',
       b.pelanggaran,
@@ -90,7 +97,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
       c.border = { top: { style: 'hair' }, bottom: { style: 'hair' }, left: { style: 'hair' }, right: { style: 'hair' } };
       if (n !== 5 && n !== 19) c.alignment = { horizontal: 'center' };
     });
-    if (b.pelanggaran >= 3) row.getCell(17).font = { bold: true, color: { argb: 'FFDC2626' } };
+    if (pelanggaranBerat(b.pelanggaran)) row.getCell(17).font = { bold: true, color: { argb: 'FFDC2626' } };
     row.getCell(3).numFmt = '@';
     row.getCell(4).numFmt = '@';
   });
@@ -124,7 +131,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
     ['Nilai terendah', nilai.length ? nilai[0] : ''],
     ['Median', median],
     ...sebaran.map(([l, a, b]) => [`Sebaran nilai ${l}`, nilai.filter((n) => n >= a && n <= b).length] as [string, number]),
-    ['Siswa dengan pelanggaran ≥ 3', r.baris.filter((b) => b.pelanggaran >= 3).length],
+    [`Siswa dengan pelanggaran ≥ ${AMBANG_PELANGGARAN_BERAT}`, r.baris.filter((b) => pelanggaranBerat(b.pelanggaran)).length],
   ];
   const hR = rs.getRow(mulaiR);
   hR.values = ['Keterangan', 'Jumlah / Nilai'];
@@ -145,10 +152,13 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
   const hP = ps.getRow(mulaiP);
   hP.values = ['No. Urut', 'Nama', 'Jumlah Pelanggaran', 'Total Durasi Keluar', 'Waktu Kejadian', 'Kunci Layar'];
   gayaJudul(hP);
-  const logs = await prisma.logAktivitas.findMany({
-    where: { pesertaId: { in: r.baris.map((b) => b.pesertaId) }, kode: { in: ['KELUAR_TAB', 'KEMBALI_TAB'] } },
-    orderBy: { waktu: 'asc' },
-  });
+  const [logs, logDihapus] = await Promise.all([
+    prisma.logAktivitas.findMany({
+      where: { pesertaId: { in: r.baris.map((b) => b.pesertaId) }, kode: { in: ['KELUAR_TAB', 'KEMBALI_TAB'] } },
+      orderBy: { waktu: 'asc' },
+    }),
+    kelasLogDihapus(r.baris.map((b) => ({ sesiId: b.sesiId, kelasId: r.kelas.id }))),
+  ]);
   const ps2 = r.baris.filter((b) => b.pelanggaran > 0);
   ps2.forEach((b, i) => {
     const milik = logs.filter((l) => l.pesertaId === b.pesertaId);
@@ -161,22 +171,25 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
         return `${jam(l.waktu, true)}${typeof d === 'number' ? ` (${durasi(d)})` : ''}`;
       })
       .join('; ');
-    const kunci = keluar
-      .map((l) => {
-        const urutan = Number(objekJson(l.data).urutan);
-        return `ke-${urutan}: ${durasiKunciMenit(urutan)} menit`;
-      })
-      .join('; ');
+    // P3-08: log rinci dihapus 7 hari setelah nilai dikunci; jumlah dan durasi tetap dari PesertaSesi.
+    const tanpaLog = !keluar.length && logDihapus.has(kunciLogDihapus({ sesiId: b.sesiId, kelasId: r.kelas.id }));
+    // Kunci layar deterministik dari urutan pelanggaran: dipulihkan hanya bila log rincinya memang sudah dihapus; data lama tanpa log tetap "—".
+    const urutanKunci = keluar.length
+      ? keluar.map((l) => Number(objekJson(l.data).urutan))
+      : tanpaLog
+        ? Array.from({ length: b.pelanggaran }, (_, n) => n + 1)
+        : [];
+    const kunci = urutanKunci.map((urutan) => `ke-${urutan}: ${durasiKunciMenit(urutan)} menit`).join('; ');
     const row = ps.getRow(mulaiP + 1 + i);
-    row.values = [b.siswa.noUrut, b.siswa.nama, b.pelanggaran, durasi(b.durasiKeluarDetik), kejadian || '—', kunci || '—'];
+    row.values = [b.siswa.noUrut, b.siswa.nama, b.pelanggaran, durasi(b.durasiKeluarDetik), kejadian || (tanpaLog ? PESAN_LOG_DIHAPUS : '—'), kunci || '—'];
     row.alignment = { wrapText: true, vertical: 'top' };
-    if (b.pelanggaran >= 3) row.getCell(3).font = { bold: true, color: { argb: 'FFDC2626' } };
+    if (pelanggaranBerat(b.pelanggaran)) row.getCell(3).font = { bold: true, color: { argb: 'FFDC2626' } };
   });
   if (!ps2.length) ps.getRow(mulaiP + 1).values = ['', 'Tidak ada pelanggaran tercatat.'];
   [9, 30, 12, 12, 48, 24].forEach((w, i) => (ps.getColumn(i + 1).width = w));
   siapCetak(ps, mulaiP);
 
-  const nama = `Rekap_${jenis}_${mapel.replace(/\s+/g, '')}_${r.kelas.nama.replace(/\s+/g, '-')}_${ta}.xlsx`;
+  const nama = `Rekap_${kodeJenis}_${mapel.replace(/\s+/g, '')}_${r.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}.xlsx`;
   const buffer = await wb.xlsx.writeBuffer();
   return { nama, buffer };
 }

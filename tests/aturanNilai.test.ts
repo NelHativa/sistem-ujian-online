@@ -1,32 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   alasanTolakKunci,
-  bacaPeriode,
-  nilaiPeriode,
-  periodeDariTanggal,
   pilihPesertaPerSiswa,
   susunLeger,
-  urutPeriode,
   validasiAlasanBuka,
   type SelLeger,
 } from '../src/lib/aturanNilai';
-
-describe('periode tahun ajaran', () => {
-  it('Juli–Desember Ganjil, Januari–Juni Genap; batas bulan memakai WIB', () => {
-    expect(periodeDariTanggal(new Date('2026-12-07T03:00:00Z'))).toEqual({ tahunAjaran: '2026/2027', semester: 'Ganjil' });
-    expect(periodeDariTanggal(new Date('2027-03-10T03:00:00Z'))).toEqual({ tahunAjaran: '2026/2027', semester: 'Genap' });
-    // 30 Juni 18.00 UTC = 1 Juli 01.00 WIB
-    expect(periodeDariTanggal(new Date('2027-06-30T18:00:00Z'))).toEqual({ tahunAjaran: '2027/2028', semester: 'Ganjil' });
-  });
-
-  it('parameter periode di URL dibaca ketat, dan urutan terbaru dulu', () => {
-    const p = { tahunAjaran: '2026/2027', semester: 'Ganjil' };
-    expect(bacaPeriode(nilaiPeriode(p))).toEqual(p);
-    for (const x of [undefined, null, '', '2026|Ganjil', '2026/2027|Tengah', '2026/2027 Ganjil']) expect(bacaPeriode(x)).toBeNull();
-    const daftar = [p, { tahunAjaran: '2026/2027', semester: 'Genap' }, { tahunAjaran: '2025/2026', semester: 'Genap' }];
-    expect([...daftar].sort(urutPeriode).map(nilaiPeriode)).toEqual(['2026/2027|Genap', '2026/2027|Ganjil', '2025/2026|Genap']);
-  });
-});
 
 describe('kunci nilai', () => {
   const s = (nama: string, masuk: boolean, nilaiAkhir: number | null) => ({ nama, jamMasuk: masuk ? new Date() : null, nilaiAkhir });
