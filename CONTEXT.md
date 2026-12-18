@@ -4,11 +4,11 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push). Sejak 15 Des, Jo bekerja di branch `beta.8` (= `Anak-CFO-ini-lagi-brach` + README): sisa tugas murid, Jo #10 (test integrasi), dan perbaikan ruang tunggu dari `beta.7`. Pada 17–18 Des, seluruh sisa bagian Raka (admin & server) dikerjakan di laptop Jo di atas `beta.8`, karena Raka menyerahkan pekerjaannya ke Jo dan akan memeriksanya nanti. Hasilnya **belum di-commit** (lihat bagian Raka dan Log sesi 18 Des).
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push). Sejak 15 Des, Jo bekerja di branch `beta.8` (= `Anak-CFO-ini-lagi-brach` + README): sisa tugas murid, Jo #10 (test integrasi), dan perbaikan ruang tunggu dari `beta.7`. Pada 17–18 Des, seluruh sisa bagian Raka (admin & server) dikerjakan di laptop Jo di atas `beta.8`, karena Raka menyerahkan pekerjaannya ke Jo dan akan memeriksanya nanti. Hasilnya di-commit Jo sebagai `08ee346` (18 Des malam) dan di-push ke branch baru **`beta.9`**, yang sejak itu menjadi branch kerja Jo (lihat bagian Raka dan Log sesi 18 Des).
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-18 (sesi Jo untuk bagian Raka; sebelumnya Jo 15 Des)_
+_Terakhir diperbarui: 2026-12-18 malam (sesi Jo untuk bagian Raka, setelah commit `08ee346`; sebelumnya Jo 15 Des)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
@@ -19,8 +19,8 @@ _Terakhir diperbarui: 2026-12-18 (sesi Jo untuk bagian Raka; sebelumnya Jo 15 De
 - **Empat branch bertumpuk perbaikan List Problem 3 bagian Gusti** (14 Des, lokal, **belum di-push**): `main` → `gusti/guru-akses-guru` (`f930511`) → `gusti/guru-nomor-soal` (`87056ad`) → `gusti/guru-rekap-ringan` (`65ff22d`) → `gusti/guru-kerapian` (`2774524`). Setiap branch memuat branch sebelumnya, jadi PR-nya harus digabung berurutan. Isinya ada di tabel bagian Gusti. Working tree bersih, kecuali `CONTEXT.md` ini yang belum di-commit.
 
 - **Merge `beta.7` → `Anak-CFO-ini-lagi-brach`** (14 Des malam): `beta.7` (`5c83682`, fitur admin berbasis SQLite) di-merge ke `Anak-CFO-ini-lagi-brach` sebagai `ab425b6` dan sudah di-push. Rinciannya di Log sesi 14 Des (Raka).
-- **`beta.8`** (branch kerja Jo) = `ab425b6` + `02d7469` dan `5fd42eb` (README) + `a2130f1` (perubahan bagian murid 15 Des). Sama dengan `origin/beta.8`.
-- **Working tree `beta.8` (18 Des) berisi pekerjaan admin yang belum di-commit:** ±140 file diubah dan ±105 file/folder baru, termasuk dua migrasi baru. Index kosong; Jo yang akan memilah dan meng-commit sendiri. Isinya di bagian Raka. Satu file dipindah: `src/components/admin/data/kirimData.ts` → `src/components/kirimData.ts` (tercatat sebagai hapus + file baru).
+- **`beta.8`** (branch kerja Jo) = `ab425b6` + `02d7469` dan `5fd42eb` (README) + `a2130f1` (perubahan bagian murid 15 Des) + **`08ee346`** (pekerjaan admin 17–18 Des: 248 file, termasuk dua migrasi baru dan `CONTEXT.md`). Satu file dipindah di commit itu: `src/components/admin/data/kirimData.ts` → `src/components/kirimData.ts`.
+- **`beta.9`** (branch kerja Jo sejak 18 Des malam) = `beta.8` lokal, yaitu sampai `08ee346`, dan sudah di-push (`origin/beta.9` = `08ee346`). `origin/beta.8` masih di `a2130f1`, sehingga `beta.8` lokal tercatat 1 commit di depan remote-nya; isinya sudah ada di `beta.9`, jadi tidak perlu di-push lagi.
 - Branch lokal di laptop Jo (15 Des): `main` tertinggal 26 commit dan `beta.7` tertinggal 1 (`git fetch origin main:main beta.7:beta.7`); `beta.6` punya 10 commit lokal yang belum di-push (merge `main`, `793b5a3`); `Anak-CFO-ini-lagi-brach` 1 commit di depan remote-nya (commit README itu sudah ada di `beta.8`). Ada branch lokal bernama `origin` (`5f756c2`, isinya sudah di `main`) yang membingungkan dan aman dihapus dengan `git branch -d origin`.
 
 **Lingkungan lokal**
@@ -66,20 +66,20 @@ Dianalisis 7 Des 2026 dari kode di branch `god-is-good`.
 | 6 | Hapus jalur demo | Selesai dan ditinjau (9 Des): `dev:reset`/`seed:dev` + penjaga produksi (`scripts/penjaga-dev.ts`), `npm run setup` (`scripts/setup-produksi.ts`) |
 | 7 | Reverse proxy + Let's Encrypt | Selesai dan ditinjau (9 Des): `deploy/Caddyfile`, `deploy/systemd/`, `docs/DEPLOY-VPS.md`. Aplikasi produksi lewat `npm run start:produksi` (hanya 127.0.0.1) |
 | 8 | CI | Selesai dan ditinjau (9 Des): `.github/workflows/cek.yml`. Kerangka test integrasi belum dibuat |
-| 9 | Data master (CRUD, import Excel) | Selesai (CRUD, impor, kartu peserta sejak 9 Des). **18 Des, belum di-commit:** kelola akun admin per orang (`src/lib/akunAdmin.ts`, `api/admin/admin/**`, `FormAdmin.tsx`; password acak 16 karakter ditampilkan sekali; username admin tidak peka huruf besar-kecil), toggle sembunyikan password semua siswa (default tersembunyi, `PasswordSiswa.tsx`, `api/admin/siswa/password`), periode semester Ganjil/Genap per tahun ajaran dengan kalender (`aturanPeriode.ts`, `periode.ts`, `api/admin/periode/**`), kenaikan kelas lewat templat `.xlsx` + pratinjau + konfirmasi (`/admin/data/kenaikan`, `kenaikanKelas.ts`, `excelKenaikan.ts`, `terapkanKenaikan.ts`), ekspor nilai setahun (`eksporNilai.ts`, `api/admin/ekspor-nilai`), dan purge tahun ajaran bertahap (`purgeTahunAjaran.ts`, `api/admin/purge`). Semua khusus Admin Utama |
-| 10 | Atur jam | **18 Des, belum di-commit:** ubah jam per sesi (`src/lib/ubahSesi.ts`, `PATCH api/admin/sesi/[id]`, tombol Ubah jam di Pantau). Jam mulai terkunci setelah ujian dimulai; jam selesai bisa diubah sampai sesi ditutup; layar siswa mengikuti lewat detak. **Tanpa perpanjangan per siswa** (ditolak pemilik), kolom `tambahanMenit` dibiarkan tidak dipakai |
-| 11 | Edit/hapus sesi, jadwal massal | **18 Des, belum di-commit:** edit sesi `/admin/sesi/[id]/ubah` (paket/kelas hanya sebelum ruang tunggu dibuka), hapus sesi selama belum ada siswa masuk (`HapusSesi.tsx`, `DELETE api/admin/sesi/[id]`), jadwal massal `/admin/sesi/massal` (maks 50 baris, semua-atau-tidak, peringatan bentrok kelas/pengawas/paket Draf, `sesiMassal.ts`, `peringatanSesi.ts`, `bentrokSesi.ts`). Logika bersama di `src/lib/sesiAdmin.ts` |
-| 12 | Ruang & pengawas | **18 Des, belum di-commit:** ruang diisi admin, tampil di jadwal/Pantau/Mengawas, dan jadi isian awal berita acara |
+| 9 | Data master (CRUD, import Excel) | Selesai (CRUD, impor, kartu peserta sejak 9 Des). **18 Des, di-commit `08ee346`:** kelola akun admin per orang (`src/lib/akunAdmin.ts`, `api/admin/admin/**`, `FormAdmin.tsx`; password acak 16 karakter ditampilkan sekali; username admin tidak peka huruf besar-kecil), toggle sembunyikan password semua siswa (default tersembunyi, `PasswordSiswa.tsx`, `api/admin/siswa/password`), periode semester Ganjil/Genap per tahun ajaran dengan kalender (`aturanPeriode.ts`, `periode.ts`, `api/admin/periode/**`), kenaikan kelas lewat templat `.xlsx` + pratinjau + konfirmasi (`/admin/data/kenaikan`, `kenaikanKelas.ts`, `excelKenaikan.ts`, `terapkanKenaikan.ts`), ekspor nilai setahun (`eksporNilai.ts`, `api/admin/ekspor-nilai`), dan purge tahun ajaran bertahap (`purgeTahunAjaran.ts`, `api/admin/purge`). Semua khusus Admin Utama |
+| 10 | Atur jam | **18 Des, di-commit `08ee346`:** ubah jam per sesi (`src/lib/ubahSesi.ts`, `PATCH api/admin/sesi/[id]`, tombol Ubah jam di Pantau). Jam mulai terkunci setelah ujian dimulai; jam selesai bisa diubah sampai sesi ditutup; layar siswa mengikuti lewat detak. **Tanpa perpanjangan per siswa** (ditolak pemilik), kolom `tambahanMenit` dibiarkan tidak dipakai |
+| 11 | Edit/hapus sesi, jadwal massal | **18 Des, di-commit `08ee346`:** edit sesi `/admin/sesi/[id]/ubah` (paket/kelas hanya sebelum ruang tunggu dibuka), hapus sesi selama belum ada siswa masuk (`HapusSesi.tsx`, `DELETE api/admin/sesi/[id]`), jadwal massal `/admin/sesi/massal` (maks 50 baris, semua-atau-tidak, peringatan bentrok kelas/pengawas/paket Draf, `sesiMassal.ts`, `peringatanSesi.ts`, `bentrokSesi.ts`). Logika bersama di `src/lib/sesiAdmin.ts` |
+| 12 | Ruang & pengawas | **18 Des, di-commit `08ee346`:** ruang diisi admin, tampil di jadwal/Pantau/Mengawas, dan jadi isian awal berita acara |
 | 13 | Backup | Ditunda ke paling akhir (keputusan 17 Des, `docs/PEMBAGIAN-TUGAS.md`). Halaman kesehatan menampilkan "Backup: belum diatur" |
-| 14 | Halaman kesehatan | **18 Des, belum di-commit:** `/admin/kesehatan` (Admin Utama), `kesehatan.ts`, `aturanKesehatan.ts`, `PanelKesehatan.tsx` |
+| 14 | Halaman kesehatan | **18 Des, di-commit `08ee346`:** `/admin/kesehatan` (Admin Utama), `kesehatan.ts`, `aturanKesehatan.ts`, `PanelKesehatan.tsx` |
 | 15 | Pengaturan baru (sirine, jendela unggah) | Sudah dibuat Jo (8 Des: `suaraSirine`, `durasiUnggahFotoMenit`). Cache `getPengaturan()` 15 detik (18 Des) |
 | 16 | Keamanan login | **Selesai, belum di-commit, diuji lewat API di PostgreSQL (9 Des)**: batas percobaan per akun 5/15 mnt (kunci per id akun, NISN/NIS berbagi) dan per IP 100/15 mnt (`src/lib/batasLogin.ts`, tabel `PercobaanLogin`), akun nonaktif ditolak dan sesinya berakhir, cookie `secure` di produksi (`COOKIE_SECURE=0` untuk uji HTTP) + SameSite strict untuk staf, header keamanan di `next.config.ts`, panjang password siswa 8/guru 10/admin 12, wajib ganti password (`harusGantiPassword`, halaman `/ganti-password/[peran]`, API staf menolak 403). Reset password guru memasang wajib ganti; siswa tidak (password awal siswa tetap tanggal lahir, keputusan Raka 9 Des) |
-| 17 | Pantau lebih ringan | **18 Des, belum di-commit:** Pantau membaca ringkasan `PesertaSesi.jumlahDijawab/aktivitasKode/aktivitasWaktu` (diisi route `jawaban`, `catatLog`/`tulisLog`, `kumpulkanPeserta`; migrasi `20261217160000_isi_ringkasan_pantau` mengisi data lama), 6 query per putaran (dulu 8–9), polling berhenti saat tab tersembunyi (`pollingTampak.ts`), tanda "di ruang tunggu" |
+| 17 | Pantau lebih ringan | **18 Des, di-commit `08ee346`:** Pantau membaca ringkasan `PesertaSesi.jumlahDijawab/aktivitasKode/aktivitasWaktu` (diisi route `jawaban`, `catatLog`/`tulisLog`, `kumpulkanPeserta`; migrasi `20261217160000_isi_ringkasan_pantau` mengisi data lama), 6 query per putaran (dulu 8–9), polling berhenti saat tab tersembunyi (`pollingTampak.ts`), tanda "di ruang tunggu" |
 | 18 | Log admin mengikuti log minimal | **Selesai, belum di-commit (9 Des)**: `KODE_PELANGGARAN` = hanya `KELUAR_TAB`; PrintScreen/layar penuh tampil sebagai catatan lama; sheet Pelanggaran Excel tanpa kolom Tangkapan Layar/Sirine, ditambah kolom Kunci Layar |
 | 19 | Hapus teks "demo" | Selesai dan ditinjau (9 Des) |
-| 20 | Test hak akses admin, penutupan sesi | **18 Des, belum di-commit:** test hak akses admin, penjaga admin, balapan `tutupSesi` vs ubah jam, jadwal massal, purge, kenaikan, pembersihan, dan lain-lain. Total suite 914 test (74 file), lolos di WIB dan UTC |
-| P3-08 | Pembersihan data dan retensi | **18 Des, belum di-commit:** log siswa dihapus otomatis 7 hari setelah nilai kelas dikunci (riwayat nilai/kunci tidak), kartu "Pembersihan data" di `/admin/beranda` (gambar tak terpakai, sesi login nonaktif, foto hitungan; semuanya > 14 hari), aksi per sesi dengan kotak centang. `retensi.ts`, `pembersihan.ts`, `penyimpanan.ts`, penjadwal sekali per jam (`penutupan.ts`) |
-| Lain | Kelas saat ujian, sesi lintas grup, bug | **18 Des, belum di-commit:** `PesertaSesi.kelasId` (kelas saat ujian; semua rekap/leger/nilai membacanya), sesi lintas grup dilarang (`periksaSatuGrup()`), `aksesSesiInduk()`, `galatApi.ts` (`bacaBodyJson`), `idDariUrl`, `kirimJson`, captcha atomik, gambar soal untuk siswa, dan butir List Problem 3 bagian Raka |
+| 20 | Test hak akses admin, penutupan sesi | **18 Des, di-commit `08ee346`:** test hak akses admin, penjaga admin, balapan `tutupSesi` vs ubah jam, jadwal massal, purge, kenaikan, pembersihan, dan lain-lain. Total suite 914 test (74 file), lolos di WIB dan UTC |
+| P3-08 | Pembersihan data dan retensi | **18 Des, di-commit `08ee346`:** log siswa dihapus otomatis 7 hari setelah nilai kelas dikunci (riwayat nilai/kunci tidak), kartu "Pembersihan data" di `/admin/beranda` (gambar tak terpakai, sesi login nonaktif, foto hitungan; semuanya > 14 hari), aksi per sesi dengan kotak centang. `retensi.ts`, `pembersihan.ts`, `penyimpanan.ts`, penjadwal sekali per jam (`penutupan.ts`) |
+| Lain | Kelas saat ujian, sesi lintas grup, bug | **18 Des, di-commit `08ee346`:** `PesertaSesi.kelasId` (kelas saat ujian; semua rekap/leger/nilai membacanya), sesi lintas grup dilarang (`periksaSatuGrup()`), `aksesSesiInduk()`, `galatApi.ts` (`bacaBodyJson`), `idDariUrl`, `kirimJson`, captcha atomik, gambar soal untuk siswa, dan butir List Problem 3 bagian Raka |
 
 **Pekerjaan admin 17–18 Des (sesi Jo, diserahkan Raka):** dibagi empat subbagian (A: kelas saat ujian, periode, bug, hak akses; B: akun admin, password, kenaikan kelas, purge; C: ubah/hapus sesi, jadwal massal; D: Pantau, pembersihan, kesehatan), delapan task A1–D2. Setiap task dikerjakan subagen, ditinjau subagen lain, lalu diperbaiki. Semua sudah lolos tinjauan per task. **Tinjauan akhir menyeluruh belum dilakukan.** Hasil uji terakhir: typecheck lolos, 914/914 test di WIB dan UTC, build lolos. Belum ada yang dicoba di browser atau HP, dan templat Excel kenaikan belum dibuka di Excel sungguhan.
 
@@ -127,7 +127,7 @@ Temuan di kode admin (status 9 Des; perbaikan belum di-commit, semua diuji lewat
 5. ~~Reset password tidak mengakhiri sesi login.~~ Sekarang sesi aktif dinonaktifkan dalam satu transaksi.
 6. ~~Sesi yang mencakup kelas lintas grup memberi Admin Grup akses ke seluruh pesertanya.~~ Diputuskan 17 Des: sesi lintas grup **dilarang** saat dibuat (`periksaSatuGrup()`). Untuk sesi lintas grup lama, aksi yang menghapus atau mengubah data mensyaratkan semua kelasnya ada di grup Admin Grup itu. DB `ujian` laptop Jo tidak punya sesi lintas grup (dicek 17 Des).
 
-**Catatan ketergantungan dari Jo (15 Des, branch `beta.8`, belum di-commit), mohon ditinjau Raka:**
+**Catatan ketergantungan dari Jo (15 Des, branch `beta.8`, di-commit `a2130f1`), mohon ditinjau Raka:**
 - Konsep skema baru: `PesertaSesi.masukRuangTungguAt DateTime? @db.Timestamptz(3)` (komentar "Konsep Jo 15 Des 2026"), migrasi `20261214193031_konsep_jo_ruang_tunggu` (hanya `ADD COLUMN`). Diisi sekali oleh route `token` saat token benar sebelum jam mulai; `statusKehadiran()` menjadikan siswa yang sudah di ruang tunggu sebelum jam mulai `HADIR` walau `batasTerlambatMenit = 0`. Kolom ini juga bisa dipakai Pantau untuk membedakan siswa di ruang tunggu dari yang belum datang.
 - Daftar soal paket kini di-cache di memori (5 menit, per `paketId`) untuk GET saat mengerjakan (`soalUntukSiswa()`), dengan anggapan paket terkunci sejak sesi pertama dimulai. Bila edit sesi (#10/#11) bisa memundurkan jam mulai sesi yang sudah berjalan atau membuka kunci paket, cache ini perlu dibuang.
 - Test integrasi Jo #10 ikut `npm test` dan butuh PostgreSQL dengan migrasi terbaru dari `DATABASE_URL` (CI sudah punya). Mohon tinjau dampaknya ke CI.
@@ -148,7 +148,7 @@ Daftar tugas disetujui Jo pada 8 Des 2026. Gelombang 1–2 di-commit di `58a6fe0
 | 6 | Batas percobaan token, hapus captcha kedua | 2 | Selesai (`58a6fe0`): `src/lib/batasToken.ts`, 5 kali salah → 429 terkunci 5 menit, token benar mereset. Diuji lewat API |
 | 1 | Acak soal per jenis | 2 | Selesai (`58a6fe0`): `acakPerTipe()` di `src/lib/acak.ts` (posisi tiap tipe tetap), `soalUntukSiswa()` mengikuti `acakSoal`/`acakOpsi` dan mengirim `nomor` tampil + `nomorAsli`. Diuji dengan DB. Sakelar dan pengingat finalisasi di editor paket = Gusti #4 (belum) |
 | 2 | Unggah foto lembar hitungan | 2 | Selesai (`58a6fe0`), **belum dicek di HP**: `src/lib/penyimpanan.ts`, `src/lib/unggahFoto.ts`, API `api/ujian/[sesiId]/lampiran/**` (siswa) dan `api/lampiran/[id]` (admin/pengawas/guru pemilik paket), komponen `UnggahHitungan.tsx` di langkah SELESAI (hanya bila paket punya soal hitungan). Durasi default di Pengaturan, per sesi lewat Pantau (admin dan pengawas). Diuji lewat API: format, maks 5 file, 10 MB, hak akses, jendela tertutup, durasi per sesi. Menampilkan lampiran di halaman koreksi = Gusti #6 |
-| 10 | Test integrasi dan end-to-end | 3 | Test integrasi **selesai, belum di-commit (15 Des)**: `tests/integrasi/` (`bantu.ts` + `loginSiswa`, `tokenUjian`, `alurUjian`, `waktuUjian`, `unggahHitungan`, `kehadiranRuangTunggu`), route dipanggil langsung ke PostgreSQL. Ikut `npm test` dan memakai DB dari `DATABASE_URL` (di laptop: DB dev `ujian`). Data dibuat dengan sufiks acak dan dihapus hanya berdasarkan id yang dicatat; jumlah baris semua tabel terbukti sama sebelum dan sesudah. Tidak menemukan bug di kode aplikasi. End-to-end browser belum (Playwright ditunda) |
+| 10 | Test integrasi dan end-to-end | 3 | Test integrasi **selesai (15 Des, di-commit `a2130f1`)**: `tests/integrasi/` (`bantu.ts` + `loginSiswa`, `tokenUjian`, `alurUjian`, `waktuUjian`, `unggahHitungan`, `kehadiranRuangTunggu`), route dipanggil langsung ke PostgreSQL. Ikut `npm test` dan memakai DB dari `DATABASE_URL` (di laptop: DB dev `ujian`). Data dibuat dengan sufiks acak dan dihapus hanya berdasarkan id yang dicatat; jumlah baris semua tabel terbukti sama sebelum dan sesudah. Tidak menemukan bug di kode aplikasi. End-to-end browser belum (Playwright ditunda) |
 
 **Perbaikan dari `docs/List Problem 3.md`** (10 Des, branch `beta.6`, lewat subagen lalu ditinjau Claude). Kolom Status di dokumen itu juga sudah diisi.
 
@@ -170,7 +170,7 @@ Temuan terbuka di bagian Jo (belum diubah, menunggu keputusan Jo):
 - `src/app/ujian/[sesiId]/page.tsx` belum memanggil `notFound()` untuk id tidak sah (API-nya sudah 404).
 - P3-52: ketikan di jendela ≤250 ms sebelum batas fase kini langsung ditolak di perangkat (sebelumnya diterima di perangkat lalu ditolak server). Detak pertama saat DITUTUP tetap serentak untuk semua perangkat.
 
-**Perbaikan 15 Des** (branch `beta.8`, **belum di-commit**, lewat subagen lalu ditinjau Claude). Status P3 juga diisi di `docs/List Problem 3.md`.
+**Perbaikan 15 Des** (branch `beta.8`, di-commit `a2130f1`, lewat subagen lalu ditinjau Claude). Status P3 juga diisi di `docs/List Problem 3.md`.
 
 | Butir | Isi |
 |---|---|
@@ -265,7 +265,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Sirine diganti **kunci layar** (8 Des): 1 menit untuk pelanggaran ke-1 dan ke-2, 5 menit untuk ke-3 dan seterusnya, ditegakkan di server, tanpa buka kunci manual, waktu ujian tetap berjalan. Suara sirine tetap bisa diatur admin, default mati.
 - Jendela foto hitungan ditutup 15 menit setelah jam selesai sesi, terpisah dari toleransi edit dan kumpul (8 Des).
 - Konsep skema boleh dibuat pemilik tugas, lalu ditinjau Raka (8 Des). Titik cabang branch tugas: `god-is-good`.
-- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah; sejak 15 Des di `beta.8`. Commit dan push hanya bila Jo memintanya.
+- Jo bekerja langsung di branch `beta.6` (keputusan Jo, 10 Des), bukan di branch `jo/murid-...` terpisah; sejak 15 Des di `beta.8`, dan sejak 18 Des malam di `beta.9`. Commit dan push hanya bila Jo memintanya.
 - Keputusan Jo (15 Des): `KEMBALI_TAB` tetap dicatat ke log karena membawa durasi keluar untuk sheet Pelanggaran Excel. Test integrasi ikut `npm test` dan memakai DB dari `DATABASE_URL` (di laptop: DB dev `ujian`), jadi setiap test wajib membuat datanya sendiri dan menghapus hanya id yang dibuatnya. Perbaikan yang menyentuh file orang lain dicatat untuk pemiliknya, tidak dikerjakan Jo. Kehadiran ruang tunggu memakai kolom baru `masukRuangTungguAt` (bukan jeda waktu atau batas minimal). Soal di ruang tunggu hanya terbuka otomatis setelah siswa menekan Saya siap.
 - Peta folder dan file proyek ada di `PETA-PROYEK.html` di root repo (keputusan Jo, 10 Des): format HTML yang bisa diedit (tombol Mode edit lalu Simpan, atau teks editor), berisi setiap folder dan file penting saja beserta pemiliknya, tanpa CDN. Peta diperbarui manual bila ada folder atau file penting baru. Pemilik file `src/lib` yang tidak tercantum di tabel `CLAUDE.md` (mis. `token.ts`, `unggahan.ts`, `format.ts`) ditentukan dari pemakainya dan belum dikonfirmasi tim.
 - Saran dan masukan di luar analisis kode dicatat di `docs/PERMASALAHAN-DAN-SARAN.md` dengan nomor `Saran #N`, dan nomor itu dirujuk di komentar kode selama PRD belum ada (12 Des).
@@ -340,6 +340,19 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-18: Commit pekerjaan admin `08ee346` (Jo)
+
+- **Dikerjakan:**
+  - Claude menyiapkan teks perintah commit dengan dua `-m` (judul, lalu isi berbutir). Jo meng-commit seluruh pekerjaan admin 17–18 Des sebagai `08ee346`, sekaligus `CONTEXT.md` versi handoff sebelumnya (248 file).
+  - `CONTEXT.md` disesuaikan dengan commit itu: status "belum di-commit" pekerjaan admin diganti `08ee346`, dan perubahan murid 15 Des ditandai `a2130f1`.
+  - Jo membuat branch `beta.9` di `08ee346` dan mem-push-nya (`origin/beta.9`). `origin/beta.8` tetap di `a2130f1`.
+- **Belum selesai:**
+  - Perubahan `CONTEXT.md` dari handoff ini belum di-commit.
+  - Langkah penutup pekerjaan admin dari entri di bawah ini masih berlaku: tinjauan akhir, migrasi ke DB `ujian`, pembaruan dokumen, dan uji di browser.
+- **Berikutnya:**
+  1. Commit perubahan `CONTEXT.md` ini di `beta.9` bila Jo setuju.
+  2. Lanjutkan butir "Berikutnya" pada entri 18 Des di bawah ini.
 
 ### 2026-12-18: Seluruh sisa bagian Raka (admin & server) lewat subagen, di laptop Jo (17–18 Des)
 
@@ -470,30 +483,11 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
   2. Manfaatkan uji coba bersama untuk cek di HP: P3-52 (timer, pita toleransi, detak), zoom/mode gelap, kunci layar, dan unggah foto. Untuk Wake Lock, perlu HTTPS dengan mkcert untuk `192.168.1.10`.
   3. Lanjutkan butir 3–5 dari entri 10 Des.
 
-### 2026-12-10: Perbaikan List Problem 3 bagian murid (Jo)
-
-- **Cara kerja:** Claude sebagai orkestrator, subagen paralel dengan file yang tidak beririsan, lalu diff ditinjau Claude, `/cek`, dan uji API ke PostgreSQL lokal (server uji `next start` di 127.0.0.1:3917).
-- **Dikerjakan:**
-  - Memilah butir `docs/List Problem 3.md` yang menyentuh file Jo dan mencocokkannya dengan kode (semua klaim terbukti benar).
-  - Kelompok 1 (P3-10, P3-11, P3-15 bagian siswa, P3-20): di-commit `b470b99` dan di-push ke `origin/beta.6`.
-  - P3-45 (KONFIRMASI ringan), P3-52 (render layar ujian + detak DITUTUP bertahap), P3-09 (`vitest.config.ts` + contoh test route). Rinciannya di tabel bagian Jo.
-  - Status P3-09/10/11/15/20/45/52 diisi di `docs/List Problem 3.md`; satu butir baru di `CLAUDE.md` (Perintah) tentang alias `@/` dan mock `next/headers`.
-  - Hasil akhir: typecheck lolos, 311/311 test (UTC dan WIB), build lolos.
-- **Belum selesai:**
-  - P3-45, P3-52, P3-09 belum di-commit (Jo menunda commit): `src/lib/ujianSiswa.ts`, `api/ujian/[sesiId]/route.ts`, `api/ujian/[sesiId]/lampiran/route.ts`, `LayarUjian.tsx`, `jamServer.ts`, file baru `SisaWaktu.tsx`, `faseUjian.ts`, `vitest.config.ts`, `tests/faseUjian.test.ts`, `tests/ruteTanpaLogin.test.ts`, serta `CLAUDE.md`, `docs/List Problem 3.md`, dan file ini.
-  - P3-52 belum dicek di HP atau browser (browser bawaan Claude tidak tersedia).
-  - Temuan terbuka di bagian Jo (KEMBALI_TAB, cabang SIRINE, `notFound()`) belum diputuskan.
-- **Berikutnya:**
-  1. Commit dan push P3-45, P3-52, P3-09 ke `beta.6` (bila Jo setuju).
-  2. Cek di HP: P3-52 (hitung mundur, warna timer 10/5 menit, pita toleransi, layar "Waktu berakhir", detak 2/4/8 s di tab Network) sekaligus zoom/mode gelap, kunci layar, dan unggah foto yang juga belum dicek.
-  3. Putuskan temuan terbuka bagian Jo, lalu kerjakan sisa butir Jo di List Problem 3: P3-46 (token dibaca ulang), P3-43 (cache Pengaturan, bersama Raka), duplikasi P3-25/27/29/35.
-  4. Jo #10: test integrasi alur ujian di atas `vitest.config.ts`, setelah pertanyaan test-ber-DB diputuskan.
-  5. Raka meninjau `vitest.config.ts`; tim memutuskan alur branch (`god-is-good` vs `main`).
-
-### Ringkasan sebelumnya (26 Nov s.d. 9 Des 2026)
+### Ringkasan sebelumnya (26 Nov s.d. 10 Des 2026)
 
 - **26 Nov (persiapan demo):** orientasi proyek, dokumentasi agen (`CLAUDE.md`, `CONTEXT.md`, `/cek`, `/handoff`), HTTPS lokal dengan mkcert dan firewall WSL untuk akses dari HP. Rinciannya di `docs/arsip/demo-2026-11.md`.
 - **7 Des (Raka):** analisis kode admin & server, `CLAUDE.md`/`CONTEXT.md` ditulis ulang untuk versi full + VPS, catatan demo diarsipkan. Lalu fondasi #1–#5 lewat subagen Haiku (PostgreSQL + skema banyak file, transaksi penutupan, penjadwal terpisah, WIB); subagen #6/#7/#8/#19 dihentikan pengguna dan ditinjau 9 Des.
 - **8 Des (Jo):** PostgreSQL 18.6 lewat apt di laptop Jo. Gelombang 1 (#3, #5, #8, #9) dan gelombang 2 (#1, #2, #4, #6, #7, konsep skema `20261207193801_konsep_jo_gelombang2`, setelan `suaraSirine`/`durasiUnggahFotoMenit`), HEIC diterima, kunci dihitung dari jam kejadian. Di-commit `58a6fe0`.
 - **9 Des (Raka):** fitur admin P0 lewat subagen Haiku di `like-a-dragon` (commit Raka `f4e4bc4`, lalu `upstream/main` berisi PR #6 digabung): perbaikan temuan admin 1, 2, 4, 5, log admin #18, `start:produksi`, keamanan login #16, data master #9, `PORT_DB` di `docker-compose.yml`. Keputusan Raka: password awal siswa = tanggal lahir, guru baru/reset wajib ganti. Impor 200 siswa ±23 detik (bcrypt), perlu diukur di VPS.
+- **10 Des (Jo):** perbaikan List Problem 3 bagian murid di `beta.6` lewat subagen: Kelompok 1 (P3-10, P3-11, P3-15 bagian siswa, P3-20) di-commit `b470b99`, lalu P3-45, P3-52, P3-09 (`vitest.config.ts` dengan alias `@/`) di-commit `df2b0fb`. Rinciannya di tabel bagian Jo.
 - **8–9 Des (Gusti):** PostgreSQL di WSL laptop Gusti, `like-a-dragon` digabung ke branch `2` fork `Falih16` (merge `9d8da6c`), konsep skema `20261208134447_konsep_gusti_gelombang1`, foto hitungan memakai backend Jo, acak soal memakai `acakPerTipe()`, dan tiga bug kolom Json PostgreSQL diperbaiki (`1c32629`).
