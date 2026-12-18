@@ -301,7 +301,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Database di VPS atau Supabase, penyedia VPS, domain, dan siapa yang mengelola server.
 - **[TERJAWAB 17 Des, Jo]** Apakah sesi lintas grup (temuan no. 6) boleh dibuat? Jawaban: dilarang.
 - Jam ruang tunggu kini juga disinkronkan lebih dari 5 menit sebelum jam mulai (perubahan dari pekerjaan admin 18 Des). Dipertahankan, atau dikembalikan ke keputusan Jo 15 Des (hanya 5 menit terakhir)?
-- Pekerjaan admin 17–18 Des: kapan tinjauan akhir menyeluruh, penerapan dua migrasi baru ke DB `ujian`, dan pembaruan dokumen (`CLAUDE.md`, `docs/List Problem 3.md`, `docs/PEMBAGIAN-TUGAS.md`, `PETA-PROYEK.html`) dijalankan? Jo menunda keputusan ini (18 Des).
+- Pekerjaan admin 17–18 Des: kapan tinjauan akhir menyeluruh, penerapan dua migrasi baru ke DB `ujian`, dan pembaruan dokumen (`CLAUDE.md`, `docs/PEMBAGIAN-TUGAS.md`, `PETA-PROYEK.html`) dijalankan? Jo menunda keputusan ini (18 Des).
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
 - Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
 - Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
@@ -346,6 +346,7 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
 - **Dikerjakan:**
   - Claude menyiapkan teks perintah commit dengan dua `-m` (judul, lalu isi berbutir). Jo meng-commit seluruh pekerjaan admin 17–18 Des sebagai `08ee346`, sekaligus `CONTEXT.md` versi handoff sebelumnya (248 file).
   - `CONTEXT.md` disesuaikan dengan commit itu: status "belum di-commit" pekerjaan admin diganti `08ee346`, dan perubahan murid 15 Des ditandai `a2130f1`.
+  - Status `docs/List Problem 3.md` dicocokkan ulang dengan kode di `beta.9`: 41 selesai, 1 tidak digabung (P3-27), 4 sebagian (P3-15 bagian guru, P3-18, P3-29, P3-35), 6 belum (P3-24, 26, 28, 33, 40, 41; semuanya perapian kode). Ringkasannya di bagian "Sisa per 18 Des 2026" di akhir dokumen itu.
   - Jo membuat branch `beta.9` di `08ee346` dan mem-push-nya (`origin/beta.9`). `origin/beta.8` tetap di `a2130f1`.
 - **Belum selesai:**
   - Perubahan `CONTEXT.md` dari handoff ini belum di-commit.
@@ -379,7 +380,7 @@ Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum sel
     - `npm test` butuh PostgreSQL;
     - antrean jawaban pada 409;
     - uraian `tutupSesi()`.
-  - Juga belum diperbarui: `docs/List Problem 3.md` (status butir yang dikerjakan), `docs/PEMBAGIAN-TUGAS.md` (#10 tanpa perpanjangan per siswa), `PETA-PROYEK.html`, dan catatan halaman kesehatan di `docs/DEPLOY-VPS.md`.
+  - Juga belum diperbarui: `docs/PEMBAGIAN-TUGAS.md` (#10 tanpa perpanjangan per siswa), `PETA-PROYEK.html`, dan catatan halaman kesehatan di `docs/DEPLOY-VPS.md`.
   - Belum ada yang dicoba di browser atau HP, dan templat kenaikan kelas belum dibuka di Excel.
   - Brief, laporan per task, ledger, dan diff per task ada di `/tmp/claude-1000/s/974872066383/scratchpad/raka/`. Folder itu sementara dan bisa hilang saat reboot. Salin ke tempat permanen di luar repo bila Raka membutuhkannya.
 - **Berikutnya:**
