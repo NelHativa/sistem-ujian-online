@@ -1,6 +1,7 @@
 'use client';
 
 import { jamServerSekarang, sinkronJam } from '@/lib/jamServer';
+import { JEDA_DETAK, JEDA_DETAK_PERTAMA, jedaAcak, ulangiDenganJeda } from '@/lib/jeda';
 import type { IsiJawaban } from './tipe';
 
 export type StatusSimpan = 'tersimpan' | 'menyimpan' | 'offline' | 'terkunci';
@@ -37,7 +38,8 @@ export class PengelolaSimpan {
   private ulang = false;
   private timerDebounce: ReturnType<typeof setTimeout> | null = null;
   private timerCoba: ReturnType<typeof setTimeout> | null = null;
-  private timerDetak: ReturnType<typeof setInterval> | null = null;
+  /** Penghenti rantai detak berkala (`ulangiDenganJeda`), null bila belum/tidak berjalan. */
+  private hentikanDetak: (() => void) | null = null;
   private timerKunci: ReturnType<typeof setTimeout> | null = null;
   /** Akhir kunci layar pelanggaran (jam server, ms) dari respons server terakhir (Jo #4). */
   private kunciSampai: number | null = null;
@@ -72,22 +74,36 @@ export class PengelolaSimpan {
   }
 
   mulai() {
-    this.timerDetak = setInterval(() => this.detak(), 10_000);
+    // Aman dipanggil dua kali: rantai detak dan pendengar lama dilepas dulu, jadi tidak ada timer ganda.
+    if (this.mati) return;
+    this.lepasDetakDanPendengar();
+    // Detak pertama ditunda acak 0–10 detik, lalu tiap 9–11 detik (acak per siklus), supaya perangkat yang membuka soal
+    // bersamaan di jam mulai tidak berdetak serentak sepanjang ujian. Detak tidak ditunggu (`void`), sama seperti
+    // setInterval sebelumnya, agar satu fetch yang menggantung tidak menghentikan detak berikutnya.
+    this.hentikanDetak = ulangiDenganJeda(
+      () => void this.detak(),
+      (ke) => jedaAcak(ke === 0 ? JEDA_DETAK_PERTAMA : JEDA_DETAK),
+    );
     window.addEventListener('online', this.saatOnline);
     window.addEventListener('offline', this.saatOffline);
     if (!navigator.onLine) this.saatOffline();
+    // Antrean jawaban/peristiwa sisa offline tetap dikirim langsung; hanya detak yang ditunda.
     this.kirim();
-    this.detak();
+  }
+
+  private lepasDetakDanPendengar() {
+    this.hentikanDetak?.();
+    this.hentikanDetak = null;
+    window.removeEventListener('online', this.saatOnline);
+    window.removeEventListener('offline', this.saatOffline);
   }
 
   hentikan() {
     this.mati = true;
-    if (this.timerDetak) clearInterval(this.timerDetak);
+    this.lepasDetakDanPendengar();
     if (this.timerDebounce) clearTimeout(this.timerDebounce);
     if (this.timerCoba) clearTimeout(this.timerCoba);
     if (this.timerKunci) clearTimeout(this.timerKunci);
-    window.removeEventListener('online', this.saatOnline);
-    window.removeEventListener('offline', this.saatOffline);
   }
 
   private saatOnline = () => this.kirim();

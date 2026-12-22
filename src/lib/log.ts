@@ -65,6 +65,7 @@ export const LABEL_LOG: Record<string, string> = {
   KUMPUL_PAKSA_ADMIN: 'Dikumpulkan paksa oleh admin',
   RESET_LOGIN: 'Sesi login direset admin/pengawas',
   TOKEN_DIUBAH: 'Token diubah',
+  WAKTU_SESI_DIUBAH: 'Waktu masuk awal / toleransi kumpul sesi diubah',
   NILAI_DIUBAH: 'Nilai diisi/diubah',
   POIN_ESAI_DIUBAH: 'Poin esai diisi/diubah (koreksi per nomor)',
   SESI_DIBUAT: 'Sesi dibuat',

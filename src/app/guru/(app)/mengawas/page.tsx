@@ -6,7 +6,7 @@ import { LABEL_STATUS_BA } from '@/lib/beritaAcara';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN, tanggalJam, jam } from '@/lib/format';
 import { getPengaturan } from '@/lib/settings';
-import { faseSesi, LABEL_FASE } from '@/lib/waktu';
+import { faseSesi, LABEL_FASE, toleransiSesi } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +47,7 @@ export default async function DaftarMengawas() {
             </thead>
             <tbody>
               {tugas.map(({ sesi: s }) => {
-                const fase = faseSesi(s, t);
+                const fase = faseSesi(s, toleransiSesi(s, t));
                 const ba = s.beritaAcara?.status ?? 'BELUM';
                 return (
                   <tr key={s.id} className="hover:bg-slate-50">

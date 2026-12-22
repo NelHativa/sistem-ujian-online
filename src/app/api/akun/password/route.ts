@@ -7,11 +7,14 @@ import { catatLog, konteksDari } from '@/lib/log';
 import { validasiPasswordBaru } from '@/lib/password';
 import { getPengaturan } from '@/lib/settings';
 
-/** Hash baru dan `harusGantiPassword` kembali ke false dalam satu update. */
-function updatePassword(peran: Peran, id: number, passwordHash: string) {
+/**
+ * Hash baru dan `harusGantiPassword` kembali ke false dalam satu update. Siswa dan guru juga menyimpan teks biasa
+ * (`passwordTeks`) karena admin menampilkannya di menu Data master. Admin tidak punya kolom itu.
+ */
+function updatePassword(peran: Peran, id: number, passwordHash: string, passwordTeks: string) {
   const data = { passwordHash, harusGantiPassword: false };
-  if (peran === 'SISWA') return prisma.siswa.update({ where: { id }, data });
-  if (peran === 'GURU') return prisma.guru.update({ where: { id }, data });
+  if (peran === 'SISWA') return prisma.siswa.update({ where: { id }, data: { ...data, passwordTeks } });
+  if (peran === 'GURU') return prisma.guru.update({ where: { id }, data: { ...data, passwordTeks } });
   return prisma.admin.update({ where: { id }, data });
 }
 
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
 
     // Sesi lain milik akun ini diakhiri, sesi yang dipakai untuk mengganti tetap hidup.
     await prisma.$transaction([
-      updatePassword(peran, akun.id, await bcrypt.hash(baru, 10)),
+      updatePassword(peran, akun.id, await bcrypt.hash(baru, 10), baru),
       prisma.sesiLogin.updateMany({ where: { akunTipe: peran, akunId: akun.id, aktif: true, id: { not: akun.sesiId } }, data: { aktif: false } }),
     ]);
     await catatLog({ kode: 'PASSWORD_DIUBAH', aktorTipe: peran, aktorId: akun.id, ctx: konteksDari(req) });

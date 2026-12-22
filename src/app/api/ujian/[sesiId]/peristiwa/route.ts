@@ -7,11 +7,20 @@ import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 /**
  * Kode yang tidak lagi dikirim perangkat siswa (Jo #4/#5): PrintScreen dan keluar layar penuh bukan pelanggaran,
- * dan peristiwa koneksi/wake lock tidak dicatat. Tetap diterima (antrean offline lama mungkin masih mengirimnya),
- * tetapi tidak dicatat dan tidak mengubah apa pun.
+ * dan peristiwa koneksi/wake lock tidak dicatat. `SIRINE_DIBUNYIKAN` juga berhenti dikirim (Jo #7, P3-11): penanda
+ * `sirine` diisi server sendiri saat pelanggaran berat, sehingga kode dari klien tidak boleh mengubahnya.
+ * Tetap diterima (antrean offline lama di `localStorage` mungkin masih mengirimnya), tetapi tidak dicatat dan tidak
+ * mengubah apa pun.
  */
-const DIHENTIKAN = new Set(['PRINTSCREEN_TERDETEKSI', 'KELUAR_LAYAR_PENUH', 'WAKE_LOCK_TIDAK_TERSEDIA', 'KONEKSI_PUTUS', 'KONEKSI_TERSAMBUNG']);
-const DIIZINKAN = new Set(['KELUAR_TAB', 'KEMBALI_TAB', 'SIRINE_DIBUNYIKAN', ...DIHENTIKAN]);
+const DIHENTIKAN = new Set([
+  'PRINTSCREEN_TERDETEKSI',
+  'KELUAR_LAYAR_PENUH',
+  'WAKE_LOCK_TIDAK_TERSEDIA',
+  'KONEKSI_PUTUS',
+  'KONEKSI_TERSAMBUNG',
+  'SIRINE_DIBUNYIKAN',
+]);
+const DIIZINKAN = new Set(['KELUAR_TAB', 'KEMBALI_TAB', ...DIHENTIKAN]);
 
 type KeadaanPeserta = { id: number; pelanggaran: number; sedangKeluarSejak: Date | null; terkunciSampai: Date | null };
 
@@ -91,9 +100,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
       });
       p = hasil.p;
       if (hasil.dur != null) await catatLog({ ...aktor, kode, data: { urutan: p.pelanggaran, durasiDetik: hasil.dur } });
-    } else if (kode === 'SIRINE_DIBUNYIKAN') {
-      // P3-11, Jo #5: log minimal, sirine tidak dicatat ke log. Penanda sirine tetap diisi untuk notifikasi Pantau.
-      p = await prisma.pesertaSesi.update({ where: { id: p.id }, data: { sirine: true }, select: pilih });
     }
     return jawab();
   } catch (e) {

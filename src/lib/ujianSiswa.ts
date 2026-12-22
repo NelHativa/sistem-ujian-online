@@ -6,9 +6,9 @@ import { idSah } from './idParam';
 import { daftarTeks } from './kolomJson';
 import { parseIsi } from './penilaian';
 import { getPengaturan } from './settings';
-import { batasEdit, batasKumpul, faseSesi } from './waktu';
+import { batasEdit, batasKumpul, bukaMasuk, faseSesi, Toleransi, toleransiSesi } from './waktu';
 
-export type Langkah = 'BELUM_MULAI' | 'TOKEN' | 'KONFIRMASI' | 'KERJAKAN' | 'SELESAI' | 'TERTUTUP' | 'BELUM_FINAL';
+export type Langkah = 'BELUM_MULAI' | 'TOKEN' | 'KONFIRMASI' | 'KERJAKAN' | 'SELESAI' | 'TERTUTUP' | 'BELUM_FINAL' | 'MENUNGGU';
 
 export class GalatUjian extends Error {
   constructor(
@@ -37,15 +37,22 @@ export async function konteksUjian(sesiId: number) {
     include: { sesi: { include: { paket: { include: { mapel: true } } } } },
   });
   if (!peserta) throw new GalatUjian(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
-  const t = await getPengaturan();
+  const pengaturan = await getPengaturan();
+  // Toleransi efektif sesi ini. Sakelar global yang dibaca konsumen konteks (suara sirine, durasi unggah) ikut dibawa.
+  const t = { ...toleransiSesi(peserta.sesi, pengaturan), suaraSirine: pengaturan.suaraSirine, durasiUnggahFotoMenit: pengaturan.durasiUnggahFotoMenit };
   const now = new Date();
   const fase = faseSesi(peserta.sesi, t, now);
   const tokenOk = peserta.tokenLoginId === login.sesiLogin.id;
 
   let langkah: Langkah;
   if (peserta.jamKumpul) langkah = 'SELESAI';
-  else if (fase === 'BELUM_MULAI') langkah = 'BELUM_MULAI';
-  else if (fase === 'DITUTUP') langkah = 'TERTUTUP';
+  else if (fase === 'BELUM_MULAI') {
+    // Ruang tunggu: token & konfirmasi dibuka masukAwalMenit sebelum jam mulai; soal tetap terbuka tepat jam mulai.
+    if (now < bukaMasuk(peserta.sesi)) langkah = 'BELUM_MULAI';
+    else if (peserta.sesi.paket.status !== 'FINAL') langkah = 'BELUM_FINAL';
+    else if (!tokenOk) langkah = 'TOKEN';
+    else langkah = 'MENUNGGU';
+  } else if (fase === 'DITUTUP') langkah = 'TERTUTUP';
   else if (!peserta.jamMasuk && fase !== 'BERLANGSUNG') langkah = 'TERTUTUP'; // WAKTU-04
   else if (peserta.sesi.paket.status !== 'FINAL') langkah = 'BELUM_FINAL';
   else if (!tokenOk) langkah = 'TOKEN';
@@ -55,30 +62,80 @@ export async function konteksUjian(sesiId: number) {
   return { login, peserta, sesi: peserta.sesi, t, now, fase, langkah };
 }
 
-export function waktuSesi(sesi: { mulai: Date; selesai: Date }, t: Awaited<ReturnType<typeof getPengaturan>>) {
+export function waktuSesi(sesi: { mulai: Date; selesai: Date; masukAwalMenit: number }, t: Toleransi) {
   return {
     mulai: sesi.mulai.toISOString(),
     selesai: sesi.selesai.toISOString(),
+    bukaMasuk: bukaMasuk(sesi).toISOString(),
     batasEdit: batasEdit(sesi.selesai, t).toISOString(),
     batasKumpul: batasKumpul(sesi.selesai, t).toISOString(),
   };
 }
+
+const UMUR_CACHE_SOAL_MS = 5 * 60_000;
+
+/** Isi soal dan opsi satu paket tanpa kunci jawaban, pedoman, dan bobot (hanya kolom yang dikirim ke siswa). */
+function muatSoalPaket(paketId: number) {
+  return prisma.soal.findMany({
+    where: { paketId },
+    orderBy: { nomor: 'asc' },
+    select: { id: true, nomor: true, tipe: true, teks: true, gambar: true, hitungan: true, opsi: { orderBy: { urutan: 'asc' }, select: { id: true, teks: true } } },
+  });
+}
+
+type SoalPaket = Awaited<ReturnType<typeof muatSoalPaket>>;
+
+/**
+ * Cache soal mentah per paket di memori proses, untuk GET langkah KERJAKAN. Di jam mulai ratusan siswa memuat soal
+ * hampir serentak, dan tanpa cache setiap permintaan memuat semua soal dan opsi dari DB.
+ * Aman karena siswa baru sampai KERJAKAN setelah sesi dimulai, dan paket terkunci permanen setelah sesi pertama
+ * yang memakainya dimulai (`paketTerkunci()`): soal, opsi, dan status Draf tidak bisa diubah lagi. Sama seperti cache
+ * di route `jawaban` (Jo #8). Kalau suatu saat soal bisa diubah setelah sesi dimulai, cache ini harus dibuang.
+ * Yang disimpan adalah Promise, jadi permintaan serentak saat cache kosong hanya memicu satu query. Isi cache tidak
+ * pernah diubah: pengacakan per siswa selalu menghasilkan array dan objek baru.
+ * Setelah `dev:reset` (id paket bisa terpakai ulang), server memang wajib dimatikan dulu, jadi cache ikut kosong.
+ */
+const cacheSoalPaket = new Map<number, { dimuat: number; soal: Promise<SoalPaket> }>();
+
+function entriCacheSegar(paketId: number, sekarang = Date.now()) {
+  const ada = cacheSoalPaket.get(paketId);
+  return ada && sekarang - ada.dimuat < UMUR_CACHE_SOAL_MS ? ada : null;
+}
+
+/** Hanya untuk pemanggil setelah sesi dimulai (lihat komentar `cacheSoalPaket`). */
+function soalPaketTercache(paketId: number) {
+  const sekarang = Date.now();
+  const ada = entriCacheSegar(paketId, sekarang);
+  if (ada) return ada.soal;
+  // Entri kedaluwarsa paket lain ikut dibuang agar Map tidak terus tumbuh.
+  for (const [id, e] of cacheSoalPaket) if (sekarang - e.dimuat >= UMUR_CACHE_SOAL_MS) cacheSoalPaket.delete(id);
+  const soal = muatSoalPaket(paketId);
+  const entri = { dimuat: sekarang, soal };
+  cacheSoalPaket.set(paketId, entri);
+  // Query gagal tidak boleh tersimpan: permintaan berikutnya mencoba lagi.
+  soal.catch(() => {
+    if (cacheSoalPaket.get(paketId) === entri) cacheSoalPaket.delete(paketId);
+  });
+  return soal;
+}
+
+export type SakelarAcak = { acakSoal: boolean; acakOpsi: boolean };
 
 /**
  * Soal untuk perangkat siswa, tanpa kunci jawaban. Pengacakan per siswa mengikuti sakelar paket:
  * opsi PG/PGK (`acakOpsi`, SOAL-10) dan urutan soal di dalam kelompok tipe yang sama (`acakSoal`, Jo #1).
  * `nomor` adalah nomor tampil di perangkat siswa (urutan setelah diacak), sedangkan `nomorAsli` nomor di paket.
  * Log, koreksi, dan rekap tetap memakai nomor asli dari database.
+ * Hanya dipanggil untuk langkah KERJAKAN (setelah sesi dimulai), karena isi soal diambil dari `cacheSoalPaket`.
+ * `sakelar` boleh diisi dari paket yang sudah dimuat `konteksUjian()`, supaya tidak ada query paket lagi.
  */
-export async function soalUntukSiswa(paketId: number, seed: number) {
+export async function soalUntukSiswa(paketId: number, seed: number, sakelar?: SakelarAcak) {
   const [paket, soal] = await Promise.all([
-    prisma.paketSoal.findUniqueOrThrow({ where: { id: paketId }, select: { acakSoal: true, acakOpsi: true } }),
-    prisma.soal.findMany({
-      where: { paketId },
-      orderBy: { nomor: 'asc' },
-      include: { opsi: { orderBy: { urutan: 'asc' } } },
-    }),
+    sakelar ?? prisma.paketSoal.findUniqueOrThrow({ where: { id: paketId }, select: { acakSoal: true, acakOpsi: true } }),
+    soalPaketTercache(paketId),
   ]);
+  // acakPerTipe() dan acakDeterministik() selalu mengembalikan array baru, dan setiap soal/opsi dipetakan ke objek
+  // baru di bawah, jadi data di cache tidak pernah ikut berubah.
   const urutan = paket.acakSoal ? acakPerTipe(soal, seed) : soal;
   return urutan.map((s, i) => {
     const opsi = s.opsi.map((o) => ({ id: o.id, teks: o.teks }));
@@ -101,10 +158,19 @@ export async function adaSoalHitungan(paketId: number) {
 }
 
 /**
- * Jumlah soal dan penanda soal hitungan untuk langkah KONFIRMASI (P3-45). Langkah itu tidak butuh isi soal,
- * jadi cukup query ringan yang berjalan paralel, bukan `soalUntukSiswa()` yang memuat semua soal dan opsi.
+ * Jumlah soal dan penanda soal hitungan untuk langkah KONFIRMASI dan ruang tunggu (P3-45). Langkah itu tidak butuh
+ * isi soal, jadi cukup query ringan yang berjalan paralel, bukan `soalUntukSiswa()` yang memuat semua soal dan opsi.
+ * Ringkasan ini sendiri tidak mengisi cache, karena ruang tunggu terjadi sebelum jam mulai, saat paket Final masih
+ * bisa dikembalikan ke Draf dan diubah guru. Bila cache soal paket ini sudah terisi (hanya oleh langkah KERJAKAN,
+ * jadi paketnya sudah terkunci permanen), ringkasan diambil dari cache tanpa query.
  */
 export async function ringkasanSoal(paketId: number) {
+  const tercache = entriCacheSegar(paketId);
+  if (tercache) {
+    // Bila query cache itu gagal, ringkasan tetap dihitung lewat query biasa di bawah.
+    const soal = await tercache.soal.catch(() => null);
+    if (soal) return { jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) };
+  }
   const [jumlahSoal, adaHitungan] = await Promise.all([prisma.soal.count({ where: { paketId } }), adaSoalHitungan(paketId)]);
   return { jumlahSoal, adaHitungan };
 }

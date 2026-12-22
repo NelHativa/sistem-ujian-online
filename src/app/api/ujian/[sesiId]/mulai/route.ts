@@ -11,8 +11,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const ctx = konteksDari(req);
     const k = await konteksUjian(Number(sesiId));
     if (k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
+    // WAKTU-05: di ruang tunggu soal belum terbuka; klien mencoba lagi saat jam mulai tiba.
+    if (k.langkah === 'MENUNGGU') throw new GalatUjian(409, 'Ujian belum dimulai. Soal terbuka otomatis tepat pada jam mulai.', 'BELUM_MULAI');
     if (k.langkah !== 'KONFIRMASI') throw new GalatUjian(409, 'Ujian tidak dapat dimulai saat ini.');
-    const kehadiran = statusKehadiran(k.sesi.mulai, k.sesi.batasTerlambatMenit, k.now);
+    // ABS-01: siswa yang sudah menunggu di ruang tunggu sebelum jam mulai tetap HADIR (Konsep Jo 15 Des 2026).
+    const kehadiran = statusKehadiran(k.sesi.mulai, k.sesi.batasTerlambatMenit, k.now, k.peserta.masukRuangTungguAt);
     await prisma.pesertaSesi.update({
       where: { id: k.peserta.id },
       data: { jamMasuk: k.now, kehadiran, perangkat: ringkasPerangkat(ctx.ua), lastSeen: k.now },

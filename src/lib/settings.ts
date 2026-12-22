@@ -4,8 +4,8 @@ export type Pengaturan = {
   namaSekolah: string;
   tahunAjaran: string;
   semester: string;
+  /** WAKTU-05: toleransi edit global. Toleransi kumpul & masuk awal diatur per sesi. */
   toleransiEditMenit: number;
-  toleransiKumpulMenit: number;
   batasTerlambatDefault: number;
   /** Fitur ganti password oleh siswa/guru/admin dan reset password oleh admin. */
   gantiPasswordAktif: boolean;
@@ -20,7 +20,6 @@ const DEFAULTS: Pengaturan = {
   tahunAjaran: '2026/2027',
   semester: 'Ganjil',
   toleransiEditMenit: 1,
-  toleransiKumpulMenit: 15,
   batasTerlambatDefault: 10,
   gantiPasswordAktif: false,
   suaraSirine: false,
@@ -35,7 +34,6 @@ export async function getPengaturan(): Promise<Pengaturan> {
     tahunAjaran: map.tahunAjaran ?? DEFAULTS.tahunAjaran,
     semester: map.semester ?? DEFAULTS.semester,
     toleransiEditMenit: Number(map.toleransiEditMenit ?? DEFAULTS.toleransiEditMenit),
-    toleransiKumpulMenit: Number(map.toleransiKumpulMenit ?? DEFAULTS.toleransiKumpulMenit),
     batasTerlambatDefault: Number(map.batasTerlambatDefault ?? DEFAULTS.batasTerlambatDefault),
     gantiPasswordAktif: map.gantiPasswordAktif != null ? map.gantiPasswordAktif === '1' : DEFAULTS.gantiPasswordAktif,
     suaraSirine: map.suaraSirine != null ? map.suaraSirine === '1' : DEFAULTS.suaraSirine,

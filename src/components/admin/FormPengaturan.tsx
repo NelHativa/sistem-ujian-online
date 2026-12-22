@@ -16,16 +16,14 @@ async function kirimPengaturan(data: Record<string, unknown>) {
 
 type PropsPengaturan = {
   edit: number;
-  kumpul: number;
   gantiPasswordAktif: boolean;
   suaraSirine: boolean;
   durasiUnggahFotoMenit: number;
 };
 
-export function FormPengaturan({ edit, kumpul, gantiPasswordAktif, suaraSirine, durasiUnggahFotoMenit }: PropsPengaturan) {
+export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUnggahFotoMenit }: PropsPengaturan) {
   const router = useRouter();
   const [e, setE] = useState(String(edit));
-  const [k, setK] = useState(String(kumpul));
   const [pesan, setPesan] = useState<string | null>(null);
   const [pw, setPw] = useState(gantiPasswordAktif);
   const [pesanPw, setPesanPw] = useState<string | null>(null);
@@ -34,7 +32,7 @@ export function FormPengaturan({ edit, kumpul, gantiPasswordAktif, suaraSirine, 
   const [pesanUjian, setPesanUjian] = useState<string | null>(null);
 
   async function simpan() {
-    setPesan(await kirimPengaturan({ toleransiEditMenit: Number(e), toleransiKumpulMenit: Number(k) }));
+    setPesan(await kirimPengaturan({ toleransiEditMenit: Number(e) }));
     router.refresh();
   }
   async function simpanUjian() {
@@ -49,17 +47,13 @@ export function FormPengaturan({ edit, kumpul, gantiPasswordAktif, suaraSirine, 
   return (
     <div className="max-w-xl space-y-4">
       <div className="kartu p-5">
-        <h2 className="font-bold">Toleransi waktu setelah jam selesai</h2>
-        <p className="mt-1 text-sm text-slate-600">Nilai yang dianjurkan: edit 1 menit, kumpul 15 menit.</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">Toleransi edit (menit)</label>
-            <input type="number" className="input" min={0} value={e} onChange={(x) => setE(x.target.value)} />
-          </div>
-          <div>
-            <label className="label">Toleransi kumpul (menit)</label>
-            <input type="number" className="input" min={1} value={k} onChange={(x) => setK(x.target.value)} />
-          </div>
+        <h2 className="font-bold">Toleransi edit setelah jam selesai</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Berlaku untuk semua sesi: setelah jam selesai, siswa masih dapat mengubah jawaban selama sekian menit. Toleransi kumpul dan masuk lebih awal diatur per sesi di halaman Pantau, di bawah token.
+        </p>
+        <div className="mt-4 max-w-xs">
+          <label className="label">Toleransi edit (menit)</label>
+          <input type="number" className="input" min={0} max={30} value={e} onChange={(x) => setE(x.target.value)} />
         </div>
         {pesan && <p className="mt-3 rounded-lg bg-navy-light p-2.5 text-sm text-navy">{pesan}</p>}
         <button className="btn-primer mt-4" onClick={simpan}>
@@ -90,7 +84,6 @@ export function FormPengaturan({ edit, kumpul, gantiPasswordAktif, suaraSirine, 
             max={120}
             step={1}
             value={durasi}
-           
             onChange={(x) => setDurasi(x.target.value)}
           />
           <p className="mt-1 text-sm text-slate-600">

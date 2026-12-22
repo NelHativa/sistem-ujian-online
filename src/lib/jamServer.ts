@@ -61,6 +61,12 @@ export function langgananJam(intervalMs: number, pendengar: () => void) {
   };
 }
 
+/**
+ * Sisa waktu `MM:SS`, atau `J:MM:SS` mulai 1 jam; negatif menjadi `00:00`.
+ * P3-27: sengaja tidak memakai `durasi()` dari `format.ts` karena keluarannya berbeda: `durasi()` menerima detik dan
+ * membulatkan (`Math.round`), sedangkan hitung mundur membulatkan ke bawah agar tidak menampilkan detik yang belum lewat;
+ * `durasi()` juga tidak punya bagian jam (3.725 detik → `62:05`, di sini `1:02:05`).
+ */
 export function formatSisa(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const j = Math.floor(s / 3600);

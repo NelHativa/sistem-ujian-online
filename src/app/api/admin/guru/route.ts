@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   try {
     const a = await aksesAdminUtama(PESAN_BUKAN_UTAMA_GURU);
     const data = normalGuru(objekBody(await req.json().catch(() => null)));
-    const guru = await prisma.guru.create({ data: { ...data, passwordHash: await bcrypt.hash(data.tglLahir, 10), harusGantiPassword: true } });
+    const guru = await prisma.guru.create({ data: { ...data, passwordHash: await bcrypt.hash(data.tglLahir, 10), passwordTeks: data.tglLahir, harusGantiPassword: true } });
     await catatLog({ kode: 'MASTER_DITAMBAH', aktorTipe: 'ADMIN', aktorId: a.admin.id, data: { entitas: 'guru', id: guru.id, nama: guru.nama }, ctx: konteksDari(req) });
     return NextResponse.json({ id: guru.id });
   } catch (e) {
