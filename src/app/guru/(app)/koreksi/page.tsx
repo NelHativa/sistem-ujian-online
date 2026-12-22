@@ -28,7 +28,7 @@ export default async function DaftarKoreksi() {
   }
   return (
     <>
-      <JudulHalaman judul="Koreksi & nilai" sub="Pilih kelas untuk mengoreksi jawaban, mengisi Nilai Akhir, dan mengekspor rekap Excel. Koreksi dibuka setelah sesi ditutup." />
+      <JudulHalaman judul="Koreksi & nilai" />
       <div className="kartu overflow-x-auto">
         <table className="tabel">
           <thead>

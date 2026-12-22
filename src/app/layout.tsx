@@ -21,7 +21,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        {children}
+        {process.env.NODE_ENV === 'development' && process.env.KOMENTAR_UI === '1' && import('./api/komentar-ui/KomentarUi').then((m) => <m.KomentarUi />)}
+      </body>
     </html>
   );
 }

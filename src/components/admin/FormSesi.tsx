@@ -49,7 +49,7 @@ export function FormSesi({
   }
 
   return (
-    <div className="kartu max-w-2xl p-5">
+    <div className="kartu p-5">
       <div className="space-y-4">
         <div>
           <label className="label">Paket soal</label>
@@ -73,7 +73,7 @@ export function FormSesi({
             </p>
           )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label">Tanggal</label>
             <input type="date" className="input" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
@@ -86,14 +86,14 @@ export function FormSesi({
             <label className="label">Jam selesai (WIB)</label>
             <input type="time" className="input" value={selesai} onChange={(e) => setSelesai(e.target.value)} />
           </div>
-        </div>
-        <div className="max-w-xs">
-          <label className="label">Batas keterlambatan (menit setelah mulai)</label>
-          <input type="number" min={0} max={120} className="input" value={batas} onChange={(e) => setBatas(e.target.value)} />
+          <div>
+            <label className="label">Batas keterlambatan (menit setelah mulai)</label>
+            <input type="number" min={0} max={120} className="input" value={batas} onChange={(e) => setBatas(e.target.value)} />
+          </div>
         </div>
         <div>
           <span className="label">Kelas peserta (tingkat {p?.tingkat})</span>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
             {kelasCocok.map((k) => (
               <label key={k.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 ${pilih.includes(k.id) ? 'border-navy bg-navy-light' : 'border-slate-200'}`}>
                 <input

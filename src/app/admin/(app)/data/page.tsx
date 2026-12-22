@@ -63,7 +63,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas. Username dan password ditampilkan apa adanya, jaga layar ini dari siswa." />
+      <JudulHalaman judul="Data master" />
       <div className="mb-3 flex flex-wrap gap-1">
         {tabs.map(([k, l]) => (
           <a key={k} href={`?tab=${k}`} className={`btn btn-kecil ${tab === k ? 'bg-navy text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
@@ -75,7 +75,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
       {siswa && (
         <div className="kartu">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 p-3">
-            <form method="get" className="flex flex-wrap items-end gap-2">
+            <form method="get" className="flex flex-wrap items-end gap-2 lg:grow">
               <input type="hidden" name="tab" value="siswa" />
               <div className="min-w-[14rem] flex-1">
                 <label className="label" htmlFor="cari-siswa">

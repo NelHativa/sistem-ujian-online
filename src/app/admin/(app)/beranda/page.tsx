@@ -40,7 +40,6 @@ export default async function BerandaAdmin() {
     <>
       <JudulHalaman
         judul="Jadwal sesi ujian"
-        sub={`Toleransi edit ${t.toleransiEditMenit} menit (semua sesi). Masuk lebih awal dan toleransi kumpul diatur per sesi di halaman Pantau.`}
         aksi={
           <Link href="/admin/sesi/baru" className="btn-primer">
             <Plus className="h-4 w-4" /> Buat sesi

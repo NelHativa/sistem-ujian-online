@@ -50,6 +50,9 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
   // WAKTU-05: "Saya siap" di ruang tunggu harus bertahan bila sinkron ulang membuat langkah berganti MENUNGGU →
   // KONFIRMASI (jam perangkat tertinggal dari server), karena komponen Konfirmasi dipasang ulang dengan key lain.
   const siapRef = useRef(false);
+  // Susunan langkah SELESAI mengikuti panel unggah yang benar-benar tampil: server tidak mengirim `adaHitungan` di
+  // langkah itu, jadi setelah halaman dimuat ulang nilainya selalu false.
+  const [panelUnggah, setPanelUnggah] = useState(false);
 
   /** Muat ulang state dari server. Hasilnya `true` bila berhasil, supaya pemanggil (mis. ruang tunggu) bisa mencoba lagi. */
   const muat = useCallback(async (): Promise<boolean> => {
@@ -127,33 +130,39 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
           onMuatUlang={muat}
         />
       );
-    case 'SELESAI':
+    case 'SELESAI': {
+      const duaKolom = data.adaHitungan || panelUnggah;
       return (
-        <Bingkai>
-          <div className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <CheckCircle2 className="h-9 w-9" />
-            </div>
-            <h1 className="mt-4 text-2xl font-bold">Jawaban telah terkirim</h1>
-            <p className="mt-1 text-slate-600">
-              {data.identitas.mapel} · {data.identitas.kelas}
-            </p>
-            {data.jamKumpul && (
-              <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                Waktu kumpul: <strong className="angka font-mono text-slate-900">{jam(data.jamKumpul, true)} WIB</strong>
+        <Bingkai lebar={duaKolom}>
+          <div className={`text-center ${duaKolom ? DUA_KOLOM : ''}`}>
+            <div>
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle2 className="h-9 w-9" />
+              </div>
+              <h1 className="mt-4 text-2xl font-bold">Jawaban telah terkirim</h1>
+              <p className="mt-1 text-slate-600">
+                {data.identitas.mapel} · {data.identitas.kelas}
               </p>
-            )}
-            {/* Jo #2: unggah foto/PDF lembar hitungan setelah selesai; tidak tampil bila paket tanpa soal hitungan. */}
-            <div className="mt-4 text-left">
-              <UnggahHitungan sesiId={sesiId} />
+              {data.jamKumpul && (
+                <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+                  Waktu kumpul: <strong className="angka font-mono text-slate-900">{jam(data.jamKumpul, true)} WIB</strong>
+                </p>
+              )}
             </div>
-            <p className="mt-3 text-xs text-slate-500">Nilai tidak ditampilkan kepada siswa. Terima kasih telah mengerjakan dengan jujur.</p>
-            <button className="btn-primer mt-6 w-full" onClick={() => router.push('/ujian')}>
-              <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
-            </button>
+            {/* Jo #2: unggah foto/PDF lembar hitungan setelah selesai; tidak tampil bila paket tanpa soal hitungan. */}
+            <div className={`mt-4 text-left ${duaKolom ? 'lg:row-span-2 lg:mt-0 lg:[&>*]:h-full' : ''}`}>
+              <UnggahHitungan sesiId={sesiId} onTampil={setPanelUnggah} />
+            </div>
+            <div>
+              <p className="mt-3 text-xs text-slate-500">Nilai tidak ditampilkan kepada siswa. Terima kasih telah mengerjakan dengan jujur.</p>
+              <button className="btn-primer mt-6 w-full" onClick={() => router.push('/ujian')}>
+                <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
+              </button>
+            </div>
           </div>
         </Bingkai>
       );
+    }
     case 'BELUM_FINAL':
       return (
         <Bingkai>
@@ -179,16 +188,30 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
   }
 }
 
-function Bingkai({ children }: { children: React.ReactNode }) {
+/** Susunan dua kolom di dalam `Bingkai lebar`. Hanya berlaku di laptop; di HP isinya tetap berurutan ke bawah. */
+const DUA_KOLOM = 'lg:grid lg:grid-cols-2 lg:gap-x-8';
+
+/**
+ * Letak bagian-bagian langkah konfirmasi di laptop, ditulis per baris (kiri kanan), supaya kedua kolom sama tinggi.
+ * Di HP letak ini tidak berlaku: urutannya identitas, tata tertib, catatan hitungan, galat, hitung mundur, tombol.
+ */
+const LETAK_KONFIRMASI = {
+  tunggu: "lg:grid-rows-[auto_auto_auto_1fr] lg:[grid-template-areas:'identitas_tatib'_'mundur_catatan'_'mundur_galat'_'mundur_tombol']",
+  hitungan: "lg:[grid-template-areas:'identitas_tatib'_'catatan_galat'_'catatan_tombol']",
+  biasa: "lg:[grid-template-areas:'identitas_tatib'_'identitas_galat'_'identitas_tombol']",
+};
+
+/** `lebar`: di laptop kartunya selebar beranda, untuk langkah yang isinya cukup dibagi dua kolom. Pesan pendek tetap sempit. */
+function Bingkai({ children, lebar = false }: { children: React.ReactNode; lebar?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50">
-      <header className="bg-gradient-to-b from-navy to-navy-dark px-4 py-3">
-        <div className="mx-auto flex max-w-xl items-center gap-2.5">
+      <header className="corak-kawung py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-2.5 px-4">
           <Lambang className="h-8 w-8" />
-          <span className="font-heading text-sm font-bold text-white">Ujian SMAS Bina Taruna</span>
+          <span className="font-heading text-sm font-bold text-white">Ujian Online Siswa</span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
+      <main className={`mx-auto w-full max-w-xl flex-1 px-4 py-6 ${lebar ? 'lg:max-w-7xl' : ''}`}>
         <div className="kartu p-5 sm:p-6" data-masuk>
           {children}
         </div>
@@ -208,9 +231,9 @@ function KartuIdentitas({ d }: { d: Data }) {
     ['Waktu', `${jam(d.waktu.mulai)} – ${jam(d.waktu.selesai)} WIB`],
   ];
   return (
-    <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+    <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 lg:flex lg:flex-1 lg:flex-col">
       {baris.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-4 px-3 py-2.5 text-sm">
+        <div key={k} className="flex justify-between gap-4 px-3 py-2.5 text-sm lg:flex-1 lg:items-center">
           <dt className="text-slate-500">{k}</dt>
           <dd className="text-right font-semibold text-slate-900">{v}</dd>
         </div>
@@ -306,21 +329,29 @@ function BelumMulai({ data, onMulai }: { data: Data; onMulai: () => Promise<bool
   useSinkronSelamaMenunggu(!habis, onMulai, data.waktu.bukaMasuk, JEDA_SINKRON_BELUM_MULAI);
   const adaRuangTunggu = data.toleransi.masukAwal > 0;
   return (
-    <Bingkai>
-      <span className="lencana bg-amber-100 text-amber-800">Belum dimulai</span>
-      <h1 className="mt-2 text-xl font-bold">{data.identitas.mapel}</h1>
-      <div className="my-6 rounded-2xl bg-navy p-6 text-center text-white">
-        <p className="text-sm text-blue-200">{adaRuangTunggu ? 'Ruang ujian dibuka dalam' : 'Ujian dimulai dalam'}</p>
-        <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
-        <p className="mt-2 text-sm text-emas">Ujian dimulai pukul {jam(data.waktu.mulai)} WIB</p>
+    <Bingkai lebar>
+      <div className={DUA_KOLOM}>
+        <div className="lg:flex lg:flex-col">
+          <div>
+            <span className="lencana bg-amber-100 text-amber-800">Belum dimulai</span>
+            <h1 className="mt-2 text-xl font-bold">{data.identitas.mapel}</h1>
+          </div>
+          <div className="my-6 rounded-2xl bg-navy p-6 text-center text-white lg:mb-0 lg:mt-4 lg:flex lg:flex-1 lg:flex-col lg:justify-center">
+            <p className="text-sm text-blue-200">{adaRuangTunggu ? 'Ruang ujian dibuka dalam' : 'Ujian dimulai dalam'}</p>
+            <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
+            <p className="mt-2 text-sm text-emas">Ujian dimulai pukul {jam(data.waktu.mulai)} WIB</p>
+          </div>
+        </div>
+        <div>
+          <KartuIdentitas d={data} />
+          <button className="btn-primer mt-5 w-full" disabled>
+            <Lock className="h-4 w-4" /> Masuk ujian
+          </button>
+          <p className="mt-2 text-center text-xs text-slate-500">
+            {adaRuangTunggu ? `Anda dapat memasukkan token ${data.toleransi.masukAwal} menit sebelum ujian dimulai (mengikuti jam server).` : 'Tombol aktif otomatis saat jam mulai (mengikuti jam server).'}
+          </p>
+        </div>
       </div>
-      <KartuIdentitas d={data} />
-      <button className="btn-primer mt-5 w-full" disabled>
-        <Lock className="h-4 w-4" /> Masuk ujian
-      </button>
-      <p className="mt-2 text-center text-xs text-slate-500">
-        {adaRuangTunggu ? `Anda dapat memasukkan token ${data.toleransi.masukAwal} menit sebelum ujian dimulai (mengikuti jam server).` : 'Tombol aktif otomatis saat jam mulai (mengikuti jam server).'}
-      </p>
     </Bingkai>
   );
 }
@@ -376,47 +407,54 @@ function MasukkanToken({ data, sesiId, onBerhasil }: { data: Data; sesiId: numbe
     }
   }
   return (
-    <Bingkai>
-      <div className="flex items-center gap-2 text-navy">
-        <KeyRound className="h-5 w-5" />
-        <span className="font-heading text-sm font-semibold">Masukkan token ujian</span>
-      </div>
-      <h1 className="mt-1 text-xl font-bold">{data.identitas.mapel}</h1>
-      <p className="mt-1 text-sm text-slate-600">Token 6 digit diumumkan oleh pengawas di ruang ujian.</p>
-      <form onSubmit={kirim} className="mt-5 space-y-4">
+    <Bingkai lebar>
+      <div className={DUA_KOLOM}>
         <div>
-          <label className="label" htmlFor="token">
-            Token
-          </label>
-          <input
-            id="token"
-            className="input text-center font-mono text-2xl tracking-[0.5em]"
-            value={token}
-            onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="••••••"
-            disabled={terkunci}
-            required
-          />
+          <div className="flex items-center gap-2 text-navy">
+            <KeyRound className="h-5 w-5" />
+            <span className="font-heading text-sm font-semibold">Masukkan token ujian</span>
+          </div>
+          <h1 className="mt-1 text-xl font-bold">{data.identitas.mapel}</h1>
+          <p className="mt-1 text-sm text-slate-600">Token 6 digit diumumkan oleh pengawas di ruang ujian.</p>
+          <div className="mt-5 hidden lg:block">
+            <KartuIdentitas d={data} />
+          </div>
         </div>
-        {galat && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
-            {galat}
-          </p>
-        )}
-        {terkunci && kunciSampai != null && (
-          <p className="text-center text-sm text-slate-600" aria-live="polite">
-            Coba lagi dalam <strong className="angka font-mono text-slate-900">{formatSisa(kunciSampai - now)}</strong>
-          </p>
-        )}
-        <button className="btn-primer w-full" disabled={proses || terkunci || token.length !== 6}>
-          {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : terkunci ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />} Lanjut
-        </button>
-        <Link href="/ujian" className="btn-garis w-full">
-          Batal
-        </Link>
-      </form>
+        <form onSubmit={kirim} className="mt-5 space-y-4 lg:mt-0 lg:flex lg:flex-col lg:justify-center lg:rounded-2xl lg:bg-slate-50 lg:p-8">
+          <div>
+            <label className="label" htmlFor="token">
+              Token
+            </label>
+            <input
+              id="token"
+              className="input text-center font-mono text-2xl tracking-[0.5em]"
+              value={token}
+              onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="••••••"
+              disabled={terkunci}
+              required
+            />
+          </div>
+          {galat && (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
+              {galat}
+            </p>
+          )}
+          {terkunci && kunciSampai != null && (
+            <p className="text-center text-sm text-slate-600" aria-live="polite">
+              Coba lagi dalam <strong className="angka font-mono text-slate-900">{formatSisa(kunciSampai - now)}</strong>
+            </p>
+          )}
+          <button className="btn-primer w-full" disabled={proses || terkunci || token.length !== 6}>
+            {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : terkunci ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />} Lanjut
+          </button>
+          <Link href="/ujian" className="btn-garis w-full">
+            Batal
+          </Link>
+        </form>
+      </div>
     </Bingkai>
   );
 }
@@ -568,79 +606,89 @@ function Konfirmasi({
     `Setelah jam selesai, Anda punya ${data.toleransi.edit} menit untuk menuntaskan jawaban, lalu jawaban terkunci dan hanya bisa dikumpulkan. Sistem mengumpulkan otomatis ${data.toleransi.kumpul} menit setelah jam selesai.`,
   ];
   return (
-    <Bingkai>
-      <span className="lencana bg-blue-100 text-navy">
-        <ShieldCheck className="h-3.5 w-3.5" /> {menunggu ? 'Token benar · Ruang tunggu' : 'Token benar'}
-      </span>
-      <h1 className="mt-2 text-xl font-bold">Periksa identitas Anda</h1>
-      <div className="mt-4">
-        <KartuIdentitas d={data} />
-      </div>
-      <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-600">
-        <Clock className="h-4 w-4" /> {data.jumlahSoal} soal · berakhir {jam(data.waktu.selesai)} WIB
-      </p>
-      <h2 className="mt-5 text-base font-bold">Tata tertib</h2>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
-        {aturan.map((a) => (
-          <li key={a}>{a}</li>
-        ))}
-      </ol>
-      {data.adaHitungan && (
-        <div className="mt-4 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <Calculator className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            <strong>Ada soal hitungan.</strong> {INSTRUKSI_HITUNGAN} Kertas coretan dikumpulkan kepada pengawas.
+    <Bingkai lebar>
+      <div className={`${DUA_KOLOM} ${LETAK_KONFIRMASI[menunggu ? 'tunggu' : data.adaHitungan ? 'hitungan' : 'biasa']}`}>
+        <div className="lg:flex lg:flex-col lg:[grid-area:identitas]">
+          <div>
+            <span className="lencana bg-blue-100 text-navy">
+              <ShieldCheck className="h-3.5 w-3.5" /> {menunggu ? 'Token benar · Ruang tunggu' : 'Token benar'}
+            </span>
+            <h1 className="mt-2 text-xl font-bold">Periksa identitas Anda</h1>
+          </div>
+          <div className="mt-4 lg:flex lg:flex-1 lg:flex-col">
+            <KartuIdentitas d={data} />
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-600">
+            <Clock className="h-4 w-4" /> {data.jumlahSoal} soal · berakhir {jam(data.waktu.selesai)} WIB
           </p>
         </div>
-      )}
-      {galat && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{galat}</p>}
-      {menunggu ? (
-        <>
-          <div className="mt-5 rounded-2xl bg-navy p-6 text-center text-white">
-            <p className="text-sm text-blue-200">Soal terbuka otomatis dalam</p>
-            <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
-            <p className="mt-2 text-sm text-emas">Pukul {jam(data.waktu.mulai)} WIB</p>
-          </div>
-          {galat ? (
-            <button className="btn-primer mt-3 w-full" onClick={muatUlang} disabled={proses}>
-              {proses && <Loader2 className="h-4 w-4 animate-spin" />} Muat ulang
-            </button>
-          ) : membuka ? (
-            <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-navy" aria-live="polite">
-              <Loader2 className="h-4 w-4 animate-spin" /> Membuka soal…
+        <div className="lg:[grid-area:tatib]">
+          <h2 className="mt-5 text-base font-bold lg:mt-0">Tata tertib</h2>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+            {aturan.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ol>
+        </div>
+        {data.adaHitungan && (
+          <div className="mt-4 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 lg:mt-5 lg:[grid-area:catatan]">
+            <Calculator className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              <strong>Ada soal hitungan.</strong> {INSTRUKSI_HITUNGAN} Kertas coretan dikumpulkan kepada pengawas.
             </p>
-          ) : siap ? (
-            <p className="mt-3 text-center text-sm font-semibold text-emerald-700">Siap. Tetap di halaman ini, soal akan terbuka sendiri.</p>
-          ) : sisa <= 0 ? (
-            // Jam mulai sudah tiba tetapi siswa belum menekan "Saya siap": soal tidak dibuka tanpa persetujuannya.
-            <button className="btn-primer mt-3 w-full text-base" onClick={mulai} disabled={proses}>
-              {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Mulai mengerjakan
+          </div>
+        )}
+        {galat && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700 lg:[grid-area:galat]">{galat}</p>}
+        {menunggu ? (
+          <>
+            <div className="mt-5 rounded-2xl bg-navy p-6 text-center text-white lg:flex lg:flex-col lg:justify-center lg:[grid-area:mundur]">
+              <p className="text-sm text-blue-200">Soal terbuka otomatis dalam</p>
+              <p className="angka mt-1 font-mono text-5xl font-bold">{formatSisa(sisa)}</p>
+              <p className="mt-2 text-sm text-emas">Pukul {jam(data.waktu.mulai)} WIB</p>
+            </div>
+            <div className="lg:mt-2 lg:self-center lg:[grid-area:tombol]">
+              {galat ? (
+                <button className="btn-primer mt-3 w-full" onClick={muatUlang} disabled={proses}>
+                  {proses && <Loader2 className="h-4 w-4 animate-spin" />} Muat ulang
+                </button>
+              ) : membuka ? (
+                <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-navy" aria-live="polite">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Membuka soal…
+                </p>
+              ) : siap ? (
+                <p className="mt-3 text-center text-sm font-semibold text-emerald-700">Siap. Tetap di halaman ini, soal akan terbuka sendiri.</p>
+              ) : sisa <= 0 ? (
+                // Jam mulai sudah tiba tetapi siswa belum menekan "Saya siap": soal tidak dibuka tanpa persetujuannya.
+                <button className="btn-primer mt-3 w-full text-base" onClick={mulai} disabled={proses}>
+                  {proses ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Mulai mengerjakan
+                </button>
+              ) : (
+                <button
+                  className="btn-garis mt-3 w-full"
+                  onClick={() => {
+                    siapkanPerangkat();
+                    setSiap();
+                  }}
+                >
+                  <ShieldCheck className="h-4 w-4" /> Saya siap
+                </button>
+              )}
+              <p className="mt-2 text-center text-xs text-slate-500">
+                {siap
+                  ? 'Jangan tutup halaman ini. Kehadiran tercatat saat soal terbuka.'
+                  : 'Menekan Saya siap atau Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat soal terbuka.'}
+              </p>
+            </div>
+          </>
+        ) : (
+          <div className="lg:self-end lg:[grid-area:tombol]">
+            <button className="btn-primer mt-5 w-full text-base" onClick={mulai} disabled={proses || membuka}>
+              {proses || membuka ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {membuka ? 'Membuka soal…' : 'Mulai mengerjakan'}
             </button>
-          ) : (
-            <button
-              className="btn-garis mt-3 w-full"
-              onClick={() => {
-                siapkanPerangkat();
-                setSiap();
-              }}
-            >
-              <ShieldCheck className="h-4 w-4" /> Saya siap
-            </button>
-          )}
-          <p className="mt-2 text-center text-xs text-slate-500">
-            {siap
-              ? 'Jangan tutup halaman ini. Kehadiran tercatat saat soal terbuka.'
-              : 'Menekan Saya siap atau Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat soal terbuka.'}
-          </p>
-        </>
-      ) : (
-        <>
-          <button className="btn-primer mt-5 w-full text-base" onClick={mulai} disabled={proses || membuka}>
-            {proses || membuka ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {membuka ? 'Membuka soal…' : 'Mulai mengerjakan'}
-          </button>
-          <p className="mt-2 text-center text-xs text-slate-500">Menekan Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat halaman soal terbuka.</p>
-        </>
-      )}
+            <p className="mt-2 text-center text-xs text-slate-500">Menekan Mulai berarti Anda menyetujui tata tertib di atas. Kehadiran tercatat saat halaman soal terbuka.</p>
+          </div>
+        )}
+      </div>
     </Bingkai>
   );
 }

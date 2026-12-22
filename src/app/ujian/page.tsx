@@ -37,12 +37,12 @@ export default async function BerandaSiswa() {
 
   return (
     <div className="min-h-dvh">
-      <header className="bg-gradient-to-b from-navy to-navy-dark text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
+      <header className="corak-kawung text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
             <Lambang className="h-9 w-9" />
             <div className="leading-tight">
-              <div className="font-heading text-sm font-bold">Ujian SMAS Bina Taruna</div>
+              <div className="font-heading text-sm font-bold">Ujian Online Siswa</div>
               <div className="text-xs text-emas">
                 {t.tahunAjaran} · Semester {t.semester}
               </div>
@@ -53,10 +53,12 @@ export default async function BerandaSiswa() {
             <TombolKeluar peran="SISWA" terang />
           </div>
         </div>
-        <div className="mx-auto max-w-3xl px-4 pb-6 pt-2">
-          <p className="text-sm text-blue-200">Selamat datang,</p>
-          <h1 className="text-2xl font-bold">{siswa.nama}</h1>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 lg:flex lg:items-end lg:justify-between lg:gap-6">
+          <div>
+            <p className="text-sm text-blue-200">Selamat datang,</p>
+            <h1 className="text-2xl font-bold">{siswa.nama}</h1>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs lg:mt-0">
             <span className="lencana bg-white/10 text-white">Kelas {siswa.kelas.nama}</span>
             <span className="lencana bg-white/10 text-white">No. Urut {siswa.noUrut}</span>
             <span className="lencana bg-white/10 font-mono text-white">{siswa.nisn ? `NISN ${siswa.nisn}` : `NIS ${siswa.nis}`}</span>
@@ -64,7 +66,7 @@ export default async function BerandaSiswa() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-6" data-masuk>
+      <main className="mx-auto max-w-7xl px-4 py-6" data-masuk>
         <div className="mb-4 flex items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold">Ujian hari ini</h2>
           <span className="text-sm text-slate-500">{tanggal(now)}</span>
@@ -75,7 +77,8 @@ export default async function BerandaSiswa() {
             Tidak ada ujian yang dijadwalkan untuk Anda hari ini.
           </div>
         )}
-        <ul className="space-y-3">
+        {/* Satu ujian memenuhi baris; dua ujian berdampingan di laptop; sisa ganjil kembali memenuhi baris. */}
+        <ul className="flex flex-wrap gap-3">
           {ujian.map((p) => {
             const fase = faseSesi(p.sesi, toleransiSesi(p.sesi, t), now);
             const sudah = !!p.jamKumpul;
@@ -88,8 +91,8 @@ export default async function BerandaSiswa() {
               paketHitungan.has(p.sesi.paketId) && statusUnggah({ jamKumpul: p.jamKumpul, selesai: p.sesi.selesai, menit: menitFoto, now }) === 'TERBUKA';
             const batasFoto = bisaUnggah ? batasUnggahFoto(p.sesi.selesai, menitFoto) : null;
             return (
-              <li key={p.id} className="kartu overflow-hidden">
-                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <li key={p.id} className="kartu flex grow basis-full flex-col overflow-hidden lg:basis-[calc(50%-6px)]">
+                <div className="flex grow flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold">{p.sesi.paket.mapel.nama}</h3>

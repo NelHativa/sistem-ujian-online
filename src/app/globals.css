@@ -117,6 +117,31 @@
   background-size: 180px 180px;
 }
 
+/* Corak batik kawung untuk header admin, guru, dan siswa, serta panel waktu di Pantau: empat kelopak lonjong per ubin yang bertemu
+   di satu titik. Coraknya di lapisan ::before supaya bisa dibuat pudar di tepi kiri dan kanan, tempat teks berada.
+   Kelopak diisi biru tua agar latar teks tidak menjadi lebih terang. SVG lokal, tanpa CDN. */
+.corak-kawung {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(to bottom, var(--navy), var(--navy-dark));
+  /* Garis emas meredup di sekitar huruf, supaya teks emas 12px tetap terbaca jelas. */
+  text-shadow: 0 0 2px var(--navy-dark), 0 0 4px var(--navy-dark), 0 0 6px var(--navy-dark);
+}
+.corak-kawung .lencana {
+  text-shadow: none;
+}
+.corak-kawung::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: var(--corak, 1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 48 48'%3E%3Cg fill='%230f2557' fill-opacity='.4' stroke='%23d4a017' stroke-opacity='.26' stroke-width='.86'%3E%3Cellipse rx='13.4' ry='7' transform='translate(12 12) rotate(45)'/%3E%3Cellipse rx='13.4' ry='7' transform='translate(36 12) rotate(-45)'/%3E%3Cellipse rx='13.4' ry='7' transform='translate(12 36) rotate(-45)'/%3E%3Cellipse rx='13.4' ry='7' transform='translate(36 36) rotate(45)'/%3E%3C/g%3E%3Cpath d='M14.3 14.3l1.6 1.6M9.7 9.7l-1.6-1.6M38.3 9.7l1.6-1.6M33.7 14.3l-1.6 1.6M14.3 33.7l1.6-1.6M9.7 38.3l-1.6 1.6M38.3 38.3l1.6 1.6M33.7 33.7l-1.6-1.6' stroke='%23d4a017' stroke-opacity='.42' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M24 21.6l2.4 2.4-2.4 2.4-2.4-2.4zM0 0h2.4L0 2.4zM48 0v2.4L45.6 0zM0 48v-2.4L2.4 48zM48 48h-2.4l2.4-2.4z' fill='%23d4a017' fill-opacity='.32'/%3E%3C/svg%3E");
+  background-position: center top;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.5), #000 40%, #000 60%, rgb(0 0 0 / 0.5));
+}
+
 /* Halaman ujian: kunci seleksi & salin (AMAN-02) */
 .mode-ujian,
 .mode-ujian * {

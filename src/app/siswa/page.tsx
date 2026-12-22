@@ -16,7 +16,7 @@ export default async function LoginSiswa() {
         placeholderId="10 digit NISN"
         labelPassword="Password"
         placeholderPassword="Tanggal lahir, mis. 20100315"
-        bantuan="Belum punya NISN? Masukkan NIS. Password adalah tanggal lahir dengan format TahunBulanTanggal (YYYYMMDD)."
+        bantuan="Hint : YYYYMMDD"
       />
     </LoginShell>
   );

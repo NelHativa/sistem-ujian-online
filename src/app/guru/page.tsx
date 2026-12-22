@@ -15,7 +15,7 @@ export default async function LoginGuru() {
         placeholderId="Nomor induk guru"
         labelPassword="Password"
         placeholderPassword="Tanggal lahir, mis. 19850412"
-        bantuan="Gunakan salah satu nomor yang terdaftar di sekolah. Password adalah tanggal lahir (YYYYMMDD)."
+        bantuan="Hint password : YYYYMMDD"
       />
     </LoginShell>
   );

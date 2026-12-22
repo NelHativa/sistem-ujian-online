@@ -1,8 +1,9 @@
 'use client';
 
-import { Loader2, Lock, LockOpen } from 'lucide-react';
+import { ChevronDown, Clock, History, Loader2, Lock, LockOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Inisial } from '@/components/Inisial';
 import { Modal } from '@/components/Modal';
 import { tanggalJam } from '@/lib/format';
 
@@ -27,6 +28,8 @@ export function PanelKunciNilai({
   const [alasan, setAlasan] = useState('');
   const [galat, setGalat] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
+  const [riwayatTerbuka, setRiwayatTerbuka] = useState(false);
+  const idRiwayat = useId();
 
   async function kirim(aksi: 'KUNCI' | 'BUKA') {
     setProses(true);
@@ -47,43 +50,54 @@ export function PanelKunciNilai({
   return (
     <div className="kartu mb-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-bold">
-            {terkunci ? <Lock className="h-4 w-4 text-emerald-700" /> : <LockOpen className="h-4 w-4 text-slate-500" />}
-            {terkunci ? 'Nilai sudah dikunci' : 'Nilai belum dikunci'}
-          </h2>
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${terkunci ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+            {terkunci ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-bold">{terkunci ? 'Nilai sudah dikunci' : 'Nilai belum dikunci'}</h2>
+            {terkunci ? (
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                {terkunci.oleh && (
+                  <span className="flex items-center gap-1.5" title="Dikunci oleh">
+                    <Inisial nama={terkunci.oleh} />
+                    <span className="sr-only">Dikunci oleh</span> {terkunci.oleh}
+                  </span>
+                )}
+                <span className="angka flex items-center gap-1.5" title="Dikunci sejak">
+                  <Clock className="h-4 w-4 text-slate-400" />
+                  <span className="sr-only">sejak</span> {tanggalJam(terkunci.sejak)}
+                </span>
+              </div>
+            ) : alasanTolak ? (
+              <p className="mt-0.5 text-sm text-amber-800">{alasanTolak}</p>
+            ) : (
+              <p className="mt-0.5 text-sm text-slate-600">Semua siswa yang mengikuti ujian sudah punya Nilai Akhir. Kunci setelah koreksi benar-benar selesai.</p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {riwayat.length > 0 && (
+            <button className="btn-garis btn-kecil" aria-expanded={riwayatTerbuka} aria-controls={idRiwayat} onClick={() => setRiwayatTerbuka((x) => !x)}>
+              <History className="h-4 w-4" /> Riwayat <span className="lencana angka bg-navy-light px-2 text-navy">{riwayat.length}</span>
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${riwayatTerbuka ? 'rotate-180' : ''}`} />
+            </button>
+          )}
           {terkunci ? (
-            <p className="mt-0.5 text-sm text-slate-600">
-              Sejak {tanggalJam(terkunci.sejak)} oleh {terkunci.oleh}. Nilai tidak bisa diubah sampai kunci dibuka.
-            </p>
-          ) : alasanTolak ? (
-            <p className="mt-0.5 text-sm text-amber-800">{alasanTolak}</p>
+            <button className="btn-garis btn-kecil" onClick={() => setModal('BUKA')}>
+              <LockOpen className="h-4 w-4" /> Buka kunci
+            </button>
           ) : (
-            <p className="mt-0.5 text-sm text-slate-600">Semua siswa yang mengikuti ujian sudah punya Nilai Akhir. Kunci setelah koreksi benar-benar selesai.</p>
+            <button className="btn-primer btn-kecil" disabled={!!alasanTolak} onClick={() => setModal('KUNCI')}>
+              <Lock className="h-4 w-4" /> Kunci nilai
+            </button>
           )}
         </div>
-        {terkunci ? (
-          <button className="btn-garis btn-kecil" onClick={() => setModal('BUKA')}>
-            <LockOpen className="h-4 w-4" /> Buka kunci
-          </button>
-        ) : (
-          <button className="btn-primer btn-kecil" disabled={!!alasanTolak} onClick={() => setModal('KUNCI')}>
-            <Lock className="h-4 w-4" /> Kunci nilai
-          </button>
-        )}
       </div>
       {riwayat.length > 0 && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-slate-600">Riwayat kunci ({riwayat.length})</summary>
-          <ul className="mt-2 space-y-1 text-slate-600">
-            {riwayat.map((r) => (
-              <li key={r.id}>
-                <span className="angka">{tanggalJam(r.waktu)}</span> · {r.kode === 'NILAI_DIKUNCI' ? 'Dikunci' : 'Dibuka'} oleh {r.oleh}
-                {r.alasan ? ` — alasan: ${r.alasan}` : ''}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <div id={idRiwayat} hidden={!riwayatTerbuka} className="mt-4 border-t border-slate-100 pt-4">
+          <LinimasaKunci riwayat={riwayat} />
+        </div>
       )}
       {modal && (
         <Modal label={modal === 'KUNCI' ? 'Kunci nilai' : 'Buka kunci nilai'} onTutup={proses ? undefined : () => setModal(null)}>
@@ -121,5 +135,36 @@ export function PanelKunciNilai({
         </Modal>
       )}
     </div>
+  );
+}
+
+/** Riwayat kunci sebagai garis waktu, terbaru di atas: titik hijau = dikunci, titik kuning = dibuka (beserta alasannya). */
+function LinimasaKunci({ riwayat }: { riwayat: Riwayat[] }) {
+  return (
+    <ol className="max-w-2xl text-sm" aria-label="Riwayat kunci nilai">
+      {riwayat.map((r) => {
+        const dikunci = r.kode === 'NILAI_DIKUNCI';
+        return (
+          <li key={r.id} className="group relative flex gap-3 pb-4 last:pb-0">
+            <span className="absolute -bottom-0.5 left-3 top-6 w-px -translate-x-1/2 bg-slate-200 group-last:hidden" />
+            <span
+              className={`relative grid h-6 w-6 shrink-0 place-items-center rounded-full ${dikunci ? 'bg-emerald-600 text-white' : 'border-2 border-amber-500 bg-white text-amber-700'}`}
+            >
+              {dikunci ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
+            </span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <strong className="font-semibold">{dikunci ? 'Dikunci' : 'Dibuka'}</strong>
+                {r.oleh && <span className="text-slate-600">{r.oleh}</span>}
+                <time dateTime={r.waktu} className="angka text-xs text-slate-500 sm:ml-auto">
+                  {tanggalJam(r.waktu)}
+                </time>
+              </div>
+              {r.alasan && <p className="mt-0.5 break-words text-slate-600">{r.alasan}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

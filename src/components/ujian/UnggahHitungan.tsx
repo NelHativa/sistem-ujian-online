@@ -43,9 +43,9 @@ function kirimFile(url: string, file: File, onProgres: (persen: number) => void)
 /**
  * Unggah foto/PDF lembar hitungan setelah ujian dikumpulkan (Jo #2).
  * Semua aturan (jendela waktu, format, ukuran, jumlah) diputuskan server; komponen ini hanya menampilkan dan memeriksa awal.
- * Tidak merender apa pun bila paket tidak punya soal hitungan.
+ * Tidak merender apa pun bila paket tidak punya soal hitungan; `onTampil` memberi tahu pemanggil apakah panelnya tampil.
  */
-export function UnggahHitungan({ sesiId }: { sesiId: number }) {
+export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?: (tampil: boolean) => void }) {
   const baseApi = `/api/ujian/${sesiId}/lampiran`;
   const [data, setData] = useState<DataUnggah | null>(null);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
@@ -67,10 +67,11 @@ export function UnggahHitungan({ sesiId }: { sesiId: number }) {
       setNow(jamServerSekarang());
       setGalatMuat(null);
       setData(j);
+      onTampil?.(j.perlu);
     } catch {
       setGalatMuat('Gagal memuat data unggah. Periksa koneksi.');
     }
-  }, [baseApi]);
+  }, [baseApi, onTampil]);
 
   useEffect(() => {
     muat();

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChartColumn, Download, FileClock, ListChecks, Paperclip, Pencil } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChartColumn, Download, FileClock, ListChecks, Paperclip, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JudulHalaman } from '@/components/StafShell';
@@ -34,7 +34,14 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
       </Link>
       <JudulHalaman
         judul={`${r.sesi.paket.mapel.nama} · ${r.kelas.nama}`}
-        sub={`${r.sesi.paket.jenisUjian} · ${tanggal(r.sesi.mulai)} · Nilai Akhir adalah nilai resmi; Nilai Saran hanya referensi.`}
+        sub={
+          <span className="flex flex-wrap gap-2 pt-1">
+            <span className="lencana bg-navy-light text-navy">{r.sesi.paket.jenisUjian}</span>
+            <span className="lencana bg-white font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
+              <CalendarDays className="h-3.5 w-3.5 text-navy" /> {tanggal(r.sesi.mulai)}
+            </span>
+          </span>
+        }
         aksi={
           <>
             <Link href={`/guru/koreksi/${sesiId}/analisis?kelas=${kelasId}`} className="btn-garis">

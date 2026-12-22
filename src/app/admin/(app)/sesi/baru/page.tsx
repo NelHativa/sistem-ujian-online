@@ -14,7 +14,7 @@ export default async function BuatSesi() {
   const t = await getPengaturan();
   return (
     <>
-      <JudulHalaman judul="Buat sesi ujian" sub="Token 6 digit dibuat otomatis setelah sesi disimpan." />
+      <JudulHalaman judul="Buat sesi ujian" />
       <FormSesi
         kelas={kelas.map((k) => ({ id: k.id, nama: k.nama, tingkat: k.tingkat, jumlah: k._count.siswa }))}
         paket={paket.map((p) => ({ id: p.id, judul: p.judul, tingkat: p.tingkat, status: p.status, guru: p.guru.nama, soal: p._count.soal }))}

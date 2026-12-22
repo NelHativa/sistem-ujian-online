@@ -30,8 +30,11 @@ export function PilihPeran() {
             <Lambang className="h-12 w-12" />
           </span>
           <div className="leading-tight">
-            <div className="font-heading font-bold text-slate-900">SMAS Bina Taruna</div>
-            <div className="text-xs text-slate-500">Sistem Ujian Online</div>
+            <div className="font-heading font-bold text-slate-900">
+              Yayasan Pendidikan <br />
+              Bina Taruna Jaya Medan
+            </div>
+            <div className="mt-0.5 text-xs text-slate-500">Sistem Ujian Online</div>
           </div>
         </div>
 

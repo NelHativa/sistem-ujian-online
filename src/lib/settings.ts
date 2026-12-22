@@ -1,4 +1,5 @@
 import { prisma } from './db';
+import { JUDUL_LOGIN_BAWAAN } from './judulLogin';
 
 export type Pengaturan = {
   namaSekolah: string;
@@ -13,6 +14,8 @@ export type Pengaturan = {
   suaraSirine: boolean;
   /** Default durasi jendela unggah foto hitungan setelah jam selesai sesi, dalam menit (Jo #2). Bisa ditimpa per sesi. */
   durasiUnggahFotoMenit: number;
+  /** Judul besar di panel kiri halaman login. */
+  judulLogin: string;
 };
 
 const DEFAULTS: Pengaturan = {
@@ -24,6 +27,7 @@ const DEFAULTS: Pengaturan = {
   gantiPasswordAktif: false,
   suaraSirine: false,
   durasiUnggahFotoMenit: 15,
+  judulLogin: JUDUL_LOGIN_BAWAAN,
 };
 
 export async function getPengaturan(): Promise<Pengaturan> {
@@ -38,6 +42,7 @@ export async function getPengaturan(): Promise<Pengaturan> {
     gantiPasswordAktif: map.gantiPasswordAktif != null ? map.gantiPasswordAktif === '1' : DEFAULTS.gantiPasswordAktif,
     suaraSirine: map.suaraSirine != null ? map.suaraSirine === '1' : DEFAULTS.suaraSirine,
     durasiUnggahFotoMenit: Number(map.durasiUnggahFotoMenit ?? DEFAULTS.durasiUnggahFotoMenit),
+    judulLogin: map.judulLogin ?? DEFAULTS.judulLogin,
   };
 }
 

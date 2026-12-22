@@ -7,7 +7,7 @@ export function PilihPengawas({ guru, pilih, onUbah }: { guru: GuruPilihan[]; pi
   return (
     <div>
       <span className="label">Guru pengawas</span>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-2">
         {guru.map((g) => (
           <label key={g.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 ${pilih.includes(g.id) ? 'border-navy bg-navy-light' : 'border-slate-200'}`}>
             <input
@@ -24,7 +24,6 @@ export function PilihPengawas({ guru, pilih, onUbah }: { guru: GuruPilihan[]; pi
         ))}
         {!guru.length && <p className="text-sm text-slate-500">Belum ada data guru.</p>}
       </div>
-      <p className="mt-1.5 text-xs text-slate-500">Pengawas dapat memantau peserta, melihat token, mereset login siswa, dan mengisi berita acara. Pengawas tidak dapat melihat atau mengubah soal.</p>
     </div>
   );
 }
