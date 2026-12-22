@@ -3,11 +3,14 @@
 import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { TeksKaya } from '@/components/TeksKaya';
 
 type Baris = { baris: number; tipe: string; teks: string; kunci: string; bobot: string; masalah: string[]; valid: boolean };
 type Pratinjau = { baris: Baris[]; valid: number };
+/** Balasan route impor: pratinjau saat `simpan` kosong, ringkasan hasil saat `simpan=1`. */
+type BalasanImpor = Pratinjau & { jumlah: number; dilewati: number };
 
 /** Impor soal dari templat Excel: unggah → pratinjau pemeriksaan per baris → simpan soal yang lolos (baris bermasalah dilewati). */
 export function ImporSoal({ paketId }: { paketId: number }) {
@@ -33,12 +36,11 @@ export function ImporSoal({ paketId }: { paketId: number }) {
     if (simpan) fd.append('simpan', '1');
     setProses(simpan ? 'simpan' : 'periksa');
     setGalat(null);
-    const r = await fetch(`/api/guru/paket/${paketId}/impor`, { method: 'POST', body: fd }).catch(() => null);
-    const j = await r?.json().catch(() => null);
+    const r = await kirimJson<BalasanImpor>(`/api/guru/paket/${paketId}/impor`, 'POST', fd);
     setProses(null);
-    if (!r?.ok) return setGalat(j?.pesan ?? 'Gagal memproses berkas. Periksa koneksi lalu coba lagi.');
-    if (!simpan) return setPratinjau(j);
-    setSelesai({ jumlah: j.jumlah, dilewati: j.dilewati });
+    if (!r.ok) return setGalat(r.pesan);
+    if (!simpan) return setPratinjau(r.isi);
+    setSelesai({ jumlah: r.isi.jumlah, dilewati: r.isi.dilewati });
     router.refresh();
   }
 

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
-import { GalatApi } from '../src/lib/guruApi';
+import { GalatApi } from '../src/lib/galatApi';
 import {
   aktifDariInput,
   idDariUrl,

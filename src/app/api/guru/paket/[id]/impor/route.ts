@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesPaket, jawabGalatApi } from '@/lib/guruApi';
+import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
+import { aksesPaket } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { bacaFileSoal } from '@/lib/imporSoal';
 import { catatLog, konteksDari } from '@/lib/log';
 import { kunciBarisPaket } from '@/lib/paket';
@@ -16,7 +18,7 @@ const MAKS_UKURAN = 5 * 1024 * 1024;
  */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Paket tidak ditemukan.');
     const { guru } = await aksesPaket(id, true);
     const form = await req.formData().catch(() => null);
     const berkas = form?.get('berkas');

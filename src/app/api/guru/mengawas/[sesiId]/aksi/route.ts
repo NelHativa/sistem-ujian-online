@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { aturDurasiUnggah, resetLoginPeserta, type PelakuSesi } from '@/lib/aksiSesi';
 import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { idDariUrl } from '@/lib/idParam';
 import { konteksDari } from '@/lib/log';
 import { aksesSesiPengawas } from '@/lib/pengawas';
 
@@ -10,7 +11,7 @@ import { aksesSesiPengawas } from '@/lib/pengawas';
  */
 export async function POST(req: Request, { params }: { params: Promise<{ sesiId: string }> }) {
   try {
-    const { guru, sesi } = await aksesSesiPengawas(Number((await params).sesiId));
+    const { guru, sesi } = await aksesSesiPengawas(idDariUrl((await params).sesiId, 'Sesi tidak ditemukan.'));
     const b = await bacaBodyJson(req);
     const pelaku: PelakuSesi = { aktor: { aktorTipe: 'GURU', aktorId: guru.id, ctx: konteksDari(req) }, nama: { pengawas: guru.nama } };
 

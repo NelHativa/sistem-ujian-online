@@ -1,4 +1,5 @@
-import { aksesGuru, jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru } from '@/lib/guruApi';
 import { buatTemplatSoal } from '@/lib/imporSoal';
 
 /** Templat Excel untuk impor soal (lembar Soal, Petunjuk, Contoh). */

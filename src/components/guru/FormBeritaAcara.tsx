@@ -3,6 +3,7 @@
 import { FileText, Loader2, Lock, Printer, RefreshCw, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { BATAS_CATATAN, BATAS_RUANG, kelompokPerKelas, LABEL_STATUS_BA, RekapKehadiran } from '@/lib/beritaAcara';
 import { AMBANG_PELANGGARAN_BERAT } from '@/lib/kunciLayar';
@@ -40,13 +41,8 @@ export function FormBeritaAcara({ sesiId }: { sesiId: number }) {
     setProses(true);
     setPesan(null);
     try {
-      const r = await fetch(`/api/guru/mengawas/${sesiId}/berita-acara`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ruang, catatan, final }),
-      });
-      const j = await r.json();
-      setPesan({ ok: r.ok, teks: j.pesan ?? (r.ok ? 'Tersimpan.' : 'Gagal menyimpan.') });
+      const r = await kirimJson<{ pesan?: string }>(`/api/guru/mengawas/${sesiId}/berita-acara`, 'PUT', { ruang, catatan, final });
+      setPesan(r.ok ? { ok: true, teks: r.isi.pesan ?? 'Tersimpan.' } : { ok: false, teks: r.pesan });
       if (r.ok) setKonfirmasi(false);
       await muat(false);
     } finally {

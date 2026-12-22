@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { alasanTolakFinal, alasanTolakSimpan, BATAS_CATATAN, BATAS_RUANG, parseRekap, rekapKehadiran } from '@/lib/beritaAcara';
 import { prisma } from '@/lib/db';
 import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { idDariUrl } from '@/lib/idParam';
 import { catatLog, konteksDari } from '@/lib/log';
 import { dataPantau } from '@/lib/pantau';
 import { aksesSesiPengawas } from '@/lib/pengawas';
@@ -20,7 +21,7 @@ async function rekapTerkini(sesiId: number) {
 /** Berita acara sesi. Rekap kehadiran selalu dihitung server; setelah final, rekap yang tersimpan dipakai. */
 export async function GET(_req: Request, { params }: Params) {
   try {
-    const { sesi } = await aksesSesiPengawas(Number((await params).sesiId));
+    const { sesi } = await aksesSesiPengawas(idDariUrl((await params).sesiId, 'Sesi tidak ditemukan.'));
     const ba = sesi.beritaAcara;
     const rekap = ba?.status === 'FINAL' ? parseRekap(ba.rekap) : await rekapTerkini(sesi.id);
     return NextResponse.json({
@@ -40,7 +41,7 @@ export async function GET(_req: Request, { params }: Params) {
 /** Simpan draf (ruang & catatan) atau finalkan (`{ final: true }`). Final mengunci berita acara. */
 export async function PUT(req: Request, { params }: Params) {
   try {
-    const { guru, sesi } = await aksesSesiPengawas(Number((await params).sesiId));
+    const { guru, sesi } = await aksesSesiPengawas(idDariUrl((await params).sesiId, 'Sesi tidak ditemukan.'));
     const b = await bacaBodyJson(req);
     const statusLama = sesi.beritaAcara?.status ?? 'DRAF';
     const tolakSimpan = alasanTolakSimpan(statusLama);

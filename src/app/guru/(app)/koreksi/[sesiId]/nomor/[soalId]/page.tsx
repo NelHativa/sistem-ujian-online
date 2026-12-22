@@ -8,6 +8,7 @@ import { nomorLayarSiswa } from '@/lib/acak';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { idSah } from '@/lib/idParam';
 import { daftarTeks } from '@/lib/kolomJson';
 import { kunciNilaiKelas } from '@/lib/kunciNilai';
 import { lampiranPeserta, type LampiranTampil } from '@/lib/lampiranHitungan';
@@ -29,6 +30,7 @@ export default async function KoreksiNomor({
   const { sesiId: idSesi, soalId: idSoal } = await params;
   const sesiId = Number(idSesi);
   const kelasId = Number((await searchParams).kelas);
+  if (!idSah(sesiId)) notFound();
   const sesi = await prisma.sesiUjian.findUnique({
     where: { id: sesiId },
     include: { paket: { include: { soal: { where: { tipe: 'ESAI' }, orderBy: { nomor: 'asc' } } } } },

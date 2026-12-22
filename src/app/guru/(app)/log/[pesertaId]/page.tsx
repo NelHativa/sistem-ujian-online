@@ -6,11 +6,13 @@ import { LogTimeline } from '@/components/LogTimeline';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { idSah } from '@/lib/idParam';
 import { lampiranPeserta } from '@/lib/lampiranHitungan';
 
 export default async function LogGuru({ params }: { params: Promise<{ pesertaId: string }> }) {
   const { guru } = await wajibGuru();
   const id = Number((await params).pesertaId);
+  if (!idSah(id)) notFound();
   const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { sesi: { include: { paket: true } } } });
   // Guru hanya melihat log siswa yang diajarnya (LOG-05).
   if (!p || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) notFound();

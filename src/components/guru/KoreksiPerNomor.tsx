@@ -3,6 +3,7 @@
 import { Calculator, Check, Loader2, Lock, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { kirimData } from '@/components/kirimData';
 import { DaftarLampiran, type Lampiran } from '@/components/LampiranHitungan';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
@@ -62,14 +63,9 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
     setGalat((g) => ({ ...g, [pesertaId]: null }));
     if (poin === tersimpan[pesertaId]) return;
     setMenyimpan((m) => ({ ...m, [pesertaId]: true }));
-    const r = await fetch(`/api/guru/nilai/${pesertaId}/esai/${soal.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ poin }),
-    }).catch(() => null);
-    const j = await r?.json().catch(() => null);
+    const pesan = await kirimData(`/api/guru/nilai/${pesertaId}/esai/${soal.id}`, 'PUT', { poin });
     setMenyimpan((m) => ({ ...m, [pesertaId]: false }));
-    if (!r?.ok) return setGalat((g) => ({ ...g, [pesertaId]: j?.pesan ?? 'Gagal menyimpan. Periksa koneksi lalu coba lagi.' }));
+    if (pesan) return setGalat((g) => ({ ...g, [pesertaId]: pesan }));
     setTersimpan((t) => ({ ...t, [pesertaId]: poin }));
   }
 

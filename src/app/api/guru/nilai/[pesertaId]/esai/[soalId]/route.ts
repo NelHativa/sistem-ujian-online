@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { PESAN_RINCIAN_DIHAPUS } from '@/lib/aturanPurge';
 import { prisma } from '@/lib/db';
-import { aksesGuru, jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { kunciNilaiKelas, kunciRincianSesi, PESAN_NILAI_TERKUNCI } from '@/lib/kunciNilai';
 import { konteksDari, tulisLog } from '@/lib/log';
 import { gantiPoinEsai, validasiPoinEsai } from '@/lib/penilaian';
@@ -17,7 +19,8 @@ export async function PUT(req: Request, { params }: Ctx) {
   try {
     const { guru } = await aksesGuru();
     const { pesertaId, soalId } = await params;
-    const id = Number(pesertaId);
+    const id = idDariUrl(pesertaId, 'Peserta tidak ditemukan.');
+    const idSoal = idDariUrl(soalId, 'Soal tidak ditemukan.');
     const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { sesi: { include: { paket: true } } } });
     // Hak & syarat sama dengan simpan nilai per siswa (PUT /api/guru/nilai/[pesertaId]).
     if (!p || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) {
@@ -26,7 +29,7 @@ export async function PUT(req: Request, { params }: Ctx) {
     if (!p.sesi.ditutupAt) return NextResponse.json({ pesan: 'Koreksi dibuka setelah sesi ditutup.' }, { status: 409 });
     if (p.sesi.rincianDihapusAt) return NextResponse.json({ pesan: PESAN_RINCIAN_DIHAPUS }, { status: 409 });
     if (await kunciNilaiKelas(p.sesi, p.kelasId)) return NextResponse.json({ pesan: PESAN_NILAI_TERKUNCI }, { status: 409 });
-    const soal = await prisma.soal.findFirst({ where: { id: Number(soalId), paketId: p.sesi.paketId, tipe: 'ESAI' } });
+    const soal = await prisma.soal.findFirst({ where: { id: idSoal, paketId: p.sesi.paketId, tipe: 'ESAI' } });
     if (!soal) return NextResponse.json({ pesan: 'Soal esai tidak ditemukan di paket ini.' }, { status: 404 });
     const b = await req.json().catch(() => null);
     const v = validasiPoinEsai(b?.poin, soal.bobot);

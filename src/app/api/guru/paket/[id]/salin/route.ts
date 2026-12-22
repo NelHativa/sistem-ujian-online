@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { mengajarMapel } from '@/lib/aturanPenugasan';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
-import { aksesGuru, jawabGalatApi } from '@/lib/guruApi';
+import { jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { daftarTeks } from '@/lib/kolomJson';
 import { catatLog, konteksDari } from '@/lib/log';
 
@@ -16,7 +18,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(req: Request, { params }: Ctx) {
   try {
     const { guru } = await aksesGuru();
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Paket tidak ditemukan.');
     const sumber = await prisma.paketSoal.findUnique({
       where: { id },
       include: { soal: { include: { opsi: { orderBy: { urutan: 'asc' } } }, orderBy: { nomor: 'asc' } } },

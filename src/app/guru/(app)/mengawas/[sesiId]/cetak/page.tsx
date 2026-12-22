@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BeritaAcaraCetak } from '@/components/BeritaAcaraCetak';
 import { wajibGuru } from '@/lib/auth';
+import { idSah } from '@/lib/idParam';
 import { dataCetakBeritaAcara, sesiDiawasi } from '@/lib/pengawas';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function CetakBeritaAcaraGuru({ params }: { params: Promise<{ sesiId: string }> }) {
   const { guru } = await wajibGuru();
   const id = Number((await params).sesiId);
-  if (!(await sesiDiawasi(id, guru.id))) notFound();
+  if (!idSah(id) || !(await sesiDiawasi(id, guru.id))) notFound();
   const d = await dataCetakBeritaAcara(id);
   if (!d) notFound();
   return (

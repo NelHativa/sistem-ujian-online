@@ -9,6 +9,7 @@ import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { angkaDesimal, desimal2, LABEL_TIPE_SOAL } from '@/lib/format';
+import { idSah } from '@/lib/idParam';
 import { rekapKelas } from '@/lib/rekap';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,7 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
   const { guru } = await wajibGuru();
   const sesiId = Number((await params).sesiId);
   const kelasId = Number((await searchParams).kelas);
+  if (!idSah(sesiId)) notFound();
   const sesi = await prisma.sesiUjian.findUnique({ where: { id: sesiId }, include: { paket: true } });
   // Akses sama dengan daftar koreksi kelas: sesi sudah ditutup dan guru mengajar mapel ini di kelas tersebut.
   if (!sesi || !sesi.ditutupAt || !mengampuKelas(guru.penugasan, kelasId, sesi.paket.mapelId)) notFound();

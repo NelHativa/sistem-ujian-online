@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { parseRekap } from './beritaAcara';
 import { prisma } from './db';
-import { GalatApi, aksesGuru } from './guruApi';
+import { GalatApi } from './galatApi';
+import { aksesGuru } from './guruApi';
 import { bilanganUnik } from './validasiSesi';
 
 const includeSesi = {

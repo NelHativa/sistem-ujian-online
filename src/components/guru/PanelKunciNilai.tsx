@@ -4,6 +4,7 @@ import { ChevronDown, Clock, History, Loader2, Lock, LockOpen } from 'lucide-rea
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { Inisial } from '@/components/Inisial';
+import { kirimData } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { tanggalJam } from '@/lib/format';
 
@@ -34,14 +35,9 @@ export function PanelKunciNilai({
   async function kirim(aksi: 'KUNCI' | 'BUKA') {
     setProses(true);
     setGalat(null);
-    const r = await fetch('/api/guru/nilai/kunci', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sesiId, kelasId, aksi, alasan }),
-    }).catch(() => null);
-    const j = await r?.json().catch(() => null);
+    const pesan = await kirimData('/api/guru/nilai/kunci', 'POST', { sesiId, kelasId, aksi, alasan });
     setProses(false);
-    if (!r?.ok) return setGalat(j?.pesan ?? 'Gagal menyimpan. Periksa koneksi lalu coba lagi.');
+    if (pesan) return setGalat(pesan);
     setModal(null);
     setAlasan('');
     router.refresh();

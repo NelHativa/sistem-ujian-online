@@ -3,8 +3,11 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import type { Peran } from '@/lib/auth';
 import { panjangMinPassword, validasiPasswordBaru } from '@/lib/password';
+
+const PESAN_JARINGAN = 'Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi.';
 
 /** Form ganti password yang wajib diisi sebelum akun bisa dipakai (akun direset admin, atau ditandai secara manual). */
 export function FormWajibGantiPassword({ peran, tujuan }: { peran: Peran; tujuan: string }) {
@@ -23,17 +26,11 @@ export function FormWajibGantiPassword({ peran, tujuan }: { peran: Peran; tujuan
     if (salah) return setGalat(salah);
     setProses(true);
     try {
-      const r = await fetch('/api/akun/password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ peran, passwordLama: lama, passwordBaru: baru }),
-      });
-      const j = await r.json();
-      if (!r.ok) return setGalat(j.pesan ?? 'Gagal mengganti password.');
+      // P3-18: route ini selalu membalas `pesan` untuk galat (jawabGalatApi), jadi cadangan 'Gagal mengganti password.' memang tidak pernah tampil.
+      const r = await kirimJson('/api/akun/password', 'POST', { peran, passwordLama: lama, passwordBaru: baru });
+      if (!r.ok) return setGalat(r.hilang ? PESAN_JARINGAN : r.pesan);
       router.replace(tujuan);
       router.refresh();
-    } catch {
-      setGalat('Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi.');
     } finally {
       setProses(false);
     }

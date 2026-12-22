@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GalatApi } from '../src/lib/guruApi';
+import { GalatApi } from '../src/lib/galatApi';
 import {
   BATAS_BARIS_IMPOR,
   barisTerisi,

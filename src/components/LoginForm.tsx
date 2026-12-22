@@ -3,7 +3,10 @@
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import { Captcha, CaptchaHandle } from './Captcha';
+
+const PESAN_JARINGAN = 'Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi.';
 
 type Props = {
   peran: 'SISWA' | 'GURU' | 'ADMIN';
@@ -30,22 +33,15 @@ export function LoginForm(p: Props) {
     setProses(true);
     setGalat(null);
     try {
-      const r = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ peran: p.peran, id, password: pw, captcha, captchaId }),
-      });
-      const j = await r.json();
+      // P3-18: `hilang` (jaringan putus atau balasan sukses bukan JSON) tetap memakai pesan lama dan memuat ulang captcha.
+      const r = await kirimJson<{ tujuan: string }>('/api/auth/login', 'POST', { peran: p.peran, id, password: pw, captcha, captchaId });
       if (!r.ok) {
-        setGalat(j.pesan ?? 'Login gagal.');
+        setGalat(r.hilang ? PESAN_JARINGAN : r.pesan);
         capRef.current?.muatUlang();
         return;
       }
-      router.replace(j.tujuan);
+      router.replace(r.isi.tujuan);
       router.refresh();
-    } catch {
-      setGalat('Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi.');
-      capRef.current?.muatUlang();
     } finally {
       setProses(false);
     }

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, FileDown, Imag
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimData, kirimJson } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
@@ -45,11 +46,11 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
     setAtur((a) => ({ ...a, [kunci]: aktif }));
     setSimpanAtur(true);
     const aksi = kunci === 'acakSoal' ? 'ACAK_SOAL' : 'PGK_PARSIAL';
-    const r = await fetch(`/api/guru/paket/${paket.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi, aktif }) });
+    const r = await kirimJson(`/api/guru/paket/${paket.id}`, 'PATCH', { aksi, aktif });
     setSimpanAtur(false);
     if (!r.ok) {
       setAtur((a) => ({ ...a, [kunci]: !aktif }));
-      setGalat((await r.json().catch(() => null))?.pesan ?? 'Gagal menyimpan pengaturan paket.');
+      setGalat(r.pesan);
       return;
     }
     router.refresh();
@@ -57,12 +58,12 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
 
   async function ubahStatus(aksi: 'FINAL' | 'DRAF') {
     setGalat(null);
-    const r = await fetch(`/api/guru/paket/${paket.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi }) });
-    const j = await r.json();
+    const r = await kirimJson(`/api/guru/paket/${paket.id}`, 'PATCH', { aksi });
     setKonfirmasi(null);
     if (!r.ok) {
-      setGalat(j.pesan);
-      setMasalah(j.masalah ?? []);
+      setGalat(r.pesan);
+      // Balasan galat finalisasi membawa daftar masalah validasi (validasiPaket()).
+      setMasalah((r.isi as { masalah?: string[] } | undefined)?.masalah ?? []);
       return;
     }
     setMasalah([]);
@@ -70,8 +71,8 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
   }
   async function hapus(s: SoalEdit) {
     if (!confirm(`Hapus soal nomor ${s.nomor}?`)) return;
-    const r = await fetch(`/api/guru/soal/${s.id}`, { method: 'DELETE' });
-    if (!r.ok) setGalat((await r.json()).pesan);
+    const pesan = await kirimData(`/api/guru/soal/${s.id}`, 'DELETE');
+    if (pesan) setGalat(pesan);
     router.refresh();
   }
 

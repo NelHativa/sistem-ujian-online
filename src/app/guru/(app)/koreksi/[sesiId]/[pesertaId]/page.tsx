@@ -7,6 +7,7 @@ import { nomorLayarSiswa } from '@/lib/acak';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { idSah } from '@/lib/idParam';
 import { daftarTeks, poinEsaiDariJson } from '@/lib/kolomJson';
 import { kunciNilaiKelas } from '@/lib/kunciNilai';
 import { lampiranPeserta } from '@/lib/lampiranHitungan';
@@ -24,10 +25,11 @@ export default async function Koreksi({
   searchParams: Promise<{ kelas?: string; dari?: string }>;
 }) {
   const { guru } = await wajibGuru();
-  const { pesertaId } = await params;
+  const id = Number((await params).pesertaId);
+  if (!idSah(id)) notFound();
   const sp = await searchParams;
   const p = await prisma.pesertaSesi.findUnique({
-    where: { id: Number(pesertaId) },
+    where: { id },
     include: {
       siswa: true,
       kelas: true,
@@ -38,6 +40,7 @@ export default async function Koreksi({
   });
   if (!p || !p.sesi.ditutupAt || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) notFound();
   const dari = Number(sp.dari ?? p.sesiId);
+  if (!idSah(dari)) notFound(); // P3-15: `dari` dipakai untuk pesertaKelas() ke Prisma
   if (p.sesi.rincianDihapusAt) {
     return <RincianDihapus href={`/guru/koreksi/${dari}?kelas=${p.kelasId}`} kelas={p.kelas.nama} keterangan={`${p.siswa.nama} · Nilai Akhir ${p.nilai?.nilaiAkhir ?? '—'}`} />;
   }

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
-import { GalatApi as GalatLama, jawabGalatApi as jawabLama } from '@/lib/guruApi';
 import { idDariUrl } from '@/lib/idParam';
 
-describe('galatApi (P3-19)', () => {
-  it('guruApi me-re-export kelas dan fungsi yang sama, jadi import lama tetap jalan', () => {
-    expect(GalatLama).toBe(GalatApi);
-    expect(jawabLama).toBe(jawabGalatApi);
+describe('galatApi (P3-19, P3-54)', () => {
+  it('guruApi tidak lagi me-re-export galat (P3-54): satu alamat impor, yaitu galatApi.ts', async () => {
+    const guruApi: Record<string, unknown> = await import('@/lib/guruApi');
+    expect(guruApi.GalatApi).toBeUndefined();
+    expect(guruApi.jawabGalatApi).toBeUndefined();
+    expect(guruApi.bacaBodyJson).toBeUndefined();
   });
 
   it('jawabGalatApi memetakan GalatApi ke statusnya dan galat lain ke 500', async () => {

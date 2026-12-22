@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { mengampuKelas } from '@/lib/aturanPenugasan';
 import { PESAN_RINCIAN_DIHAPUS } from '@/lib/aturanPurge';
 import { prisma } from '@/lib/db';
-import { aksesGuru, bacaBodyJson, jawabGalatApi } from '@/lib/guruApi';
+import { bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { kunciNilaiKelas, kunciRincianSesi, PESAN_NILAI_TERKUNCI } from '@/lib/kunciNilai';
 import { konteksDari, tulisLog } from '@/lib/log';
 import { validasiNilaiAkhir } from '@/lib/penilaian';
@@ -11,7 +13,7 @@ import { validasiNilaiAkhir } from '@/lib/penilaian';
 export async function PUT(req: Request, { params }: { params: Promise<{ pesertaId: string }> }) {
   try {
     const { guru } = await aksesGuru();
-    const id = Number((await params).pesertaId);
+    const id = idDariUrl((await params).pesertaId, 'Peserta tidak ditemukan.');
     const p = await prisma.pesertaSesi.findUnique({ where: { id }, include: { nilai: true, sesi: { include: { paket: { include: { soal: true } } } } } });
     if (!p || !mengampuKelas(guru.penugasan, p.kelasId, p.sesi.paket.mapelId)) {
       return NextResponse.json({ pesan: 'Tidak berhak menilai siswa ini.' }, { status: 403 });

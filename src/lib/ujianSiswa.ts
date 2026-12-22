@@ -86,8 +86,9 @@ type SoalPaket = Awaited<ReturnType<typeof muatSoalPaket>>;
  * Cache soal mentah per paket di memori proses, untuk GET langkah KERJAKAN. Di jam mulai ratusan siswa memuat soal
  * hampir serentak, dan tanpa cache setiap permintaan memuat semua soal dan opsi dari DB.
  * Aman karena siswa baru sampai KERJAKAN setelah sesi dimulai, dan paket terkunci permanen setelah sesi pertama
- * yang memakainya dimulai (`paketTerkunci()`): soal, opsi, dan status Draf tidak bisa diubah lagi. Sama seperti cache
- * di route `jawaban` (Jo #8). Kalau suatu saat soal bisa diubah setelah sesi dimulai, cache ini harus dibuang.
+ * yang memakainya dimulai (`paketTerkunci()`): soal, opsi, dan status Draf tidak bisa diubah lagi. Route `jawaban`
+ * juga membaca cache ini lewat `soalRingkasPaket()` untuk memvalidasi jawaban (Jo #8, P3-53), jadi satu paket hanya
+ * memicu satu query per 5 menit. Kalau suatu saat soal bisa diubah setelah sesi dimulai, cache ini harus dibuang.
  * Yang disimpan adalah Promise, jadi permintaan serentak saat cache kosong hanya memicu satu query. Isi cache tidak
  * pernah diubah: pengacakan per siswa selalu menghasilkan array dan objek baru.
  * Setelah `dev:reset` (id paket bisa terpakai ulang), server memang wajib dimatikan dulu, jadi cache ikut kosong.
@@ -114,6 +115,35 @@ function soalPaketTercache(paketId: number) {
     if (cacheSoalPaket.get(paketId) === entri) cacheSoalPaket.delete(paketId);
   });
   return soal;
+}
+
+export type SoalRingkas = { id: number; tipe: string; opsiIds: Set<number> };
+
+/** Ringkasan per soal, dibuat sekali per daftar soal yang dimuat (daftar cache tidak pernah diubah). */
+const ringkasanPerDaftar = new WeakMap<SoalPaket, Map<number, SoalRingkas>>();
+
+function ringkasPerSoal(daftar: SoalPaket) {
+  let hasil = ringkasanPerDaftar.get(daftar);
+  if (!hasil) {
+    hasil = new Map(daftar.map((s) => [s.id, { id: s.id, tipe: s.tipe, opsiIds: new Set(s.opsi.map((o) => o.id)) }]));
+    ringkasanPerDaftar.set(daftar, hasil);
+  }
+  return hasil;
+}
+
+/**
+ * Ringkasan soal paket (tipe dan id opsi) untuk validasi jawaban di route `jawaban` (P3-53). Memakai cache yang sama
+ * dengan GET KERJAKAN, jadi tidak ada query tambahan. Bila ada `soalId` yang tidak ada di daftar (mis. setelah data
+ * pengembangan di-reset), entri cache paket ini dibuang dan daftar dimuat sekali lagi. Bila id itu tetap tidak ada,
+ * map dikembalikan apa adanya, dan route yang menolak id tersebut.
+ */
+export async function soalRingkasPaket(paketId: number, soalIds: number[]): Promise<Map<number, SoalRingkas>> {
+  const muat = soalPaketTercache(paketId);
+  const ringkas = ringkasPerSoal(await muat);
+  if (soalIds.every((id) => ringkas.has(id))) return ringkas;
+  // Hanya entri yang kita baca ini yang dibuang, supaya muatan baru dari permintaan lain tidak ikut hilang.
+  if (cacheSoalPaket.get(paketId)?.soal === muat) cacheSoalPaket.delete(paketId);
+  return ringkasPerSoal(await soalPaketTercache(paketId));
 }
 
 export type SakelarAcak = { acakSoal: boolean; acakOpsi: boolean };

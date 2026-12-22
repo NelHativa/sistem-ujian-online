@@ -11,6 +11,7 @@ import { prisma } from '@/lib/db';
 import { idInduk, kunciNilaiKelas, riwayatKunci } from '@/lib/kunciNilai';
 import { jumlahLampiran } from '@/lib/lampiranHitungan';
 import { angkaDesimal, jam, LABEL_CARA_KUMPUL, LABEL_KEHADIRAN, tanggal } from '@/lib/format';
+import { idSah } from '@/lib/idParam';
 import { pelanggaranBerat } from '@/lib/kunciLayar';
 import { rekapKelas } from '@/lib/rekap';
 
@@ -18,6 +19,7 @@ export default async function PesertaKelas({ params, searchParams }: { params: P
   const { guru } = await wajibGuru();
   const sesiId = Number((await params).sesiId);
   const kelasId = Number((await searchParams).kelas);
+  if (!idSah(sesiId)) notFound();
   const sesi = await prisma.sesiUjian.findUnique({ where: { id: sesiId }, include: { paket: true } });
   if (!sesi || !sesi.ditutupAt || !mengampuKelas(guru.penugasan, kelasId, sesi.paket.mapelId)) notFound();
   // P3-47: rekap, status kunci, dan riwayat kunci dimuat bersamaan; daftar esai diambil dari soal rekap.

@@ -4,9 +4,6 @@ import { GalatApi } from './galatApi';
 import { paketMilikGuru } from './paket';
 import { namaAman } from './unggahan';
 
-// P3-19: GalatApi dan jawabGalatApi pindah ke galatApi.ts; di-re-export supaya import lama tetap jalan.
-export { GalatApi, bacaBodyJson, jawabGalatApi } from './galatApi';
-
 /**
  * Penjaga API guru (P3-17): guru aktif yang sudah login dan tidak sedang wajib ganti password (Raka #16).
  * Semua route `api/guru/**` memakai ini, langsung atau lewat aksesPaket()/aksesSesiPengawas(); jangan memanggil guruLogin() sendiri.

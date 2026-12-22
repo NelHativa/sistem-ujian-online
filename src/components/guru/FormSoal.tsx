@@ -2,6 +2,7 @@
 
 import { Calculator, Check, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
 import { EditorTeksKaya, InputTeksKaya } from './EditorTeksKaya';
@@ -79,12 +80,9 @@ export function FormSoal({
     try {
       const fd = new FormData();
       fd.append('berkas', f);
-      const r = await fetch('/api/unggah', { method: 'POST', body: fd });
-      const j = await r.json();
-      if (!r.ok) return setGalat(j.pesan);
-      setGambar((g) => [...g, j.nama]);
-    } catch {
-      setGalat('Gagal mengunggah gambar.');
+      const r = await kirimJson<{ nama: string }>('/api/unggah', 'POST', fd);
+      if (!r.ok) return setGalat(r.pesan);
+      setGambar((g) => [...g, r.isi.nama]);
     } finally {
       setUnggah(false);
     }
@@ -93,13 +91,16 @@ export function FormSoal({
     setSimpan(true);
     setGalat(null);
     try {
-      const r = await fetch(awal ? `/api/guru/soal/${awal.id}` : `/api/guru/paket/${paketId}`, {
-        method: awal ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tipe, teks, bobot: Number(bobot), hitungan, pedoman, gambar, opsi }),
+      const r = await kirimJson(awal ? `/api/guru/soal/${awal.id}` : `/api/guru/paket/${paketId}`, awal ? 'PUT' : 'POST', {
+        tipe,
+        teks,
+        bobot: Number(bobot),
+        hitungan,
+        pedoman,
+        gambar,
+        opsi,
       });
-      const j = await r.json();
-      if (!r.ok) return setGalat(j.pesan);
+      if (!r.ok) return setGalat(r.pesan);
       onSimpan();
     } finally {
       setSimpan(false);

@@ -63,6 +63,7 @@ describe('deteksi jenis lampiran dari signature', () => {
     expect(deteksiPngJpeg(new TextEncoder().encode('%PDF-1.7\n'))).toBeNull();
     expect(deteksiPngJpeg(new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode('ftypheic')]))).toBeNull();
     expect(deteksiPngJpeg(new Uint8Array([0xff, 0xd8]))).toBeNull();
+    expect(deteksiPngJpeg(new Uint8Array([]))).toBeNull();
   });
 });
 

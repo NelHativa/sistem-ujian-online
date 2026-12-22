@@ -4,30 +4,11 @@ import { prisma } from '@/lib/db';
 import { GalatApi } from '@/lib/galatApi';
 import { sedangTerkunci } from '@/lib/kunciLayar';
 import { kunciPeserta, perbaruiSetelahJawab } from '@/lib/ringkasanPantau';
-import { MENIT_MS } from '@/lib/satuanWaktu';
 import type { IsiJawaban } from '@/lib/tipeUjian';
-import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { jawabGalat, konteksUjian, soalRingkasPaket } from '@/lib/ujianSiswa';
 import { bolehUbahJawaban } from '@/lib/waktu';
 
 type Item = { soalId: number; isi: unknown; ragu?: boolean };
-type SoalRingkas = { id: number; tipe: string; opsiIds: Set<number> };
-
-const UMUR_CACHE_MS = 5 * MENIT_MS;
-const cacheSoal = new Map<number, { dimuat: number; soal: Map<number, SoalRingkas> }>();
-
-/**
- * Daftar soal paket untuk validasi jawaban, disimpan sementara di memori proses (Jo #8).
- * Aman karena siswa hanya bisa menjawab setelah sesi dimulai, dan saat itu paket sudah Final dan terkunci (paketTerkunci()).
- * Dimuat ulang bila kedaluwarsa atau bila ada soalId yang tidak dikenal (mis. setelah data pengembangan di-reset).
- */
-async function soalPaket(paketId: number, soalIds: number[]) {
-  const ada = cacheSoal.get(paketId);
-  if (ada && Date.now() - ada.dimuat < UMUR_CACHE_MS && soalIds.every((id) => ada.soal.has(id))) return ada.soal;
-  const daftar = await prisma.soal.findMany({ where: { paketId }, select: { id: true, tipe: true, opsi: { select: { id: true } } } });
-  const soal = new Map(daftar.map((s) => [s.id, { id: s.id, tipe: s.tipe, opsiIds: new Set(s.opsi.map((o) => o.id)) }]));
-  cacheSoal.set(paketId, { dimuat: Date.now(), soal });
-  return soal;
-}
 
 function isiValid(tipe: string, isi: unknown, opsiIds: Set<number>): isi is IsiJawaban {
   if (isi === null) return true;
@@ -74,7 +55,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ sesiId: 
       );
     }
 
-    const soalMap = await soalPaket(k.sesi.paketId, items.map((it) => Number(it.soalId)));
+    // Daftar soal dari cache bersama di ujianSiswa.ts (P3-53), sama dengan yang dipakai GET KERJAKAN.
+    const soalMap = await soalRingkasPaket(k.sesi.paketId, items.map((it) => Number(it.soalId)));
     // Bila satu soal dikirim beberapa kali dalam satu antrean, yang terakhir yang dipakai.
     const valid = new Map<number, { isi: IsiJawaban; ragu: boolean }>();
     for (const it of items) {

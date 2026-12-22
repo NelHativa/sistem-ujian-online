@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesPaket, bacaBodyJson, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { aksesPaket, normalSoal } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { catatLog, konteksDari } from '@/lib/log';
 import { kunciBarisPaket, paketTerkunci, validasiPaket } from '@/lib/paket';
 
@@ -9,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 /** Tambah soal. */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Paket tidak ditemukan.');
     await aksesPaket(id, true);
     const s = normalSoal(await bacaBodyJson(req));
     // P3-49: nomor maks + 1 dibaca dan dipakai dalam satu transaksi dengan baris paket terkunci,
@@ -40,7 +42,7 @@ export async function POST(req: Request, { params }: Ctx) {
 /** Finalkan / batalkan Final (SOAL-08, SOAL-09), dan sakelar paket: acak urutan soal per jenis, skor sebagian PGK. */
 export async function PATCH(req: Request, { params }: Ctx) {
   try {
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Paket tidak ditemukan.');
     const { guru, paket } = await aksesPaket(id, false);
     const { aksi, aktif } = await bacaBodyJson(req);
     const ctx = konteksDari(req);

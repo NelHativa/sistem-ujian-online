@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { rencanaNomorUlang } from '@/lib/aturanSoal';
 import { prisma } from '@/lib/db';
-import { GalatApi, aksesGuru, aksesPaket, bacaBodyJson, jawabGalatApi, normalSoal } from '@/lib/guruApi';
+import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru, aksesPaket, normalSoal } from '@/lib/guruApi';
+import { idDariUrl } from '@/lib/idParam';
 import { kunciBarisPaket } from '@/lib/paket';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -17,7 +19,7 @@ async function soalDanAkses(id: number) {
 
 export async function PUT(req: Request, { params }: Ctx) {
   try {
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Soal tidak ditemukan.');
     await soalDanAkses(id);
     const s = normalSoal(await bacaBodyJson(req));
     await prisma.$transaction([
@@ -43,7 +45,7 @@ export async function PUT(req: Request, { params }: Ctx) {
 
 export async function DELETE(_req: Request, { params }: Ctx) {
   try {
-    const id = Number((await params).id);
+    const id = idDariUrl((await params).id, 'Soal tidak ditemukan.');
     const soal = await soalDanAkses(id);
     // P3-49: hapus dan penomoran ulang dalam satu transaksi dengan baris paket terkunci.
     await prisma.$transaction(async (tx) => {

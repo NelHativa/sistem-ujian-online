@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { mengajarMapel } from '@/lib/aturanPenugasan';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
-import { aksesGuru, bacaBodyJson, jawabGalatApi } from '@/lib/guruApi';
+import { bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
+import { aksesGuru } from '@/lib/guruApi';
 
 export async function POST(req: Request) {
   try {

@@ -2,6 +2,7 @@
 
 import { RefreshCw } from 'lucide-react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 
 export type CaptchaHandle = { muatUlang: () => void; id: string | null };
 
@@ -16,16 +17,16 @@ export const Captcha = forwardRef<CaptchaHandle, Props>(function Captcha({ nilai
     const ke = ++permintaan.current;
     setSvg(null);
     onUbah('');
-    try {
-      const r = await fetch('/api/captcha', { cache: 'no-store' });
-      const j = await r.json();
-      if (ke !== permintaan.current) return;
-      setSvg(j.svg);
-      setId(j.id);
-      onId(j.id);
-    } catch {
+    // P3-18: route /api/captcha membalas `Cache-Control: no-store`, jadi tidak perlu opsi cache di sisi klien.
+    const r = await kirimJson<{ svg: string; id: string }>('/api/captcha', 'GET');
+    if (!r.ok) {
       setSvg(null);
+      return;
     }
+    if (ke !== permintaan.current) return;
+    setSvg(r.isi.svg);
+    setId(r.isi.id);
+    onId(r.isi.id);
   }, [onId, onUbah]);
 
   const dimuat = useRef(false);

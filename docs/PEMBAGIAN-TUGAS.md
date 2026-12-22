@@ -1,6 +1,6 @@
 # Pembagian Tugas Versi Full
 
-_Disusun: 5 Desember 2026, diperbarui 7 Desember 2026 (server memakai VPS) dan 8 Desember 2026 (keputusan bagian Jo). Sumber: `docs/ROADMAP-VERSI-FULL.md`, catatan tambahan pemilik proyek, dan jawaban pemilik proyek atas pertanyaan klarifikasi (bagian [Keputusan](#keputusan-pemilik-proyek))._
+_Disusun: 5 Desember 2026, diperbarui 7 Desember 2026 (server memakai VPS) 8 Desember 2026 (keputusan bagian Jo), 17 Desember 2026 (keputusan bagian Raka yang diserahkan ke Jo), dan 22 Desember 2026 (status perbaikan List Problem 3). Sumber: `docs/ROADMAP-VERSI-FULL.md`, catatan tambahan pemilik proyek, dan jawaban pemilik proyek atas pertanyaan klarifikasi (bagian [Keputusan](#keputusan-pemilik-proyek))._
 
 Pekerjaan dibagi per sudut pandang pengguna. Setiap orang memegang satu bagian.
 
@@ -117,7 +117,7 @@ Fokus: data master, sesi ujian, pemantauan, dan semua yang berjalan di server.
 ### Fitur baru
 
 9. **Data master**: tambah/ubah siswa, guru, kelas, dan penugasan; import Excel; kenaikan kelas dan pergantian tahun ajaran; akun admin per orang; cetak kartu peserta.
-10. **Atur waktu ujian secara manual**: admin bisa mengubah jam mulai dan jam selesai sesi kapan saja, termasuk saat sedang berlangsung, dan memperpanjang waktu per sesi atau per siswa. Setiap perubahan tercatat di log.
+10. **Atur waktu ujian secara manual**: admin bisa mengubah jam mulai dan jam selesai sesi, termasuk saat sedang berlangsung, dan memperpanjang waktu **per sesi**. Jam mulai terkunci setelah ujian dimulai; jam selesai bisa diubah sampai sesi ditutup. Setiap perubahan tercatat di log. **Tanpa perpanjangan per siswa** (diputuskan 17 Des 2026: terlambat adalah konsekuensi siswa); kolom `tambahanMenit` dibiarkan tidak dipakai.
 11. **Edit dan hapus sesi**, serta **jadwal massal** (banyak sesi sekaligus dari satu tabel).
 12. **Ruang dan penugasan pengawas**: admin menetapkan ruang dan guru pengawas untuk setiap sesi, lalu membaca berita acara yang diisi pengawas. Tampilan pengawas di aplikasi guru dikerjakan Gusti.
 13. **Backup** database dan file unggahan setiap hari, disimpan di luar VPS, dengan prosedur pemulihan yang sudah diuji. Bila database memakai Supabase, cek juga backup bawaan paketnya. **Dikerjakan paling akhir** (diputuskan 17 Des 2026), lihat [Backup: dikerjakan paling akhir](#backup-dikerjakan-paling-akhir).
@@ -147,7 +147,8 @@ Dengan pengawas pindah ke Gusti, bagian Raka masih paling berat karena semua pek
 - **Skema database dipegang Raka.** Siapa pun yang butuh tabel atau kolom baru (lampiran foto, bank soal, kunci nilai, pengaturan acak, penugasan pengawas) boleh membuat **konsepnya langsung** (perubahan `prisma/schema/*.prisma` beserta migrasinya) di tugasnya sendiri, lalu Raka meninjau dan menyesuaikannya lewat GitHub (diputuskan 8 Des). Catat setiap konsep di bagian Raka di `CONTEXT.md` supaya tidak ada migrasi yang bentrok.
 - **Branch:** titik cabangnya branch `god-is-good` (lokal dan `origin/god-is-good`), bukan tag `v0.9.1` yang tidak pernah dibuat (8 Des). Nama branch misalnya `jo/murid-...`, `gusti/guru-...`, `raka/admin-...`. Satu PR untuk satu tugas kecil, ditinjau minimal satu orang lain.
 - **Konvensi kode tetap** seperti di `CLAUDE.md`: Bahasa Indonesia, kode kebutuhan PRD di komentar, kode log baru masuk `LABEL_LOG`.
-- Sebelum PR, jalankan `npm run typecheck`, `npm test`, dan `npm run build`.
+- Sebelum PR, jalankan `npm run typecheck`, `npm test`, dan `npm run build`. `npm test` ikut menjalankan test integrasi, jadi butuh PostgreSQL dengan migrasi terbaru di `DATABASE_URL`.
+- **Perbaikan dari analisis kode** dicatat di `docs/List Problem 3.md` (nomor `P3-xx`, pemilik, status). Per 22 Des 2026 semua butir kode di sana sudah selesai; sisanya P3-29 (opsional), P3-49 (konsep skema, tinjauan Raka), dan P3-52 (cek di HP). Butir yang dikerjakan orang lain di file Anda tetap perlu Anda tinjau sebelum PR.
 
 ## Perubahan terhadap roadmap
 
@@ -240,3 +241,4 @@ Sampai itu siap, pakai langkah backup manual di `docs/DEPLOY-VPS.md`.
 
 1. **Database di VPS atau Supabase?** Lihat [Server: VPS](#server-vps). Perlu juga ditentukan penyedia VPS, domain, dan siapa yang mengelola server.
 2. **[TERJAWAB 8 Des]** Jendela 15 menit foto hitungan dihitung sejak siswa menekan Kumpulkan, atau sejak jam selesai sesi? Jawaban: **ditutup 15 menit setelah jam selesai sesi**, terpisah dari toleransi edit dan kumpul. Siswa yang selesai terlambat menghubungi pengawas. Rinciannya di Jo #2.
+3. **Pemilik modul bersama baru (22 Des 2026).** `src/lib/galatApi.ts`, `src/lib/idParam.ts`, `src/lib/satuanWaktu.ts`, `src/lib/gayaExcel.ts`, dan `src/components/kirimData.ts` dipakai ketiga bagian, tetapi belum tercantum di tabel kepemilikan di atas maupun di `CLAUDE.md`. Usulan: dipegang Raka (bagian server) dan setiap perubahannya ditinjau ketiganya. Perlu keputusan tim.

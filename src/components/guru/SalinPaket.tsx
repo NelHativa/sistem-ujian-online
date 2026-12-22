@@ -3,6 +3,7 @@
 import { Copy, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { kirimJson } from '@/components/kirimData';
 import { Modal } from '@/components/Modal';
 import { LABEL_JENIS_UJIAN } from '@/lib/format';
 
@@ -21,17 +22,12 @@ export function SalinPaket({ sumber, opsiTingkat }: { sumber: Sumber; opsiTingka
   async function salin() {
     setGalat(null);
     setProses(true);
-    const r = await fetch(`/api/guru/paket/${sumber.id}/salin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ judul, tingkat, jenisUjian: jenis }),
-    }).catch(() => null);
-    const j = await r?.json().catch(() => null);
-    if (!r?.ok) {
+    const r = await kirimJson<{ id: number }>(`/api/guru/paket/${sumber.id}/salin`, 'POST', { judul, tingkat, jenisUjian: jenis });
+    if (!r.ok) {
       setProses(false);
-      return setGalat(j?.pesan ?? 'Gagal menyalin paket. Periksa koneksi lalu coba lagi.');
+      return setGalat(r.pesan);
     }
-    router.push(`/guru/paket/${j.id}`);
+    router.push(`/guru/paket/${r.isi.id}`);
   }
 
   return (

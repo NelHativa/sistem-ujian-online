@@ -42,7 +42,7 @@ vi.mock('../src/lib/db', () => ({
 }));
 
 import { nomorLayarSiswa } from '../src/lib/acak';
-import { ringkasanSoal, soalUntukSiswa } from '../src/lib/ujianSiswa';
+import { ringkasanSoal, soalRingkasPaket, soalUntukSiswa } from '../src/lib/ujianSiswa';
 
 const TIPE = ['PG', 'PGK', 'PG', 'BS', 'ESAI', 'PG', 'PGK', 'BS'];
 const buatPaket = (dasarId: number, hitungan: boolean): SoalTiruan[] =>
@@ -158,5 +158,76 @@ describe('ringkasanSoal (KONFIRMASI / ruang tunggu)', () => {
     db.panggilHitung = 0;
     expect(await ringkasanSoal(paketId)).toEqual({ jumlahSoal: TIPE.length, adaHitungan: false });
     expect(db.panggilHitung).toBe(0);
+  });
+});
+
+describe('soalRingkasPaket (validasi jawaban, route jawaban; P3-53)', () => {
+  it('mengembalikan tipe dan id opsi yang benar per soal', async () => {
+    const paketId = paketBaru();
+    const ringkas = await soalRingkasPaket(paketId, [paketId * 1000]);
+    expect(ringkas.size).toBe(TIPE.length);
+    TIPE.forEach((tipe, i) => {
+      const s = db.soal.get(paketId)![i];
+      expect(ringkas.get(s.id)).toEqual({ id: s.id, tipe, opsiIds: new Set(s.opsi.map((o) => o.id)) });
+    });
+    // Soal ESAI tidak punya opsi.
+    expect(ringkas.get(paketId * 1000 + 4)!.opsiIds.size).toBe(0);
+  });
+
+  it('berbagi cache dengan KERJAKAN: tidak ada query tambahan, dan panggilan berulang juga tidak memicu query', async () => {
+    const paketId = paketBaru();
+    await soalUntukSiswa(paketId, 3, SAKELAR);
+    expect(db.panggilFindMany).toEqual([paketId]);
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    await soalRingkasPaket(paketId, [paketId * 1000 + 1, paketId * 1000 + 2]);
+    expect(db.panggilFindMany).toEqual([paketId]);
+  });
+
+  it('soalId yang tidak dikenal memuat ulang daftar sekali, dan soal baru ikut terbaca', async () => {
+    const paketId = paketBaru();
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    expect(db.panggilFindMany).toEqual([paketId]);
+
+    const soalBaru = { id: paketId * 1000 + 99, nomor: 9, tipe: 'BS', teks: 'baru', gambar: [], hitungan: false, opsi: [] };
+    db.soal.set(paketId, [...db.soal.get(paketId)!, soalBaru]);
+    const ringkas = await soalRingkasPaket(paketId, [soalBaru.id]);
+    expect(db.panggilFindMany).toEqual([paketId, paketId]);
+    expect(ringkas.get(soalBaru.id)).toEqual({ id: soalBaru.id, tipe: 'BS', opsiIds: new Set() });
+  });
+
+  it('soalId yang tetap tidak dikenal setelah dimuat ulang: hanya satu muat ulang, tanpa galat', async () => {
+    const paketId = paketBaru();
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    const ringkas = await soalRingkasPaket(paketId, [123_456_789]);
+    expect(db.panggilFindMany).toEqual([paketId, paketId]);
+    expect(ringkas.has(123_456_789)).toBe(false);
+  });
+
+  it('kedaluwarsa setelah 5 menit lalu dimuat ulang', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const paketId = paketBaru();
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    vi.setSystemTime(Date.now() + 5 * 60_000 - 1);
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    expect(db.panggilFindMany).toEqual([paketId]);
+    vi.setSystemTime(Date.now() + 2);
+    await soalRingkasPaket(paketId, [paketId * 1000]);
+    expect(db.panggilFindMany).toEqual([paketId, paketId]);
+  });
+
+  it('query gagal tidak tersimpan di cache', async () => {
+    const paketId = paketBaru();
+    db.gagal.add(paketId);
+    await expect(soalRingkasPaket(paketId, [paketId * 1000])).rejects.toThrow('DB mati');
+    db.gagal.delete(paketId);
+    expect((await soalRingkasPaket(paketId, [paketId * 1000])).size).toBe(TIPE.length);
+    expect(db.panggilFindMany).toEqual([paketId, paketId]);
+  });
+
+  it('panggilan serentak pada cache kosong hanya memicu satu query', async () => {
+    const paketId = paketBaru();
+    const hasil = await Promise.all([1, 2, 3, 4, 5].map(() => soalRingkasPaket(paketId, [paketId * 1000])));
+    expect(db.panggilFindMany).toEqual([paketId]);
+    expect(hasil[0]).toBe(hasil[4]);
   });
 });

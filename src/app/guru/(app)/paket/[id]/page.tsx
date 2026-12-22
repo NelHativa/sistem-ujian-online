@@ -3,13 +3,14 @@ import { EditorPaket } from '@/components/guru/EditorPaket';
 import { wajibGuru } from '@/lib/auth';
 import { alasanTolakCetakSoal } from '@/lib/cetakSoal';
 import { prisma } from '@/lib/db';
+import { idSah } from '@/lib/idParam';
 import { daftarTeks } from '@/lib/kolomJson';
 import { paketMilikGuru, paketTerkunci, validasiPaket } from '@/lib/paket';
 
 export default async function HalamanPaket({ params }: { params: Promise<{ id: string }> }) {
   const { guru } = await wajibGuru();
   const id = Number((await params).id);
-  if (!(await paketMilikGuru(id, guru.id))) notFound();
+  if (!idSah(id) || !(await paketMilikGuru(id, guru.id))) notFound();
   const paket = await prisma.paketSoal.findUniqueOrThrow({
     where: { id },
     include: { mapel: true, soal: { include: { opsi: { orderBy: { urutan: 'asc' } } }, orderBy: { nomor: 'asc' } }, sesi: true },
