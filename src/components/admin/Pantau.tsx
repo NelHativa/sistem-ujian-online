@@ -6,13 +6,15 @@ import {
   Bell,
   Camera,
   ClipboardList,
+  Clock,
+  DoorOpen,
   Download,
   Expand,
   FileClock,
+  Hourglass,
   KeyRound,
   Loader2,
   Pencil,
-  RefreshCw,
   RotateCcw,
   Send,
   Timer,
@@ -23,14 +25,16 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Inisial } from '@/components/Inisial';
 import { Modal } from '@/components/Modal';
 import { Portal } from '@/components/Portal';
 import { kirimJson } from '@/components/kirimData';
 import { isoTanggalWIB, jam } from '@/lib/format';
-import { formatSisa } from '@/lib/jamServer';
 import { AMBANG_PELANGGARAN_BERAT, pelanggaranBerat } from '@/lib/kunciLayar';
 import { labelSingkat } from '@/lib/labelAktivitas';
 import { pollingSaatTampak } from '@/lib/pollingTampak';
+import { PanelWaktuSesi } from './PanelWaktuSesi';
+import { PitaWaktu } from './PitaWaktu';
 
 type Baris = {
   id: number;
@@ -240,32 +244,37 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
       <Link href={admin ? '/admin/beranda' : '/guru/mengawas'} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy">
         <ArrowLeft className="h-4 w-4" /> {admin ? 'Jadwal' : 'Sesi yang saya awasi'}
       </Link>
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold">
-              {info.mapel} · {info.kelas.map((k) => k.nama).join(', ')}
-            </h1>
-            {info.tipe === 'SUSULAN' && <span className="lencana bg-violet-100 text-violet-700">Susulan</span>}
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold">
+                {info.mapel} · {info.kelas.map((k) => k.nama).join(', ')}
+              </h1>
+              {info.tipe === 'SUSULAN' && <span className="lencana bg-violet-100 text-violet-700">Susulan</span>}
+            </div>
+            <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-700">
+              <li className="lencana bg-navy-light text-navy">{info.jenisUjian}</li>
+              <li className="angka flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-slate-400" /> {jam(s.mulai)}–{jam(s.selesai)} WIB
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Hourglass className="h-4 w-4 text-slate-400" /> Batas terlambat {info.batasTerlambat} menit
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Inisial nama={info.guru} /> {info.guru} <span className="text-xs text-slate-500">penyusun</span>
+              </li>
+              {info.ruang && (
+                <li className="flex items-center gap-1.5">
+                  <DoorOpen className="h-4 w-4 text-slate-400" /> Ruang {info.ruang}
+                </li>
+              )}
+            </ul>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
-            {info.jenisUjian} · {jam(s.mulai)}–{jam(s.selesai)} WIB · batas terlambat {info.batasTerlambat} menit · penyusun {info.guru}
-            {info.ruang ? ` · ruang ${info.ruang}` : ''}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className={`lencana ${s.fase === 'BERLANGSUNG' ? 'bg-blue-100 text-navy' : s.fase === 'DITUTUP' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'}`}>{LABEL_FASE[s.fase]}</span>
-            {s.fase !== 'DITUTUP' && (
-              <span className="text-sm text-slate-600">
-                {labelTarget} <strong className="angka font-mono text-slate-900">{formatSisa(Date.parse(target) - nowS)}</strong>
-              </span>
-            )}
-            <span className="flex items-center gap-1 text-xs text-slate-400">
-              <RefreshCw className="h-3 w-3" /> diperbarui tiap 5 detik
-            </span>
-          </div>
+          <PanelWaktuSesi jadwal={s} fase={s.fase} labelFase={LABEL_FASE[s.fase]} ringkas={R} sekarang={nowS} target={target} labelTarget={labelTarget} jam={jam} />
         </div>
-        <div className="flex flex-col gap-3">
-          <div className="kartu flex items-center gap-3 p-3">
+        <div className="flex flex-col gap-3 md:flex-row lg:w-[22rem] lg:shrink-0 lg:flex-col">
+          <div className="kartu flex items-center gap-3 p-3 md:flex-1 md:justify-between md:px-4">
             <div>
               <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <KeyRound className="h-3.5 w-3.5" /> Token
@@ -297,19 +306,12 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
               </div>}
             </div>
           </div>
-          <div className="kartu p-3">
-            <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <Timer className="h-3.5 w-3.5" /> Waktu masuk & kumpul
-            </div>
-            <p className="mt-1 text-sm text-slate-700">
-              Masuk lebih awal: <strong className="angka">{s.masukAwalMenit} menit</strong> <span className="text-slate-500">(ruang tunggu dibuka {jam(s.bukaMasuk)})</span>
-            </p>
-            <p className="text-sm text-slate-700">
-              Toleransi kumpul: <strong className="angka">{s.toleransiKumpulMenit} menit</strong> <span className="text-slate-500">(paksa kumpul {jam(s.batasKumpul)})</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-500">Toleransi edit {s.toleransiEditMenit} menit berlaku untuk semua sesi.</p>
-            {admin && (
-              <div className="mt-2 flex flex-wrap gap-1">
+          <div className="kartu flex flex-1 flex-col justify-center p-3 md:px-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <Timer className="h-3.5 w-3.5" /> Waktu masuk & kumpul
+              </div>
+              {admin && (
                 <button
                   className="btn-garis btn-kecil"
                   disabled={s.ditutup}
@@ -322,17 +324,20 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
                 >
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>
-                <button
-                  className="btn-garis btn-kecil"
-                  disabled={s.ditutup}
-                  onClick={() => {
-                    setUbahJam({ tanggal: isoTanggalWIB(new Date(s.mulai)), mulai: jam(s.mulai), selesai: jam(s.selesai) });
-                    setGalatJam(null);
-                  }}
-                >
-                  <FileClock className="h-3.5 w-3.5" /> Ubah jam
-                </button>
-              </div>
+              )}
+            </div>
+            <PitaWaktu masukAwal={s.masukAwalMenit} edit={s.toleransiEditMenit} kumpul={s.toleransiKumpulMenit} />
+            {admin && (
+              <button
+                className="btn-garis btn-kecil mt-3 self-start"
+                disabled={s.ditutup}
+                onClick={() => {
+                  setUbahJam({ tanggal: isoTanggalWIB(new Date(s.mulai)), mulai: jam(s.mulai), selesai: jam(s.selesai) });
+                  setGalatJam(null);
+                }}
+              >
+                <FileClock className="h-3.5 w-3.5" /> Ubah jam
+              </button>
             )}
           </div>
         </div>
@@ -746,6 +751,7 @@ export function Pantau({ sesiId, info, mode = 'ADMIN', tambahan }: { sesiId: num
                 Toleransi kumpul (menit)
               </label>
               <input id="toleransi-kumpul-menit" type="number" min={1} max={60} className="input" value={kumpulBaru} onChange={(e) => setKumpulBaru(e.target.value)} />
+              <p className="mt-1.5 text-xs text-slate-500">Lama jawaban masih bisa diubah (toleransi edit) berlaku untuk semua sesi dan diatur Admin Utama di Pengaturan.</p>
             </div>
           </div>
           {pesan && <p className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700">{pesan}</p>}

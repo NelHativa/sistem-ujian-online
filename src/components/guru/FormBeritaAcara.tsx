@@ -4,7 +4,7 @@ import { FileText, Loader2, Lock, Printer, RefreshCw, Save } from 'lucide-react'
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal } from '@/components/Modal';
-import { BATAS_CATATAN, BATAS_RUANG, LABEL_STATUS_BA, RekapKehadiran } from '@/lib/beritaAcara';
+import { BATAS_CATATAN, BATAS_RUANG, kelompokPerKelas, LABEL_STATUS_BA, RekapKehadiran } from '@/lib/beritaAcara';
 import { AMBANG_PELANGGARAN_BERAT } from '@/lib/kunciLayar';
 
 type Data = { status: 'BELUM' | 'DRAF' | 'FINAL'; ruang: string; catatan: string; finalAt: string | null; fase: string; rekap: RekapKehadiran };
@@ -106,11 +106,7 @@ export function FormBeritaAcara({ sesiId }: { sesiId: number }) {
           </div>
         ))}
       </div>
-      {R.daftarTidakHadir.length > 0 && (
-        <p className="mt-2 text-sm text-slate-600">
-          <strong>Tidak hadir:</strong> {R.daftarTidakHadir.map((s) => `${s.nama} (${s.kelas})`).join(', ')}
-        </p>
-      )}
+      {R.daftarTidakHadir.length > 0 && <DaftarTidakHadir siswa={R.daftarTidakHadir} />}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[240px_1fr]">
         <div>
@@ -169,5 +165,31 @@ export function FormBeritaAcara({ sesiId }: { sesiId: number }) {
         </Modal>
       )}
     </section>
+  );
+}
+
+/** Siswa tidak hadir per kelas, dengan nomor urut dan nama yang sejajar per kolom. */
+function DaftarTidakHadir({ siswa }: { siswa: RekapKehadiran['daftarTidakHadir'] }) {
+  return (
+    <div className="mt-2 rounded-xl border border-slate-200 px-3 text-sm">
+      <h3 className="pt-3 font-semibold">Siswa tidak hadir</h3>
+      <div className="divide-y divide-slate-100">
+        {kelompokPerKelas(siswa).map((k) => (
+          <div key={k.kelas} className="grid gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
+            <h4 className="flex items-baseline gap-2 font-sans font-semibold text-navy sm:block">
+              {k.kelas} <span className="angka block text-xs font-normal text-slate-500">{k.siswa.length} siswa</span>
+            </h4>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-4 gap-y-1">
+              {k.siswa.map((s) => (
+                <li key={s.noUrut} className="flex gap-2">
+                  <span className="angka w-5 shrink-0 text-right text-slate-500">{s.noUrut}</span>
+                  <span className="min-w-0">{s.nama}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

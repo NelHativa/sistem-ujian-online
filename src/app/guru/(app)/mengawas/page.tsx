@@ -28,10 +28,7 @@ export default async function DaftarMengawas() {
 
   return (
     <>
-      <JudulHalaman
-        judul="Mengawas"
-        sub="Sesi ujian yang ditugaskan admin kepada Anda. Pantau peserta, reset login siswa yang pindah perangkat, dan isi berita acara."
-      />
+      <JudulHalaman judul="Mengawas" />
       <section className="kartu overflow-hidden">
         <div className="overflow-x-auto">
           <table className="tabel">

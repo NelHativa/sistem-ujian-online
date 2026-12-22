@@ -1,11 +1,16 @@
 import { BookOpen, ChevronRight, ClipboardCheck, Copy, FileText } from 'lucide-react';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { JudulHalaman, LencanaStatusPaket } from '@/components/StafShell';
+import { BagianLipat } from '@/components/guru/BagianLipat';
 import { BuatPaket } from '@/components/guru/BuatPaket';
 import { SalinPaket } from '@/components/guru/SalinPaket';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { LABEL_JENIS_UJIAN, tanggalJam } from '@/lib/format';
+
+/** Cookie pilihan tampil/sembunyi bagian paket guru lain (per perangkat). */
+const KUNCI_PAKET_LAIN = 'paket-guru-lain';
 
 export default async function BerandaGuru() {
   const { guru } = await wajibGuru();
@@ -29,10 +34,11 @@ export default async function BerandaGuru() {
     include: { mapel: true, guru: { select: { nama: true } }, _count: { select: { soal: true } } },
     orderBy: { id: 'desc' },
   });
+  const paketLainTerbuka = (await cookies()).get(KUNCI_PAKET_LAIN)?.value !== 'tutup';
 
   return (
     <>
-      <JudulHalaman judul={`Selamat datang, ${guru.nama.split(',')[0]}`} sub="Susun paket soal, pastikan tampilannya benar, lalu finalkan. Jadwal dan token diurus admin." />
+      <JudulHalaman judul={`Selamat datang, ${guru.nama.split(',')[0]}`} />
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <section className="kartu p-4">
           <h2 className="flex items-center gap-2 text-base font-bold">
@@ -119,13 +125,16 @@ export default async function BerandaGuru() {
         </section>
       </div>
       {paketLain.length > 0 && (
-        <section className="kartu mt-4 overflow-hidden">
-          <div className="border-b border-slate-100 p-4">
-            <h2 className="flex items-center gap-2 text-base font-bold">
-              <Copy className="h-4 w-4 text-navy" /> Paket guru lain yang bisa disalin
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">Paket berstatus Final dari guru lain untuk mapel yang Anda ajar. Salinannya menjadi Draf milik Anda; paket asal tidak berubah.</p>
-          </div>
+        <BagianLipat
+          kunci={KUNCI_PAKET_LAIN}
+          terbukaAwal={paketLainTerbuka}
+          jumlah={paketLain.length}
+          judul={
+            <>
+              <Copy className="h-4 w-4 shrink-0 text-navy" /> Paket guru lain yang bisa disalin
+            </>
+          }
+        >
           <div className="overflow-x-auto">
             <table className="tabel">
               <thead>
@@ -160,7 +169,7 @@ export default async function BerandaGuru() {
               </tbody>
             </table>
           </div>
-        </section>
+        </BagianLipat>
       )}
     </>
   );

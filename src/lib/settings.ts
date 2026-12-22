@@ -1,4 +1,5 @@
 import { prisma } from './db';
+import { JUDUL_LOGIN_BAWAAN } from './judulLogin';
 
 export type Pengaturan = {
   namaSekolah: string;
@@ -11,6 +12,8 @@ export type Pengaturan = {
   suaraSirine: boolean;
   /** Default durasi jendela unggah foto hitungan setelah jam selesai sesi, dalam menit (Jo #2). Bisa ditimpa per sesi. */
   durasiUnggahFotoMenit: number;
+  /** Judul besar di panel kiri halaman login. */
+  judulLogin: string;
 };
 
 /** Satu-satunya sumber nilai bawaan Pengaturan (P3-22); juga dipakai scripts/setup-produksi.ts dan prisma/seed.ts. */
@@ -21,6 +24,7 @@ export const DEFAULTS: Pengaturan = {
   gantiPasswordAktif: false,
   suaraSirine: false,
   durasiUnggahFotoMenit: 15,
+  judulLogin: JUDUL_LOGIN_BAWAAN,
 };
 
 /** P3-43: Pengaturan dibaca hampir di setiap permintaan ujian, padahal jarang berubah. */
@@ -52,6 +56,7 @@ async function muatPengaturan(): Promise<Pengaturan> {
     gantiPasswordAktif: map.gantiPasswordAktif != null ? map.gantiPasswordAktif === '1' : DEFAULTS.gantiPasswordAktif,
     suaraSirine: map.suaraSirine != null ? map.suaraSirine === '1' : DEFAULTS.suaraSirine,
     durasiUnggahFotoMenit: Number(map.durasiUnggahFotoMenit ?? DEFAULTS.durasiUnggahFotoMenit),
+    judulLogin: map.judulLogin ?? DEFAULTS.judulLogin,
   };
 }
 

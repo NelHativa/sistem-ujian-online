@@ -69,6 +69,15 @@ export function ukuranBerkas(byte: number) {
   return `${(byte / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
 
+/** Inisial nama tanpa gelar: "Drs. Hotman Siregar, M.Pd." → "HS". Nama satu kata menghasilkan satu huruf. */
+export function inisial(nama: string) {
+  const kata = nama.split(',')[0].split(/\s+/).filter(Boolean);
+  // Kata berakhiran titik adalah gelar atau singkatan ("Drs.", "Hj.", "M."), dilewati selama masih ada kata lain.
+  const utuh = kata.filter((k) => !k.endsWith('.'));
+  const dipakai = utuh.length ? utuh : kata.slice(0, 1);
+  return [dipakai[0], ...dipakai.slice(1).slice(-1)].map((k) => k?.[0] ?? '').join('').toUpperCase();
+}
+
 /** Tahun kalender di WIB (mis. untuk teks hak cipta), tidak bergantung zona proses. */
 export function tahunWIB(d: Date) {
   return new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric' }).format(d);

@@ -23,6 +23,7 @@ export default async function Pengaturan() {
         gantiPasswordAktif={t.gantiPasswordAktif}
         suaraSirine={t.suaraSirine}
         durasiUnggahFotoMenit={t.durasiUnggahFotoMenit}
+        judulLogin={t.judulLogin}
       />
     </>
   );

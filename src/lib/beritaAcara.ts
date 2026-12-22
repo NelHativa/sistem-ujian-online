@@ -30,6 +30,13 @@ export function rekapKehadiran(peserta: PesertaRekap[]): RekapKehadiran {
   };
 }
 
+/** Daftar siswa per kelas untuk ditampilkan. Urutan kelas dan siswa mengikuti daftar asalnya. */
+export function kelompokPerKelas<T extends { kelas: string }>(daftar: T[]): { kelas: string; siswa: T[] }[] {
+  const kelompok = new Map<string, T[]>();
+  for (const s of daftar) kelompok.set(s.kelas, [...(kelompok.get(s.kelas) ?? []), s]);
+  return [...kelompok].map(([kelas, siswa]) => ({ kelas, siswa }));
+}
+
 export const REKAP_KOSONG: RekapKehadiran = { terdaftar: 0, hadir: 0, terlambat: 0, tidakHadir: 0, belumMasuk: 0, pelanggar: 0, daftarTidakHadir: [] };
 
 /** Rekap dari kolom Json. Nilai yang bukan objek dibaca sebagai rekap kosong. */

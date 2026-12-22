@@ -21,12 +21,12 @@ export function StafShell({
 }) {
   return (
     <div className="min-h-dvh">
-      <header className="cetak-sembunyi bg-gradient-to-b from-navy to-navy-dark text-white">
+      <header className="cetak-sembunyi corak-kawung text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <Link href={peran === 'GURU' ? '/guru/beranda' : '/admin/beranda'} className="flex items-center gap-2.5">
             <Lambang className="h-9 w-9" />
             <div className="leading-tight">
-              <div className="font-heading text-sm font-bold">Ujian SMAS Bina Taruna</div>
+              <div className="font-heading text-sm font-bold">Ujian Online Siswa</div>
               <div className="text-xs text-emas">{peran === 'GURU' ? 'Ruang Guru' : 'Panel Admin'}</div>
             </div>
           </Link>

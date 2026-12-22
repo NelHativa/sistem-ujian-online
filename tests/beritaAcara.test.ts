@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alasanTolakFinal, alasanTolakSimpan, parseRekap, rekapKehadiran } from '../src/lib/beritaAcara';
+import { alasanTolakFinal, alasanTolakSimpan, kelompokPerKelas, parseRekap, rekapKehadiran } from '../src/lib/beritaAcara';
 
 const p = (nama: string, kehadiran: string, pelanggaran = 0, masuk = kehadiran === 'HADIR' || kehadiran === 'TERLAMBAT') => ({
   nama,
@@ -34,5 +34,15 @@ describe('berita acara pengawas', () => {
     expect(parseRekap(null).terdaftar).toBe(0);
     expect(parseRekap('bukan objek').terdaftar).toBe(0);
     expect(parseRekap({ hadir: 4 }).hadir).toBe(4);
+  });
+
+  it('daftar tidak hadir dikelompokkan per kelas tanpa mengubah urutannya', () => {
+    const s = (nama: string, kelas: string, noUrut: number) => ({ nama, kelas, noUrut });
+    const daftar = [s('Siti', 'XI IPA 1', 2), s('Bagas', 'XI IPA 1', 3), s('Kevin', 'XI IPS 1', 1), s('Tono', 'XI IPA 1', 9)];
+    expect(kelompokPerKelas(daftar)).toEqual([
+      { kelas: 'XI IPA 1', siswa: [daftar[0], daftar[1], daftar[3]] },
+      { kelas: 'XI IPS 1', siswa: [daftar[2]] },
+    ]);
+    expect(kelompokPerKelas([])).toEqual([]);
   });
 });

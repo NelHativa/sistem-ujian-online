@@ -4,11 +4,11 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Fokus saat ini
 
-**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push). Sejak 15 Des, Jo bekerja di branch `beta.8` (= `Anak-CFO-ini-lagi-brach` + README): sisa tugas murid, Jo #10 (test integrasi), dan perbaikan ruang tunggu dari `beta.7`. Pada 17–18 Des, seluruh sisa bagian Raka (admin & server) dikerjakan di laptop Jo di atas `beta.8`, karena Raka menyerahkan pekerjaannya ke Jo dan akan memeriksanya nanti. Hasilnya di-commit Jo sebagai `08ee346` (18 Des malam) dan di-push ke branch baru **`beta.9`**, yang sejak itu menjadi branch kerja Jo (lihat bagian Raka dan Log sesi 18 Des).
+**Versi full, server di VPS** (diputuskan 7 Des 2026). Fondasi Raka, gelombang 1–2 Jo, dan fitur guru Gusti sudah ada di `main` (PR #6 dan #7). Sejak 10 Des, Jo mengerjakan perbaikan dari `docs/List Problem 3.md` di branch `beta.6`. Sejak 12 Des, saran fitur dicatat di `docs/PERMASALAHAN-DAN-SARAN.md`; Saran #1 dan #2 dikerjakan Gusti dan sudah masuk `main` fork `Falih16` lewat PR #2. Sejak 13 Des, Gusti mengerjakan butir List Problem 3 yang pemiliknya hanya Gusti, di empat branch bertumpuk `gusti/guru-*` (lokal, belum di-push). Sejak 15 Des, Jo bekerja di branch `beta.8` (= `Anak-CFO-ini-lagi-brach` + README): sisa tugas murid, Jo #10 (test integrasi), dan perbaikan ruang tunggu dari `beta.7`. Pada 17–18 Des, seluruh sisa bagian Raka (admin & server) dikerjakan di laptop Jo di atas `beta.8`, karena Raka menyerahkan pekerjaannya ke Jo dan akan memeriksanya nanti. Hasilnya di-commit Jo sebagai `08ee346` (18 Des malam) dan di-push ke branch baru **`beta.9`**, yang sejak itu menjadi branch kerja Jo (lihat bagian Raka dan Log sesi 18 Des). Sejak 17 Des, di salinan ZIP `beta.8` tanpa `.git` di laptop Gusti, dibuat alat komentar UI sementara dan dikerjakan 29 perbaikan tampilan dari komentar pengguna di `docs/komentar-ui.md`; hasilnya masuk git sebagai `888e509` di branch **`beta.10`** (lihat bagian Gusti). Pada 22 Des, `origin/beta.10` di-merge ke `beta.9` lokal Jo, sehingga pekerjaan admin dan perbaikan tampilan kini ada di satu branch (lihat Log sesi 22 Des, merge).
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-18 malam (sesi Jo untuk bagian Raka, setelah commit `08ee346`; sebelumnya Jo 15 Des)_
+_Terakhir diperbarui: 2026-12-22 (Jo, merge `origin/beta.10` ke `beta.9`; sebelumnya Gusti 22 Des, sesi komentar UI)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
@@ -22,6 +22,7 @@ _Terakhir diperbarui: 2026-12-18 malam (sesi Jo untuk bagian Raka, setelah commi
 - **`beta.8`** (branch kerja Jo) = `ab425b6` + `02d7469` dan `5fd42eb` (README) + `a2130f1` (perubahan bagian murid 15 Des) + **`08ee346`** (pekerjaan admin 17–18 Des: 248 file, termasuk dua migrasi baru dan `CONTEXT.md`). Satu file dipindah di commit itu: `src/components/admin/data/kirimData.ts` → `src/components/kirimData.ts`.
 - **`beta.9`** (branch kerja Jo sejak 18 Des malam) = `beta.8` lokal, yaitu sampai `08ee346`, dan sudah di-push (`origin/beta.9` = `08ee346`). `origin/beta.8` masih di `a2130f1`, sehingga `beta.8` lokal tercatat 1 commit di depan remote-nya; isinya sudah ada di `beta.9`, jadi tidak perlu di-push lagi.
 - Branch lokal di laptop Jo (15 Des): `main` tertinggal 26 commit dan `beta.7` tertinggal 1 (`git fetch origin main:main beta.7:beta.7`); `beta.6` punya 10 commit lokal yang belum di-push (merge `main`, `793b5a3`); `Anak-CFO-ini-lagi-brach` 1 commit di depan remote-nya (commit README itu sudah ada di `beta.8`). Ada branch lokal bernama `origin` (`5f756c2`, isinya sudah di `main`) yang membingungkan dan aman dihapus dengan `git branch -d origin`.
+- **Folder ZIP `C:\Users\ASUS\Downloads\sistem-ujian-online-beta.8\sistem-ujian-online-beta.8` di laptop Gusti** (17–22 Des): salinan `beta.8` **tanpa `.git`**, jadi `git status`/`git diff` tidak bisa dipakai. Isinya sudah memuat perubahan Jo 15 Des yang belum di-commit (mis. `tests/integrasi/`, `src/lib/jeda.ts`, migrasi `20261214193031_konsep_jo_ruang_tunggu`). Di atasnya ada alat komentar UI dan perbaikan komentar 1–29 yang **belum masuk git mana pun**; daftar file-nya di bagian Gusti. `package-lock.json` dan `next-env.d.ts` bertanggal 17 Des karena `npm install` dan build, bukan karena perubahan sesi ini; bandingkan dengan git sebelum ikut di-commit.
 
 **Lingkungan lokal**
 - Laptop Jo (WSL, `origin` = repo `NelHativa`, tanpa remote `upstream`):
@@ -42,11 +43,16 @@ _Terakhir diperbarui: 2026-12-18 malam (sesi Jo untuk bagian Raka, setelah commi
   - PostgreSQL 18 dipasang lewat apt di WSL (distro `Ubuntu-26.04`), user/DB/password `ujian`. Node berjalan di Windows dan menyambung ke `localhost:5432`.
   - Distro WSL berhenti sendiri bila tidak ada proses yang memakainya, dan `localhost:5432` ikut putus. PostgreSQL menyala lagi tanpa sudo begitu distro dinyalakan (systemd), mis. dengan `wsl -d Ubuntu-26.04 -- true`. Selama bekerja dengan DB, biarkan satu terminal WSL terbuka.
   - Skrip npm memakai Git Bash (`npm config set script-shell "C:\Program Files\Git\bin\bash.exe"`), karena awalan `TZ=Asia/Jakarta` di `package.json` gagal di cmd.
-  - Ketiga migrasi (sampai `20261208134447_konsep_gusti_gelombang1`) sudah diterapkan, dan data contoh sudah diisi. Cadangan versi SQLite ada di tag lokal `cadangan/sqlite-824065f`.
+  - Ketiga migrasi (sampai `20261208134447_konsep_gusti_gelombang1`) sudah diterapkan, dan data contoh sudah diisi. Cadangan versi SQLite ada di tag lokal `cadangan/sqlite-824065f`. Sejak 17 Des, DB `ujian` ini sudah sampai `20261214193031_konsep_jo_ruang_tunggu` (lihat folder ZIP `beta.8` di bawah).
   - Jangan `npm run build` selagi `npm run dev` berjalan di folder yang sama: keduanya memakai `.next`, dan server dev lalu membalas 500 (terjadi 12 Des). Pemulihannya: hentikan dev, hapus `.next`, lalu `npm run dev` lagi.
   - Server uji Claude di laptop ini: salinan proyek di folder scratchpad Claude (`node_modules` lewat junction, dilepas dengan `cmd /c rmdir`, jangan `rm -r`), `npm run build`, lalu `next start` di 127.0.0.1:3917 dengan `PENJADWAL_TERPISAH=1 COOKIE_SECURE=0`. Jawaban captcha dibaca lewat skrip Prisma kecil (tidak ada `psql` di Windows). Browser bawaan Claude tidak tersedia, tetapi Edge headless lewat DevTools protocol bisa dipakai untuk screenshot, klik, dan cetak PDF. Selama pengujian, distro WSL dijaga hidup dengan `wsl -d Ubuntu-26.04 -- sleep 1200` di latar belakang.
   - Data lokal (12 Des): paket yang bisa diekspor PDF hanya paket 2 (Final, guru `161234567890`, sesi 4 ditutup) dan paket 4 (Final, Maria, sesi 1 ditutup). Tidak ada paket Final yang berisi rumus atau gambar; gambar hanya ada di paket 1 (Draf, Rina).
   - Uji ke DB tanpa server (13–14 Des): route handler dipanggil langsung dari file vitest sementara `tests/_*.test.ts` ke PostgreSQL lokal (mis. uji paralel penomoran soal, pembanding riwayat kunci, snapshot rekap/leger/analisis). File itu disimpan di scratchpad Claude dan tidak di-commit. Suite biasa dijalankan dengan `npx vitest run --exclude "tests/_*"` bila file sementara sedang ada di `tests/`. Data uji (soal, log kunci, peserta susulan) dihapus lagi, dan tanda `harusGantiPassword` guru id 2 yang dipasang sementara sudah dikembalikan ke `false`.
+  - Folder ZIP `beta.8` (sesi komentar UI 17–22 Des):
+    - Setelah `npm install`, Prisma Client tidak terbentuk dan semua halaman membalas 500 sampai `npm run db:generate` dijalankan (17 Des).
+    - DB lokal `ujian` (PostgreSQL di WSL `Ubuntu-26.04`) kini sudah sampai `20261214193031_konsep_jo_ruang_tunggu`: dua migrasi `20261214120000_toleransi_sesi_password_teks` dan `20261214193031` diterapkan 17 Des dengan `npm run db:deploy` atas persetujuan Gusti. Isi DB per 22 Des: 40 siswa, 6 sesi, dan `Pengaturan.judulLogin` = "Ujian Akhir Semester Tahun Ajaran 2026/2027" (diisi Gusti 18 Des). Clone git `beta.6` dan branch `gusti/guru-*` di laptop ini migrasinya hanya sampai `20261208134447` dan kemungkinan memakai DB yang sama: kodenya tidak tahu toleransi per sesi (toleransi kumpul global sudah dipindah migrasi), dan `npm run db:migrate` di sana akan melihat riwayat migrasi yang berbeda sehingga Prisma bisa meminta reset. Tarik kedua migrasi itu dulu, atau pakai DB terpisah.
+    - `.env` berisi `KOMENTAR_UI=0` sejak 22 Des (alat komentar disembunyikan; isi `1` lalu jalankan ulang `npm run dev` untuk memakainya lagi).
+    - Server uji Claude: salinan proyek di scratchpad Claude dengan DB terpisah `ujian_uji_komentar` (`prisma migrate deploy` + `npx tsx prisma/seed.ts`), `npx next dev -H localhost -p 3917` dari jalur `C:/…` (jalur `c:\` huruf kecil membuat React termuat dua kali), dan Edge headless lewat DevTools protocol. Salin `node_modules` dengan `robocopy` **tanpa** `/XD data`, karena folder `data` di dalam paket (`fast-check`, `caniuse-lite`, dll.) ikut terlewat. Di Git Bash, pakai `MSYS_NO_PATHCONV=1` agar argumen `/guru/...` tidak diubah jadi jalur Windows. vitest tidak membaca `.env`, jadi `DATABASE_URL` diekspor manual. DB uji, salinan, dan profil Edge dihapus setelah setiap putaran.
 - `data/ujian.db*` dan `.next/` lama adalah sisa demo 26 Nov dan tidak dipakai lagi.
 
 ## Status per bagian
@@ -215,6 +221,7 @@ Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah s
 | 15 | Test hak akses guru dan penilaian | Sebagian. Test penilaian sudah ada: `tests/aturan.test.ts` (skor sebagian PGK, koreksi per nomor), `tests/aturanNilai.test.ts` (kunci nilai, leger, pemilihan baris susulan), `tests/analisisButir.test.ts`, `tests/imporSoal.test.ts`, dan `tests/nomorLayar.test.ts`. Sejak 14 Des (branch `gusti/guru-*`) ada juga `tests/penjagaGuru.test.ts`: 9 route guru menolak akun wajib ganti password (403) dan tanpa login (401) sebelum query data, plus pindaian `guruLogin(` di `api/guru/**`. Ada pula `tests/aturanPenugasan.test.ts`, `tests/nomorSoal.test.ts`, dan `tests/normalSoal.test.ts`. **Belum:** test hak akses yang butuh data di DB (guru pengampu vs bukan, paket milik guru lain), menunggu keputusan test ber-DB (Pertanyaan terbuka) |
 | Saran #2 | Ekspor PDF soal | Selesai (12 Des), di-commit di `aba342a`. `src/lib/cetakSoal.ts` (+ `tests/cetakSoal.test.ts`), halaman `guru/(app)/paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol Ekspor PDF di `EditorPaket.tsx`. Diuji lewat server uji: paket 2 → 200 dan `?kunci=1` menambah kunci, paket Draf → "belum tersedia", paket guru lain dan id tidak sah → 404. PDF 3 halaman A4 dicetak lewat Edge. **Belum dicek:** rumus KaTeX dan gambar di PDF |
 | Saran #1 | Halaman pilih peran + login admin tersembunyi | Selesai (12 Des), di-commit di `aba342a`, **belum dicek di HP**. Dikerjakan Gusti, tetapi file intinya milik Jo dan Raka (lihat catatan 12 Des di bawah). Diuji lewat server uji dan Edge headless (4 ketukan tidak membuka, 5 ketukan cepat membuka form admin) |
+| Komentar UI | Alat komentar UI dan perbaikan tampilan komentar 1–29 | Selesai (17–22 Des) di folder ZIP `beta.8`, **belum di git dan belum dicek di HP**. Rinciannya di bawah tabel List Problem 3 |
 
 **Perbaikan dari `docs/List Problem 3.md`, butir yang pemiliknya hanya Gusti** (13–14 Des, branch bertumpuk, lokal, **belum di-push**). Butir bersama (pemilik "Gusti, Raka", "Jo, Gusti", atau "Semua") tidak dikerjakan. Kolom Status di dokumen itu sudah diisi.
 
@@ -238,6 +245,36 @@ Temuan terbuka di bagian Gusti (minor dari tinjauan akhir, belum dikerjakan):
 - `pesertaKelas()` memuat ulang sesi yang sudah dimuat pemanggilnya.
 - `/api/gambar` (`aksesGambar.ts`) belum menolak akun yang wajib ganti password. `api/rekap` sudah menolaknya, tetapi mencari sesi dan kelas sebelum memeriksa login, sehingga balasan 404 atau 403 membocorkan ada-tidaknya id.
 
+**Alat komentar UI dan perbaikan tampilan dari komentar pengguna** (17–22 Des, folder ZIP `beta.8` di laptop Gusti, **belum di git**). Batasan dari Gusti: hanya tampilan; aturan ujian, API, dan skema database tidak diubah, kecuali satu isian API yang disetujui untuk komentar 4.
+
+**Alat komentar UI** (sementara, hanya `npm run dev` dengan `KOMENTAR_UI=1`): `src/app/api/komentar-ui/` (`KomentarUi.tsx`, `elemen.ts`, `berkas.ts`, `route.ts`), `tests/komentarUi.test.ts`, satu baris pemanggil di `src/app/layout.tsx`, dan `KOMENTAR_UI` di `.env.example`. Route-nya membalas 404 bila alat tidak aktif (selalu di produksi). Komentar ditulis ke `docs/komentar-ui.md` (nomor, halaman, elemen, teks, ukuran layar, komentar, status). Password di Data master dan kartu peserta dicatat sebagai `•••`, tetapi nama siswa yang diklik ikut tercatat, dan file itu tidak di-gitignore. Cara menghapus alat tertulis di `KomentarUi.tsx`.
+
+**Perbaikan komentar 1–29** (semua berstatus `Selesai` di `docs/komentar-ui.md`):
+
+| No | Perubahan | File |
+|---|---|---|
+| 1–5 | Nama yayasan di `/`; "Ujian Online Siswa" di login dan header; paragraf penjelas login dihapus; "Selamat Datang,"; judul besar login bisa diubah Admin Utama (Pengaturan → Halaman login, maks. 120 karakter) | `PilihPeran.tsx`, `LoginShell.tsx`, `StafShell.tsx`, `ujian/page.tsx`, `AlurUjian.tsx`; komentar 4: `src/lib/judulLogin.ts` (baru, + `tests/judulLogin.test.ts`), `settings.ts` (`judulLogin`), `api/admin/pengaturan/route.ts` (isian `judulLogin`, hanya Admin Utama), `FormPengaturan.tsx`, `admin/(app)/pengaturan/page.tsx` |
+| 6–16 | Teks penjelas dihapus atau dipendekkan ("Hint password : YYYYMMDD" di `/guru`) | `guru/page.tsx`, `guru/(app)/{beranda,koreksi,mengawas}/page.tsx`, `admin/(app)/{beranda,sesi/baru,data,leger}/page.tsx`, `PilihPengawas.tsx` (komentar 13 ikut berlaku di Buat sesi susulan dan Atur pengawas) |
+| 17 | Petunjuk login siswa menjadi "Hint : YYYYMMDD" | `siswa/page.tsx` |
+| 18 | Corak batik kawung (`.corak-kawung`, SVG lokal) di header admin, guru, siswa, dan panel biru Pantau | `globals.css`, `StafShell.tsx`, `ujian/page.tsx`, `AlurUjian.tsx`, `PanelWaktuSesi.tsx` |
+| 19 | Kartu dilebarkan: Buat sesi, Sesi susulan, Pengaturan (2 × 2), saringan Leger dan Data master; beranda siswa selebar halaman staf; langkah token, ruang tunggu, konfirmasi, dan selesai dua kolom di laptop | `FormSesi.tsx`, `FormSusulan.tsx`, `FormPengaturan.tsx`, `PilihPengawas.tsx`, halaman leger dan data, `ujian/page.tsx`, `AlurUjian.tsx`, `UnggahHitungan.tsx` |
+| 20 | Pantau (admin dan guru pengawas): panel biru dengan hitung mundur, batang peserta per status, dan garis waktu sesi | `Pantau.tsx`, `PanelWaktuSesi.tsx` (baru), `src/lib/garisWaktu.ts` (baru, `susunGarisWaktu()`, + `tests/garisWaktu.test.ts`) |
+| 21 | Kalimat "Nilai Akhir … referensi" dihapus dari koreksi kelas | `guru/(app)/koreksi/[sesiId]/page.tsx` |
+| 22–25 | Koreksi kelas: jenis ujian dan tanggal sebagai lencana; panel kunci nilai dengan gembok, inisial guru, jam; riwayat kunci sebagai tombol berangka yang membuka garis waktu (kalimat "Nilai tidak bisa diubah sampai kunci dibuka" dihapus) | `koreksi/[sesiId]/page.tsx`, `PanelKunciNilai.tsx`, `src/components/Inisial.tsx` (baru), `inisial()` di `format.ts` (+ `tests/inisial.test.ts`) |
+| 26 | Bagian "Paket guru lain yang bisa disalin" bisa disembunyikan; pilihan disimpan di cookie `paket-guru-lain` (path `/guru`, setahun) dan dibaca server, jadi halaman tidak berkedip | `guru/(app)/beranda/page.tsx`, `src/components/guru/BagianLipat.tsx` (baru) |
+| 27–28 | Pantau: kartu "Waktu masuk & kumpul" menjadi pita (masuk awal, ujian, masih bisa ubah, kumpul; tidak berskala); info sesi menjadi baris berikon ("Batas terlambat N menit" tetap, karena siswa yang lewat batas tetap boleh masuk sebagai Terlambat). Catatan toleransi edit pindah ke dialog Edit admin; jam ruang tunggu dan paksa kumpul hanya di panel biru | `Pantau.tsx`, `src/components/admin/PitaWaktu.tsx` (baru) |
+| 29 | Berita acara pengawas: siswa tidak hadir dikelompokkan per kelas, nomor urut dan nama sejajar | `FormBeritaAcara.tsx`, `kelompokPerKelas()` di `src/lib/beritaAcara.ts` (+ test di `tests/beritaAcara.test.ts`) |
+
+Hasil uji terakhir (22 Des, di salinan dengan DB sementara): typecheck lolos, 454/454 test (38 file) di `TZ=UTC` dan WIB, build lolos. Alur dicoba lewat Edge headless pada 320–1920 px: kunci dan buka kunci nilai (riwayat bertambah), sembunyikan bagian + muat ulang + tombol Kembali, salin paket, edit waktu sesi oleh admin (masuk awal 0/3/60, toleransi edit 0 dan sama dengan toleransi kumpul), simpan dan finalkan berita acara dengan 30 siswa tidak hadir di tiga kelas, Pantau admin dan pengawas di kelima fase, dan alur siswa token → ruang tunggu → soal terbuka sendiri (batch 17–21).
+
+Temuan terbuka di bagian Gusti (komentar UI, belum dikerjakan):
+- Belum ada yang dicek di HP sungguhan.
+- Titik ganda "S.Pd.." masih ada di pemberitahuan kunci `FormKoreksi.tsx:283` dan `KoreksiPerNomor.tsx:107` (nama bergelar diikuti titik kalimat). Panel kunci di koreksi kelas sudah tidak memakai kalimat itu.
+- Kartu Token admin di Pantau meluber 15 px pada lebar 320 px (sudah ada sebelum sesi ini).
+- Akibat komentar 17, siswa tanpa NISN tidak lagi melihat petunjuk "Masukkan NIS" di `/siswa`.
+- Judul login dari admin hanya tampil di layar laptop, karena panel kiri login disembunyikan di HP.
+- Sengaja tidak diubah: lembar cetak (berita acara, soal), dialog, layar soal, halaman Analisis butir dan Koreksi per nomor (masih teks di bawah judul).
+
 **Catatan ketergantungan dari Gusti (9 Des), mohon ditinjau Jo:**
 - `src/app/api/lampiran/[id]/route.ts`: ditambah izin untuk guru pengampu, yaitu guru yang mengajar mapel paket itu di kelas siswa. Aturannya sama dengan hak membuka halaman koreksi. Tanpa ini, guru pengampu yang bukan pembuat paket bisa membuka halaman koreksi, tetapi fotonya ditolak 403.
 - `src/app/ujian/page.tsx`: tombol "Unggah foto hitungan" di beranda siswa dipertahankan dari versi Gusti, tetapi sekarang memakai aturan jendela Jo (`statusUnggah()`, `durasiUnggahEfektif()`). Dengan tombol ini, siswa yang sudah kumpul bisa kembali ke panel unggah.
@@ -253,6 +290,11 @@ Temuan terbuka di bagian Gusti (minor dari tinjauan akhir, belum dikerjakan):
 - `src/lib/leger.ts`: query paralel, dan setiap mapel memakai `pesertaKelas()`. T-1 (`c06e742`) mengubah baris susulan yang dipakai leger admin.
 - `api/admin/leger` belum menolak akun yang wajib ganti password. Ini bagian Raka dari P3-03, tidak diubah.
 - Konsep skema opsional, **belum dibuat**: `@@unique([paketId, nomor])` di `Soal`, dengan migrasi yang lebih dulu menomori ulang nomor kembar (`ROW_NUMBER()`). Migrasi ini sekaligus menambah indeks di `paketId` (bagian P3-51).
+
+**Catatan ketergantungan dari Gusti (22 Des, komentar UI), mohon ditinjau Jo dan Raka:**
+- Jo: `siswa/page.tsx` (komentar 17), `ujian/page.tsx`, `AlurUjian.tsx`, dan `UnggahHitungan.tsx` (judul header, corak kawung, dua kolom di laptop; komentar 2, 18, 19).
+- Raka: halaman admin (beranda, sesi baru, data, leger, pengaturan), `api/admin/pengaturan/route.ts` dan `settings.ts` (isian `judulLogin`, satu-satunya perubahan API), `judulLogin.ts`, `FormSesi.tsx`, `FormSusulan.tsx`, `FormPengaturan.tsx`, `PilihPengawas.tsx`, `Pantau.tsx`, `PanelWaktuSesi.tsx`, `PitaWaktu.tsx`, dan `garisWaktu.ts` (komentar 4, 11–16, 19, 20, 27, 28).
+- Dipakai bersama: `StafShell.tsx`, `LoginShell.tsx`, `PilihPeran.tsx`, `globals.css` (`.corak-kawung`), `format.ts` (`inisial()`), `Inisial.tsx`, dan satu baris di `layout.tsx`.
 
 ## Keputusan & batasan
 
@@ -290,6 +332,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
   - Hapus sesi yang sudah ditutup dan semua pesertanya Tidak hadir tetap diizinkan, dan catatan ketidakhadirannya ikut hilang.
   - Peringatan pengawas yang bertugas di grup lain tidak menyebut tanggal atau jam sesi grup itu. Jadwal yang sama persis ditolak di jadwal massal, tetapi di form satu sesi hanya menjadi peringatan.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
+- Komentar UI (keputusan Gusti, 17–22 Des, folder ZIP `beta.8`): alat komentar hanya untuk pengembangan, kodenya terpisah di `src/app/api/komentar-ui/` dengan satu baris pemanggil di layout, tanpa pustaka baru, CDN, atau perubahan skema. Perbaikan dari komentar hanya mengubah tampilan, dan komentar yang kurang jelas ditanyakan dulu. Pilihan dialog: komentar 2 diterapkan di login dan header aplikasi; komentar 4 hanya judul besar login, sebagai satu-satunya pengecualian API (isian `judulLogin`, Admin Utama); corak batik **kawung**, **hanya di header** (kartu dan tabel tetap polos); panel Pantau berisi **waktu dan peserta**; komentar 22 lencana berikon; 23–25 ringkas dengan garis waktu; 27 pita waktu; 28 baris berikon.
 
 ## Pertanyaan terbuka
 
@@ -312,6 +355,8 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Merge `beta.7`: migrasi `20261214120000_toleransi_sesi_password_teks` sudah diterapkan di PostgreSQL laptop Jo (15 Des) dan alur ruang tunggu lolos test integrasi. Ruang tunggu, kartu waktu di Pantau, dan kolom password di Data master belum dicoba di browser/HP.
 - Password teks biasa (`passwordTeks`) berbenturan dengan semangat wajib ganti password (Tugas #16): password yang diganti pemiliknya tetap terlihat admin. Diterima Raka 14 Des; perlu ditinjau lagi sebelum produksi.
 - Apakah ekspor PDF soal perlu dibuka juga untuk guru pengampu yang bukan pemilik paket, atau untuk admin? Sekarang hanya pemilik paket.
+- Perubahan komentar UI di folder ZIP `beta.8` (17–22 Des): bagaimana dipindahkan ke git (branch dan PR apa, satu PR atau dipecah per pemilik file), dan apakah alat komentar UI ikut di-commit atau dihapus dulu? (Gusti memutuskan; Jo dan Raka meninjau file mereka) `docs/komentar-ui.md` perlu diperiksa sebelum commit karena bisa memuat nama siswa.
+- DB `ujian` di laptop Gusti sudah menerima dua migrasi pada 17 Des, sedangkan clone `beta.6` dan branch `gusti/guru-*` belum punya migrasinya: diselaraskan dengan menarik migrasi dari `beta.8`, atau setiap folder memakai DB sendiri?
 
 ## Glosarium
 
@@ -340,6 +385,38 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-22: Merge `origin/beta.10` ke `beta.9` (Jo)
+
+- **Dikerjakan:** `beta.9` (`f4f1215`, berisi pekerjaan admin `08ee346`) digabung dengan `origin/beta.10` (`888e509`: PR #11–#13 dan perbaikan tampilan komentar 1–29). Konflik di 12 file diselesaikan dengan memadukan keduanya:
+  - Teks penjelas yang dihapus komentar UI tetap dihapus (beranda admin, catatan periode di leger, sesi baru, pengawas), kecuali peringatan password di subjudul Data master yang dipertahankan karena menyangkut keamanan (keputusan Jo).
+  - Fitur admin tetap ada di tata letak baru: ruang dan pesan kunci jam di `FormSesi.tsx`, pesan susulan yang baru di `FormSusulan.tsx`, `bacaBodyJson`/peringatan toleransi + `judulLogin` di `api/admin/pengaturan`.
+  - `Pantau.tsx` memakai `PanelWaktuSesi`/`PitaWaktu` dari `beta.10`, ditambah baris ruang dan tombol Ubah jam dari `beta.9`; catatan toleransi edit pindah ke dialog Edit waktu.
+  - `AlurUjian.tsx` memuat penjaga urutan muat (Raka #10) dan `panelUnggah` (komentar UI).
+  - `FormSusulan.tsx`: lencana "Sudah dijadwalkan susulan" dibuang, karena `beta.9` sudah tidak menampilkan siswa itu (kolom `dijadwalkan` tidak ada lagi).
+  - Alat komentar UI ikut dibawa dan tetap nonaktif kecuali `KOMENTAR_UI=1` (keputusan Jo). Alasan memakai merge (bukan cherry-pick): `beta.10` nanti bisa maju ke `beta.9` tanpa konflik ulang.
+- **Berikutnya:** `/cek`, lalu coba Pantau, form sesi, dan alur ujian siswa di browser, karena dua sisi mengubah file yang sama.
+
+### 2026-12-22: Alat komentar UI dan perbaikan tampilan komentar 1–29 (Gusti, folder ZIP `beta.8`, 17–22 Des)
+
+- **Cara kerja:** dikerjakan langsung oleh Claude di salinan ZIP `beta.8` tanpa `.git` di laptop Gusti. Setiap batch komentar: baca komentar, tanya Gusti untuk yang kurang jelas atau bersifat pilihan visual (dengan pratinjau), rencana disetujui, test lebih dulu untuk fungsi murni, lalu diuji di salinan proyek dengan DB sementara lewat Edge headless dan tangkapan layar yang dilihat langsung. Tanpa commit.
+- **Dikerjakan:**
+  - 17 Des: alat komentar UI sementara (rinciannya di bagian Gusti). Lalu `npm install`, `.env` dari `.env.example`, `npm run db:generate` (Prisma Client belum ada setelah install), dan dua migrasi tertinggal diterapkan ke DB `ujian` atas persetujuan Gusti.
+  - 17 Des: komentar 1–16 (teks login, judul login yang bisa diubah Admin Utama, teks penjelas dihapus). Uji: 443 test, build, 169 cek browser.
+  - 21 Des: komentar 17–21 (petunjuk login siswa, corak kawung di header, kartu dilebarkan, panel waktu di Pantau, teks koreksi). Uji: 449 test, build, alur siswa sampai soal terbuka sendiri.
+  - 21–22 Des: komentar 22–29 (koreksi kelas, beranda guru, Pantau dan berita acara pengawas). Uji: 454 test di UTC dan WIB, build, semua alur di bagian Gusti.
+  - Status komentar 1–29 di `docs/komentar-ui.md` diubah menjadi `Selesai`; tidak ada yang tersisa `Baru` (22 Des).
+  - 22 Des: alat komentar disembunyikan (`KOMENTAR_UI=0` di `.env`), kodenya tetap ada.
+- **Belum selesai:**
+  - Semua perubahan belum masuk git, karena folder ini tidak punya `.git`. Daftar file lengkap di bagian Gusti.
+  - Belum dicek di HP sungguhan.
+  - Belum ditinjau Jo, Raka, dan Gusti, termasuk satu isian API baru (`judulLogin` di `api/admin/pengaturan`, milik Raka).
+  - Temuan kecil yang tidak diubah: titik ganda "S.Pd.." di dua pemberitahuan kunci, dan kartu Token admin meluber pada lebar 320 px.
+- **Berikutnya:**
+  1. Pindahkan perubahan ke clone git (bandingkan file per file dengan `beta.8`; `package-lock.json` dan `next-env.d.ts` jangan ikut tanpa dicek), lalu buat PR yang ditinjau Jo dan Raka untuk file mereka. Periksa `docs/komentar-ui.md` sebelum ikut di-commit.
+  2. Putuskan nasib alat komentar UI: tetap di repo (nonaktif kecuali `KOMENTAR_UI=1`) atau dihapus sebelum PR (langkahnya di `KomentarUi.tsx`).
+  3. Cek di HP: halaman login, beranda dan alur ujian siswa (dua kolom di laptop, satu kolom di HP), Pantau dengan pita waktu, dan panel kunci nilai.
+  4. Bila ingin komentar baru: isi `KOMENTAR_UI=1`, jalankan ulang `npm run dev`, dan biarkan satu terminal WSL terbuka supaya PostgreSQL tidak mati.
 
 ### 2026-12-18: Commit pekerjaan admin `08ee346` (Jo)
 

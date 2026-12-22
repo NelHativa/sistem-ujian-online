@@ -49,7 +49,6 @@ export default async function BerandaAdmin() {
     <>
       <JudulHalaman
         judul="Jadwal sesi ujian"
-        sub={`Toleransi edit ${t.toleransiEditMenit} menit (semua sesi). Masuk lebih awal, toleransi kumpul, dan jam sesi diatur per sesi di halaman Pantau.`}
         aksi={
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/sesi/massal" className="btn-garis">

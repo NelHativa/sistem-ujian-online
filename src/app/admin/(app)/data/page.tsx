@@ -88,7 +88,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
         <PembungkusPasswordSiswa ids={siswa.rows.map((s) => s.id)}>
         <div className="kartu">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 p-3">
-            <form method="get" className="flex flex-wrap items-end gap-2">
+            <form method="get" className="flex flex-wrap items-end gap-2 lg:grow">
               <input type="hidden" name="tab" value="siswa" />
               <div className="min-w-[14rem] flex-1">
                 <label className="label" htmlFor="cari-siswa">

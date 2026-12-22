@@ -53,26 +53,32 @@ export function FormSusulan({
     router.push(`/admin/sesi/${r.isi.id}`);
   }
   return (
-    <div className="kartu max-w-2xl p-5">
+    <div className="kartu p-5">
       <span className="label">Siswa dari daftar Tidak hadir</span>
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-2">
         {siswa.map((s) => (
           <li key={s.id}>
-            <label className="flex cursor-pointer items-center gap-3 p-3">
+            <label className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border-2 p-3 ${pilih.includes(s.id) ? 'border-navy bg-navy-light' : 'border-slate-200'}`}>
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-navy"
                 checked={pilih.includes(s.id)}
                 onChange={(e) => setPilih((x) => (e.target.checked ? [...x, s.id] : x.filter((y) => y !== s.id)))}
               />
-              <span className="font-semibold">{s.nama}</span>
-              <span className="text-sm text-slate-500">
-                {s.kelas} · No. {s.noUrut}
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{s.nama}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+                  {s.kelas} · No. {s.noUrut}
+                </span>
               </span>
             </label>
           </li>
         ))}
-        {!siswa.length && <li className="p-4 text-sm text-slate-500">Tidak ada siswa yang dapat mengikuti susulan. Siswa yang sudah mengumpulkan, sudah dijadwalkan susulan lain, atau tidak lagi aktif tidak ditampilkan.</li>}
+        {!siswa.length && (
+          <li className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+            Tidak ada siswa yang dapat mengikuti susulan. Siswa yang sudah mengumpulkan, sudah dijadwalkan susulan lain, atau tidak lagi aktif tidak ditampilkan.
+          </li>
+        )}
       </ul>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div>

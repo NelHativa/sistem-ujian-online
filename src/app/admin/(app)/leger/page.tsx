@@ -40,7 +40,6 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
     <>
       <JudulHalaman
         judul="Leger nilai"
-        sub="Gabungan Nilai Akhir semua mapel dalam satu kelas. Untuk rapor, pakai mapel yang nilainya sudah dikunci guru."
         aksi={
           L && L.kolom.length > 0 ? (
             <a href={unduh} className="btn-emas">
@@ -50,7 +49,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
         }
       />
       <form method="get" className="kartu mb-4 flex flex-wrap items-end gap-3 p-4">
-        <div>
+        <div className="grow">
           <label className="label" htmlFor="kelas">
             Kelas
           </label>
@@ -62,7 +61,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
             ))}
           </select>
         </div>
-        <div>
+        <div className="grow">
           <label className="label" htmlFor="periode">
             Tahun ajaran & semester
           </label>
@@ -74,7 +73,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
             ))}
           </select>
         </div>
-        <div>
+        <div className="grow">
           <label className="label" htmlFor="jenis">
             Jenis ujian
           </label>
@@ -147,7 +146,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
           </div>
           <p className="mt-2 text-xs text-slate-500">
             TH = tidak hadir · <span className="lencana bg-amber-100 text-amber-800">belum</span> = mengikuti ujian tetapi Nilai Akhir belum diisi · · = bukan peserta sesi mapel itu.
-            Rata-rata dihitung dari nilai yang ada. Periode mengikuti tanggal sesi dan daftar periode semester di Pengaturan.
+            Rata-rata dihitung dari nilai yang ada.
           </p>
         </>
       )}

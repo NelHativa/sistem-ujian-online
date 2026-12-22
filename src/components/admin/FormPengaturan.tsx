@@ -4,6 +4,7 @@ import { Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { kirimJson } from '@/components/kirimData';
+import { PANJANG_JUDUL_LOGIN } from '@/lib/judulLogin';
 
 async function kirimPengaturan(data: Record<string, unknown>) {
   const r = await kirimJson<{ peringatan?: string | null }>('/api/admin/pengaturan', 'POST', data);
@@ -17,9 +18,10 @@ type PropsPengaturan = {
   gantiPasswordAktif: boolean;
   suaraSirine: boolean;
   durasiUnggahFotoMenit: number;
+  judulLogin: string;
 };
 
-export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUnggahFotoMenit }: PropsPengaturan) {
+export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUnggahFotoMenit, judulLogin }: PropsPengaturan) {
   const router = useRouter();
   const [e, setE] = useState(String(edit));
   const [pesan, setPesan] = useState<string | null>(null);
@@ -28,6 +30,8 @@ export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUn
   const [sirine, setSirine] = useState(suaraSirine);
   const [durasi, setDurasi] = useState(String(durasiUnggahFotoMenit));
   const [pesanUjian, setPesanUjian] = useState<string | null>(null);
+  const [judul, setJudul] = useState(judulLogin);
+  const [pesanJudul, setPesanJudul] = useState<string | null>(null);
 
   async function simpan() {
     setPesan(await kirimPengaturan({ toleransiEditMenit: Number(e) }));
@@ -41,9 +45,13 @@ export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUn
     setPesanPw(await kirimPengaturan({ gantiPasswordAktif: pw }));
     router.refresh();
   }
+  async function simpanJudul() {
+    setPesanJudul(await kirimPengaturan({ judulLogin: judul }));
+    router.refresh();
+  }
 
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="grid gap-4 lg:grid-cols-2">
       <div className="kartu p-5">
         <h2 className="font-bold">Toleransi edit setelah jam selesai</h2>
         <p className="mt-1 text-sm text-slate-600">
@@ -106,6 +114,20 @@ export function FormPengaturan({ edit, gantiPasswordAktif, suaraSirine, durasiUn
         </label>
         {pesanPw && <p className="mt-3 rounded-lg bg-navy-light p-2.5 text-sm text-navy">{pesanPw}</p>}
         <button className="btn-primer mt-4" onClick={simpanPw}>
+          <Save className="h-4 w-4" /> Simpan
+        </button>
+      </div>
+
+      <div className="kartu p-5">
+        <h2 className="font-bold">Halaman login</h2>
+        <div className="mt-4">
+          <label className="label" htmlFor="judul-login">
+            Judul di panel kiri (layar laptop)
+          </label>
+          <input id="judul-login" className="input" maxLength={PANJANG_JUDUL_LOGIN} value={judul} onChange={(x) => setJudul(x.target.value)} />
+        </div>
+        {pesanJudul && <p className="mt-3 rounded-lg bg-navy-light p-2.5 text-sm text-navy">{pesanJudul}</p>}
+        <button className="btn-primer mt-4" onClick={simpanJudul}>
           <Save className="h-4 w-4" /> Simpan
         </button>
       </div>
