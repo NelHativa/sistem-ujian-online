@@ -21,7 +21,7 @@ _Terakhir diperbarui: 2026-12-22 (Jo, Saran #3–#8 foto hitungan, kumpul, dan g
 - **Merge `beta.7` → `Anak-CFO-ini-lagi-brach`** (14 Des malam): `beta.7` (`5c83682`, fitur admin berbasis SQLite) di-merge ke `Anak-CFO-ini-lagi-brach` sebagai `ab425b6` dan sudah di-push. Rinciannya di Log sesi 14 Des (Raka).
 - **`beta.8`** (branch kerja Jo) = `ab425b6` + `02d7469` dan `5fd42eb` (README) + `a2130f1` (perubahan bagian murid 15 Des) + **`08ee346`** (pekerjaan admin 17–18 Des: 248 file, termasuk dua migrasi baru dan `CONTEXT.md`). Satu file dipindah di commit itu: `src/components/admin/data/kirimData.ts` → `src/components/kirimData.ts`.
 - **`beta.9`** (branch kerja Jo sejak 18 Des malam) = `beta.8` lokal, yaitu sampai `08ee346`, dan sudah di-push (`origin/beta.9` = `08ee346`). `origin/beta.8` masih di `a2130f1`, sehingga `beta.8` lokal tercatat 1 commit di depan remote-nya; isinya sudah ada di `beta.9`, jadi tidak perlu di-push lagi. Per 22 Des, `beta.9` lokal ada di `bd5d4a8` (merge `beta.10`) dan 6 commit di depan `origin/beta.9` (`f4f1215`); isinya sudah di-push lewat `beta.11`.
-- **`beta.11`** (branch kerja Jo sejak 22 Des) = `bd5d4a8` ("Perbaikan bentrok beta.9 dan beta.10": merge `f4f1215` + `888e509`, memuat semua isi `origin/beta.10`) + `23be718` (perapian butir C List Problem 3) + `18d0fba` (putaran kedua List Problem 3 dan dokumen), semuanya sudah di-push. Di atasnya ada pekerjaan Saran #3–#8 (22 Des) yang **belum di-commit** (lihat bagian Jo). `origin/beta.10` (`888e509`) sudah tercakup, jadi `beta.10` bisa maju ke `beta.11` tanpa konflik.
+- **`beta.11`** (branch kerja Jo sejak 22 Des) = `bd5d4a8` ("Perbaikan bentrok beta.9 dan beta.10": merge `f4f1215` + `888e509`, memuat semua isi `origin/beta.10`) + `23be718` (perapian butir C List Problem 3) + `18d0fba` (putaran kedua List Problem 3 dan dokumen), semuanya sudah di-push. Lalu `1366ea2` (Saran #3–#8, 22 Des; lihat bagian Jo). Semuanya sudah di-push (`origin/beta.11` = `1366ea2`), working tree bersih. `origin/beta.10` (`888e509`) sudah tercakup, jadi `beta.10` bisa maju ke `beta.11` tanpa konflik.
 - Branch lokal di laptop Jo (15 Des): `main` tertinggal 26 commit dan `beta.7` tertinggal 1 (`git fetch origin main:main beta.7:beta.7`); `beta.6` punya 10 commit lokal yang belum di-push (merge `main`, `793b5a3`); `Anak-CFO-ini-lagi-brach` 1 commit di depan remote-nya (commit README itu sudah ada di `beta.8`). Ada branch lokal bernama `origin` (`5f756c2`, isinya sudah di `main`) yang membingungkan dan aman dihapus dengan `git branch -d origin`.
 - **Folder ZIP `C:\Users\ASUS\Downloads\sistem-ujian-online-beta.8\sistem-ujian-online-beta.8` di laptop Gusti** (17–22 Des): salinan `beta.8` **tanpa `.git`**, jadi `git status`/`git diff` tidak bisa dipakai. Isinya sudah memuat perubahan Jo 15 Des yang belum di-commit (mis. `tests/integrasi/`, `src/lib/jeda.ts`, migrasi `20261214193031_konsep_jo_ruang_tunggu`). Di atasnya ada alat komentar UI dan perbaikan komentar 1–29 yang **belum masuk git mana pun**; daftar file-nya di bagian Gusti. `package-lock.json` dan `next-env.d.ts` bertanggal 17 Des karena `npm install` dan build, bukan karena perubahan sesi ini; bandingkan dengan git sebelum ikut di-commit.
 
@@ -225,7 +225,7 @@ Perubahan yang terlihat pengguna: kepala templat soal Excel kini rata tengah (P3
 
 Sisa List Problem 3 (tidak wajib kode): P3-29 (opsional), P3-49 (konsep indeks unik, Raka), P3-52 (cek di HP).
 
-**Permintaan tambahan Saran #3–#8** (22 Des, branch `beta.11`, **belum di-commit**; subagen Haiku G1, S1, S2, S3 lalu ditinjau Claude). Keputusan lengkap di `docs/PERMASALAHAN-DAN-SARAN.md`.
+**Permintaan tambahan Saran #3–#8** (22 Des, branch `beta.11`, di-commit Jo `1366ea2` dan di-push; subagen Haiku G1, S1, S2, S3 lalu ditinjau Claude). Keputusan lengkap di `docs/PERMASALAHAN-DAN-SARAN.md`.
 
 | Saran | Isi |
 |---|---|
@@ -234,7 +234,7 @@ Sisa List Problem 3 (tidak wajib kode): P3-29 (opsional), P3-49 (konsep indeks u
 | #5 | `bolehKeluarTanpaFoto()` di `unggahFoto.ts`: selama jendela terbuka, paket meminta foto, dan belum ada file, tombol ke beranda ditahan dengan peringatan "Mohon upload lembar hitungan sebelum keluar ruangan" dan `beforeunload`. Peringatan yang sama di beranda siswa |
 | #6 | `MAKS_FILE_LAMPIRAN` dihapus (server dan klien); 10 MB per file tetap |
 | #7 | Baris format dipindah ke bawah tombol Ambil foto/Pilih file |
-| #8 | `src/lib/geserKembali.ts`: jebakan riwayat, `overscroll-behavior-x: none`, dan tenggang 2 s **hanya** untuk sembunyi saat geser tepi/`popstate` (perlu konfirmasi Jo, lihat Pertanyaan terbuka) |
+| #8 | `src/lib/geserKembali.ts`: jebakan riwayat, `overscroll-behavior-x: none`, dan tenggang 2 s **hanya** untuk sembunyi saat geser tepi/`popstate` (dipertahankan, keputusan Jo 22 Des) |
 
 Hasil uji (22 Des): typecheck lolos, 1001/1001 test (83 file; integrasi di DB `ujian_raka`) di WIB dan UTC, build lolos. Belum ada yang dicoba di browser, HP, atau iPhone.
 
@@ -381,6 +381,7 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
   - Hapus sesi yang sudah ditutup dan semua pesertanya Tidak hadir tetap diizinkan, dan catatan ketidakhadirannya ikut hilang.
   - Peringatan pengawas yang bertugas di grup lain tidak menyebut tanggal atau jam sesi grup itu. Jadwal yang sama persis ditolak di jadwal massal, tetapi di form satu sesi hanya menjadi peringatan.
 - Claude tidak bisa mengunduh atau memasang binary sendiri, karena ditolak sistem izin. Pemasangan alat dan perintah yang butuh hak Administrator Windows dijalankan pengguna, misalnya lewat `! <perintah>`.
+- Saran #3–#8 (keputusan Jo, 22 Des; rincian di `docs/PERMASALAHAN-DAN-SARAN.md`): sakelar foto per paket yang menyala otomatis tetapi boleh dimatikan guru; wajib jawab semua soal hanya di perangkat; kumpul otomatis di toleransi kumpul lewat antrean offline (foto tanpa antrean offline); tombol ke beranda ditahan hanya selama jendela unggah terbuka dan belum ada foto; 10 MB per file tanpa batas jumlah; gestur iPhone lewat jebakan riwayat dengan tenggang 2 detik **hanya** untuk sembunyi yang diawali geser tepi atau `popstate` (celah pindah aplikasi < 2 detik lewat geser tepi diterima).
 - Komentar UI (keputusan Gusti, 17–22 Des, folder ZIP `beta.8`): alat komentar hanya untuk pengembangan, kodenya terpisah di `src/app/api/komentar-ui/` dengan satu baris pemanggil di layout, tanpa pustaka baru, CDN, atau perubahan skema. Perbaikan dari komentar hanya mengubah tampilan, dan komentar yang kurang jelas ditanyakan dulu. Pilihan dialog: komentar 2 diterapkan di login dan header aplikasi; komentar 4 hanya judul besar login, sebagai satu-satunya pengecualian API (isian `judulLogin`, Admin Utama); corak batik **kawung**, **hanya di header** (kartu dan tabel tetap polos); panel Pantau berisi **waktu dan peserta**; komentar 22 lencana berikon; 23–25 ringkas dengan garis waktu; 27 pita waktu; 28 baris berikon.
 
 ## Pertanyaan terbuka
@@ -395,7 +396,6 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 - Jam ruang tunggu kini juga disinkronkan lebih dari 5 menit sebelum jam mulai (perubahan dari pekerjaan admin 18 Des). Dipertahankan, atau dikembalikan ke keputusan Jo 15 Des (hanya 5 menit terakhir)?
 - Pekerjaan admin 17–18 Des: kapan tinjauan akhir menyeluruh, penerapan dua migrasi baru ke DB `ujian`, dan pembaruan dokumen dijalankan? Jo menunda keputusan ini (18 Des). Per 22 Des: `docs/PEMBAGIAN-TUGAS.md` #10 sudah disesuaikan (tanpa perpanjangan per siswa) dan `CLAUDE.md` sudah memuat modul dari List Problem 3; yang belum: tinjauan akhir, migrasi ke DB `ujian`, sisa butir `CLAUDE.md` dari pekerjaan admin (lihat Log sesi 18 Des), dan `PETA-PROYEK.html` (belum memuat `satuanWaktu.ts`, `gayaExcel.ts`, dan file admin baru).
 - Pemilik modul bersama baru (`src/lib/galatApi.ts`, `idParam.ts`, `satuanWaktu.ts`, `gayaExcel.ts`, `src/components/kirimData.ts`): belum tercantum di tabel kepemilikan `CLAUDE.md` maupun `docs/PEMBAGIAN-TUGAS.md`. Usulan: Raka, dengan tinjauan ketiganya (22 Des).
-- Saran #8 (22 Des): sembunyi halaman yang terjadi saat geser tepi layar atau tepat setelah `popstate` ditahan 2 detik sebelum dihitung pelanggaran, padahal keputusan Jo adalah "tanpa masa tenggang". Tenggang khusus gestur ini diterima, atau dibuang (gestur yang membuat halaman sempat tersembunyi lalu dihitung pelanggaran)?
 - File PRD v1.0 belum ada di `docs/`, jadi kode kebutuhan baru belum bisa diberikan.
 - Alur branch tim: `god-is-good` tertinggal 17 commit dari `main`, dan PR #6/#7 digabung langsung ke `main`. Apakah `god-is-good` disamakan dengan `main` dan tetap dipakai, atau `CLAUDE.md` bagian Git diubah ke alur branch → `main`? (perlu keputusan bersama Raka dan Gusti)
 - Uji coba lewat laptop di LAN: perlukah alamat tetap? Jo menanyakan akses di `10.40.0.20`. Itu hanya bisa bila jaringannya memang 10.40.0.x: lewat DHCP reservation di router sekolah, atau router sendiri yang LAN-nya diubah ke 10.40.0.1/24 dengan reservation .20 untuk laptop. Belum diputuskan jaringan mana yang dipakai.
@@ -437,17 +437,16 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
 
-### 2026-12-22: Saran #3–#8, foto hitungan, kumpul, dan gestur iPhone di `beta.11` (Jo)
+### 2026-12-22: Saran #3–#8, foto hitungan, kumpul, dan gestur iPhone di `beta.11`, commit `1366ea2` (Jo)
 
 - **Cara kerja:** permintaan tambahan Jo dicatat sebagai Saran #3–#8 di `docs/PERMASALAHAN-DAN-SARAN.md`, keputusan ditanyakan lebih dulu, lalu subagen Haiku dua gelombang (G1 sakelar foto + S1 kumpul paralel; S2 foto siswa + S3 gestur iPhone paralel). Setiap diff ditinjau Claude; perbaikan kecil oleh Claude (beranda siswa mengikuti sakelar, route lampiran tanpa query tambahan, kelas mode gelap, helper test integrasi).
-- **Dikerjakan:** semua butir di tabel Saran #3–#8 bagian Jo. Migrasi `20261222120000_konsep_jo_foto_hitungan` diterapkan ke DB `ujian_raka`. `CLAUDE.md` diperbarui (sakelar foto, aturan kumpul, gestur iPhone, batas file). Uji: typecheck, 1001/1001 test di WIB dan UTC, build lolos.
+- **Dikerjakan:** semua butir di tabel Saran #3–#8 bagian Jo. Migrasi `20261222120000_konsep_jo_foto_hitungan` diterapkan ke DB `ujian_raka`. `CLAUDE.md` diperbarui (sakelar foto, aturan kumpul, gestur iPhone, batas file). Uji: typecheck, 1001/1001 test di WIB dan UTC, build lolos. Jo memutuskan tenggang 2 detik khusus gestur dipertahankan, lalu meng-commit dan mem-push semuanya sebagai `1366ea2`.
 - **Belum selesai:**
-  - Belum di-commit.
   - Belum dicoba di browser dan HP; gestur geser kembali belum dicoba di iPhone sungguhan (langkah uji di bawah).
   - DB `ujian` lokal belum punya tiga migrasi terakhir (dua dari 17 Des dan yang baru).
   - Tinjauan Gusti (editor paket, route soal) dan Raka (konsep skema).
 - **Berikutnya:**
-  1. Jo memutuskan tenggang 2 detik khusus gestur (Pertanyaan terbuka), lalu commit.
+  1. Minta Gusti dan Raka meninjau file mereka di `1366ea2`.
   2. `npm run db:deploy && npm run db:generate` di DB `ujian`.
   3. Coba di browser/HP: sakelar foto di editor paket (menyala sendiri saat soal hitungan disimpan); Kumpulkan terkunci sampai semua dijawab; kumpul otomatis saat waktu edit habis; offline lalu kumpul lalu online lagi; tombol ke beranda ditahan sampai ada foto; unggah lebih dari 5 file.
   4. Di iPhone: geser dari tepi kiri di layar soal (harus tetap di ujian, tanpa pelanggaran); pindah aplikasi > 2 detik (harus tercatat); setelah kumpul, gestur kembali bisa keluar. Di Android Chrome: overscroll tidak membuka halaman sebelumnya.
