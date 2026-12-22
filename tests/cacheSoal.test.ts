@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   panggilFindMany: [] as number[],
   panggilPaket: 0,
   panggilHitung: 0,
+  foto: new Map<number, boolean>(),
 }));
 
 vi.mock('../src/lib/db', () => ({
@@ -20,6 +21,7 @@ vi.mock('../src/lib/db', () => ({
         db.panggilPaket++;
         return { acakSoal: true, acakOpsi: true };
       },
+      findUnique: async (args: { where: { id: number } }) => ({ fotoHitungan: db.foto.get(args.where.id) ?? false }),
     },
     soal: {
       findMany: async (args: { where: { paketId: number } }) => {
@@ -73,6 +75,7 @@ afterEach(() => {
 function paketBaru(hitungan = true) {
   const id = paketBerikut++;
   db.soal.set(id, buatPaket(id * 1000, hitungan));
+  db.foto.set(id, hitungan); // Saran #3: sakelar foto ikut menyala bila paket punya soal hitungan
   return id;
 }
 
@@ -145,10 +148,11 @@ describe('ringkasanSoal (KONFIRMASI / ruang tunggu)', () => {
   it('tanpa cache: query hitung biasa, dan tidak mengisi cache', async () => {
     const paketId = paketBaru();
     expect(await ringkasanSoal(paketId)).toEqual({ jumlahSoal: TIPE.length, adaHitungan: true });
-    expect(db.panggilHitung).toBe(2);
+    expect(db.panggilHitung).toBe(1);
     expect(db.panggilFindMany).toEqual([]);
     // Ruang tunggu sebelum jam mulai: paket masih bisa diubah, jadi ringkasan berikutnya tetap membaca DB.
     db.soal.set(paketId, buatPaket(paketId * 1000, false).slice(0, 3));
+    db.foto.set(paketId, false);
     expect(await ringkasanSoal(paketId)).toEqual({ jumlahSoal: 3, adaHitungan: false });
   });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Eye, FileDown, ImageIcon, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, Camera, CheckCircle2, Eye, FileDown, ImageIcon, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -22,6 +22,7 @@ type Paket = {
   status: string;
   acakSoal: boolean;
   pgkParsial: boolean;
+  fotoHitungan: boolean;
   terkunci: boolean;
   jumlahSesi: number;
   /** Null bila soal boleh diekspor ke PDF (alasanTolakCetakSoal, Saran #2). */
@@ -38,14 +39,14 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
   const [masalah, setMasalah] = useState<string[]>([]);
   const final = paket.status === 'FINAL';
   // Pengaturan paket (PATCH aksi ACAK_SOAL / PGK_PARSIAL); server hanya menerimanya saat Draf.
-  const [atur, setAtur] = useState({ acakSoal: paket.acakSoal, pgkParsial: paket.pgkParsial });
+  const [atur, setAtur] = useState({ acakSoal: paket.acakSoal, pgkParsial: paket.pgkParsial, fotoHitungan: paket.fotoHitungan });
   const [simpanAtur, setSimpanAtur] = useState(false);
 
   async function ubahAtur(kunci: keyof typeof atur, aktif: boolean) {
     setGalat(null);
     setAtur((a) => ({ ...a, [kunci]: aktif }));
     setSimpanAtur(true);
-    const aksi = kunci === 'acakSoal' ? 'ACAK_SOAL' : 'PGK_PARSIAL';
+    const aksi = kunci === 'acakSoal' ? 'ACAK_SOAL' : kunci === 'pgkParsial' ? 'PGK_PARSIAL' : 'FOTO_HITUNGAN';
     const r = await kirimJson(`/api/guru/paket/${paket.id}`, 'PATCH', { aksi, aktif });
     setSimpanAtur(false);
     if (!r.ok) {
@@ -231,6 +232,15 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                 bisaDiubah={!final}
                 sibuk={simpanAtur}
                 onUbah={(v) => ubahAtur('pgkParsial', v)}
+              />
+              <Sakelar
+                ikon={<Camera className="h-4 w-4" />}
+                judul="Kumpul foto lembar hitungan"
+                keterangan="Siswa diminta mengunggah foto lembar hitungan setelah mengumpulkan. Menyala otomatis bila ada soal hitungan."
+                aktif={atur.fotoHitungan}
+                bisaDiubah={!final}
+                sibuk={simpanAtur}
+                onUbah={(v) => ubahAtur('fotoHitungan', v)}
               />
               {final && (
                 <p className="text-xs text-slate-500">

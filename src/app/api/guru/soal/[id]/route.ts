@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { rencanaNomorUlang } from '@/lib/aturanSoal';
+import { perluNyalakanFoto, rencanaNomorUlang } from '@/lib/aturanSoal';
 import { prisma } from '@/lib/db';
 import { GalatApi, bacaBodyJson, jawabGalatApi } from '@/lib/galatApi';
 import { aksesGuru, aksesPaket, normalSoal } from '@/lib/guruApi';
@@ -20,7 +20,7 @@ async function soalDanAkses(id: number) {
 export async function PUT(req: Request, { params }: Ctx) {
   try {
     const id = idDariUrl((await params).id, 'Soal tidak ditemukan.');
-    await soalDanAkses(id);
+    const soal = await soalDanAkses(id);
     const s = normalSoal(await bacaBodyJson(req));
     await prisma.$transaction([
       prisma.opsi.deleteMany({ where: { soalId: id } }),
@@ -36,6 +36,8 @@ export async function PUT(req: Request, { params }: Ctx) {
           opsi: { create: s.opsi.map((o, urutan) => ({ ...o, urutan })) },
         },
       }),
+      // Saran #3: soal yang ditandai hitungan menyalakan sakelar foto paket, hanya bila masih mati.
+      ...(perluNyalakanFoto([s]) ? [prisma.paketSoal.updateMany({ where: { id: soal.paketId, fotoHitungan: false }, data: { fotoHitungan: true } })] : []),
     ]);
     return NextResponse.json({ ok: true });
   } catch (e) {

@@ -4,6 +4,7 @@ import { AlertTriangle, Camera, Clock, Eye, FileText, FileUp, Image as IkonGamba
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { JEDA_SINKRON_JAUH, jedaAcak, ulangiDenganJeda } from '@/lib/jeda';
 import { formatSisa, jamServerSekarang, sinkronJam } from '@/lib/jamServer';
+import { bolehKeluarTanpaFoto } from '@/lib/unggahFoto';
 
 type Lampiran = { id: number; namaAsli: string; mime: string; ukuran: number; createdAt: string };
 type DataUnggah =
@@ -14,7 +15,6 @@ type DataUnggah =
       bolehUnggah: boolean;
       batas: string;
       menit: number;
-      maksFile: number;
       maksByte: number;
       lampiran: Lampiran[];
       serverNow: string;
@@ -43,10 +43,19 @@ function kirimFile(url: string, file: File, onProgres: (persen: number) => void)
 
 /**
  * Unggah foto/PDF lembar hitungan setelah ujian dikumpulkan (Jo #2).
- * Semua aturan (jendela waktu, format, ukuran, jumlah) diputuskan server; komponen ini hanya menampilkan dan memeriksa awal.
+ * Semua aturan (jendela waktu, format, ukuran) diputuskan server; komponen ini hanya menampilkan dan memeriksa awal.
  * Tidak merender apa pun bila paket tidak punya soal hitungan; `onTampil` memberi tahu pemanggil apakah panelnya tampil.
+ * `onBolehKeluar` (Saran #5) memberi tahu pemanggil apakah siswa boleh kembali ke beranda; selalu dipanggil ulang saat berubah.
  */
-export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?: (tampil: boolean) => void }) {
+export function UnggahHitungan({
+  sesiId,
+  onTampil,
+  onBolehKeluar,
+}: {
+  sesiId: number;
+  onTampil?: (tampil: boolean) => void;
+  onBolehKeluar?: (boleh: boolean) => void;
+}) {
   const baseApi = `/api/ujian/${sesiId}/lampiran`;
   const [data, setData] = useState<DataUnggah | null>(null);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
@@ -80,6 +89,10 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
 
   const terbuka = !!data?.perlu && data.status === 'TERBUKA';
   const batasMs = data?.perlu ? Date.parse(data.batas) : 0;
+  const boleh = !data?.perlu || bolehKeluarTanpaFoto({ perlu: true, status: data.status, jumlahLampiran: data.lampiran.length, sekarang: now, batas: batasMs });
+  useEffect(() => {
+    if (data) onBolehKeluar?.(boleh);
+  }, [data, boleh, onBolehKeluar]);
 
   // Batas unggah mengikuti jam selesai sesi, yang bisa diubah admin (Raka #10): selama jendela terbuka, ambil keadaan terbaru tiap 50-70 detik.
   useEffect(() => {
@@ -107,12 +120,10 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
   async function unggah(daftar: FileList | null) {
     if (!daftar?.length || !data?.perlu) return;
     setGalat(null);
-    const sisaSlot = data.maksFile - data.lampiran.length;
+    // Saran #6: tidak ada batas jumlah file; setiap file diperiksa ukuran dan formatnya di sini, lalu di server.
     const files = Array.from(daftar);
-    if (files.length > sisaSlot) setGalat(`Maksimal ${data.maksFile} file. Hanya ${sisaSlot} file pertama yang diunggah.`);
-    const antre = files.slice(0, Math.max(0, sisaSlot));
-    for (let i = 0; i < antre.length; i++) {
-      const f = antre[i];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
       if (f.size > data.maksByte) {
         setGalat(`${f.name}: ukuran file maksimal 10 MB.`);
         continue;
@@ -121,7 +132,7 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
         setGalat(`${f.name}: format file harus PNG, JPG, HEIC, atau PDF.`);
         continue;
       }
-      setProgres({ nama: f.name, persen: 0, ke: i + 1, dari: antre.length });
+      setProgres({ nama: f.name, persen: 0, ke: i + 1, dari: files.length });
       const r = await kirimFile(baseApi, f, (persen) => setProgres((p) => (p ? { ...p, persen } : p)));
       if (!r.ok) {
         setGalat(r.data.pesan ?? 'Gagal mengunggah file.');
@@ -161,7 +172,6 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
   if (!data.perlu) return null;
 
   const sibuk = !!progres || menghapus;
-  const penuh = data.lampiran.length >= data.maksFile;
   const tertutup = data.status === 'DITUTUP' || (terbuka && now >= batasMs);
 
   return (
@@ -170,7 +180,7 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
         <FileUp className="h-5 w-5 text-navy dark:text-blue-300" /> Unggah lembar hitungan
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Foto atau pindai langkah hitungan yang kamu kerjakan di kertas. PNG, JPG, HEIC, atau PDF, maks. 10 MB per file, maks. {data.maksFile} file.
+        Foto atau pindai langkah hitungan yang kamu kerjakan di kertas.
       </p>
 
       {data.status === 'BELUM_SELESAI' && (
@@ -192,13 +202,14 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
             <strong className="angka ml-auto font-mono text-base">{formatSisa(batasMs - now)}</strong>
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button className="btn-primer px-2" disabled={sibuk || penuh} onClick={() => inputKamera.current?.click()}>
+            <button className="btn-primer px-2" disabled={sibuk} onClick={() => inputKamera.current?.click()}>
               <Camera className="h-4 w-4" /> Ambil foto
             </button>
-            <button className="btn-garis px-2" disabled={sibuk || penuh} onClick={() => inputFile.current?.click()}>
+            <button className="btn-garis px-2" disabled={sibuk} onClick={() => inputFile.current?.click()}>
               <FileUp className="h-4 w-4" /> Pilih file
             </button>
           </div>
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Format: PNG, JPG, HEIC, atau PDF. Maks. 10 MB per file.</p>
           <input
             ref={inputKamera}
             type="file"
@@ -221,7 +232,6 @@ export function UnggahHitungan({ sesiId, onTampil }: { sesiId: number; onTampil?
               e.target.value = '';
             }}
           />
-          {penuh && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Batas {data.maksFile} file tercapai. Hapus salah satu file untuk menggantinya.</p>}
         </>
       )}
 

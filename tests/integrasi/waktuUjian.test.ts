@@ -136,3 +136,46 @@ describe('toleransi edit dan kumpul (WAKTU-02, WAKTU-05)', () => {
     expect(m.isi.kehadiran).toBe('TERLAMBAT');
   });
 });
+
+// Saran #4: kumpul otomatis dari perangkat (`{ otomatis: true }`) hanya dicatat OTOMATIS di masa toleransi kumpul.
+describe('kumpul otomatis dari perangkat (Saran #4)', () => {
+  const kumpulOtomatis = async (hp: Perangkat, sesiId: number) =>
+    bacaJson(await hp.panggil(() => kumpul(permintaanJson(`/api/ujian/${sesiId}/kumpul`, 'POST', { otomatis: true }), p(sesiId))));
+
+  it('otomatis: true di TOLERANSI_KUMPUL → caraKumpul OTOMATIS dan log KUMPUL_OTOMATIS tepat satu', async () => {
+    const sesi = await data.buatSesi(kelasId, {
+      paketId,
+      mulai: menitDariSekarang(-90),
+      selesai: menitDariSekarang(-(toleransiEdit + 1)),
+      toleransiKumpulMenit: toleransiEdit + 30,
+    });
+    const { hp, peserta } = await pesertaSudahMasuk(sesi.id);
+    const r = await kumpulOtomatis(hp, sesi.id);
+    expect(r.status).toBe(200);
+    const ps = await prisma.pesertaSesi.findUniqueOrThrow({ where: { id: peserta.id } });
+    expect(ps.caraKumpul).toBe('OTOMATIS');
+    expect(ps.jamKumpul!.toISOString()).toBe(r.isi.jamKumpul);
+    expect(await prisma.logAktivitas.count({ where: { kode: 'KUMPUL_OTOMATIS', pesertaId: peserta.id } })).toBe(1);
+    expect(await prisma.logAktivitas.count({ where: { kode: 'KUMPUL_MANUAL', pesertaId: peserta.id } })).toBe(0);
+  });
+
+  it('tanpa body di TOLERANSI_KUMPUL tetap MANUAL', async () => {
+    const sesi = await data.buatSesi(kelasId, {
+      paketId,
+      mulai: menitDariSekarang(-90),
+      selesai: menitDariSekarang(-(toleransiEdit + 1)),
+      toleransiKumpulMenit: toleransiEdit + 30,
+    });
+    const { hp, peserta } = await pesertaSudahMasuk(sesi.id);
+    expect((await kumpulkan(hp, sesi.id)).status).toBe(200);
+    expect((await prisma.pesertaSesi.findUniqueOrThrow({ where: { id: peserta.id } })).caraKumpul).toBe('MANUAL');
+    expect(await prisma.logAktivitas.count({ where: { kode: 'KUMPUL_OTOMATIS', pesertaId: peserta.id } })).toBe(0);
+  });
+
+  it('otomatis: true saat masih BERLANGSUNG tetap dicatat MANUAL (perangkat hanya otomatis di toleransi kumpul)', async () => {
+    const sesi = await data.buatSesi(kelasId, { paketId, mulai: menitDariSekarang(-30), selesai: menitDariSekarang(60) });
+    const { hp, peserta } = await pesertaSudahMasuk(sesi.id);
+    expect((await kumpulOtomatis(hp, sesi.id)).status).toBe(200);
+    expect((await prisma.pesertaSesi.findUniqueOrThrow({ where: { id: peserta.id } })).caraKumpul).toBe('MANUAL');
+  });
+});

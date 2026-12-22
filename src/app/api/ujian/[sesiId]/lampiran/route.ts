@@ -5,7 +5,6 @@ import { rincianSesiDihapus } from '@/lib/kunciNilai';
 import { hapusLampiran, simpanLampiran } from '@/lib/penyimpanan';
 import {
   MAKS_BYTE_LAMPIRAN,
-  MAKS_FILE_LAMPIRAN,
   PESAN_UNGGAH_DITUTUP,
   batasUnggahFoto,
   deteksiJenisLampiran,
@@ -13,21 +12,21 @@ import {
   rapikanNamaAsli,
   statusUnggah,
 } from '@/lib/unggahFoto';
-import { adaSoalHitungan, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 export const dynamic = 'force-dynamic';
 
-/** Jo #2: keadaan jendela unggah lembar hitungan untuk peserta yang sedang login. */
+/** Jo #2: keadaan jendela unggah lembar hitungan untuk peserta yang sedang login. `perlu` mengikuti sakelar paket (Saran #3). */
 async function keadaanUnggah(sesiId: number) {
   const k = await konteksUjian(sesiId);
-  const perlu = await adaSoalHitungan(k.sesi.paketId);
+  const perlu = k.sesi.paket.fotoHitungan; // Saran #3: paket sudah dimuat konteksUjian(), tanpa query tambahan.
   const { menit } = durasiUnggahEfektif(k.sesi.durasiUnggahMenit, k.t.durasiUnggahFotoMenit);
   // Rincian yang sudah dipurge (Raka #9) tidak boleh terisi lagi, walau jendelanya diperpanjang.
   const status = k.sesi.rincianDihapusAt ? 'DITUTUP' : statusUnggah({ jamKumpul: k.peserta.jamKumpul, selesai: k.sesi.selesai, menit, now: k.now });
   return { k, perlu, menit, status, batas: batasUnggahFoto(k.sesi.selesai, menit) };
 }
 
-/** Daftar lampiran milik peserta + aturan unggahnya. `perlu: false` bila paket tidak punya soal hitungan. */
+/** Daftar lampiran milik peserta + aturan unggahnya. `perlu: false` bila paket tidak meminta foto lembar hitungan (Saran #6: tanpa batas jumlah file). */
 export async function GET(_req: Request, { params }: { params: Promise<{ sesiId: string }> }) {
   try {
     const sesiId = Number((await params).sesiId);
@@ -40,7 +39,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
       bolehUnggah: status === 'TERBUKA',
       batas: batas.toISOString(),
       menit,
-      maksFile: MAKS_FILE_LAMPIRAN,
       maksByte: MAKS_BYTE_LAMPIRAN,
       lampiran: lampiran.map((l) => ({ id: l.id, namaAsli: l.namaAsli, mime: l.mime, ukuran: l.ukuran, createdAt: l.createdAt.toISOString() })),
       serverNow: k.now.toISOString(),
@@ -51,7 +49,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
 }
 
 /**
- * Unggah satu file lembar hitungan (field `file`). Jendela, signature, ukuran, dan jumlah diperiksa di server (Jo #2).
+ * Unggah satu file lembar hitungan (field `file`). Jendela, signature, dan ukuran diperiksa di server (Jo #2).
+ * Saran #6: tidak ada batas jumlah file per peserta.
  * Unggahan siswa sengaja tidak dicatat di log aktivitas (log siswa minimal).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ sesiId: string }> }) {
@@ -65,9 +64,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     // Tolak lebih awal sebelum membaca badan permintaan yang jelas terlalu besar (ruang 64 KB untuk pembungkus multipart).
     const panjang = Number(req.headers.get('content-length') ?? 0);
     if (panjang > MAKS_BYTE_LAMPIRAN + 64 * 1024) throw new GalatApi(413, 'Ukuran file maksimal 10 MB.');
-
-    const jumlah = await prisma.lampiranHitungan.count({ where: { pesertaId: k.peserta.id } });
-    if (jumlah >= MAKS_FILE_LAMPIRAN) throw new GalatApi(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
 
     let form: FormData;
     try {
@@ -95,13 +91,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     } catch (e) {
       await hapusLampiran(k.sesi.id, namaFile);
       throw e;
-    }
-    // Dua unggahan bersamaan bisa sama-sama lolos hitungan di atas; yang melebihi batas dibatalkan.
-    const urutan = await prisma.lampiranHitungan.count({ where: { pesertaId: k.peserta.id, id: { lte: baru.id } } });
-    if (urutan > MAKS_FILE_LAMPIRAN) {
-      await prisma.lampiranHitungan.delete({ where: { id: baru.id } });
-      await hapusLampiran(k.sesi.id, namaFile);
-      throw new GalatApi(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
     }
     return NextResponse.json({
       ok: true,

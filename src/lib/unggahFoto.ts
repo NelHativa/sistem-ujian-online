@@ -5,12 +5,14 @@
  */
 import { MENIT_MS } from './satuanWaktu';
 
-export const MAKS_FILE_LAMPIRAN = 5;
+// Saran #6: tidak ada batas jumlah file; yang dibatasi hanya ukuran per file.
 export const MAKS_BYTE_LAMPIRAN = 10 * 1024 * 1024;
 export const DURASI_UNGGAH_MIN = 1;
 export const DURASI_UNGGAH_MAKS = 120;
 
 export const PESAN_UNGGAH_DITUTUP = 'Waktu unggah lembar hitungan sudah habis. Hubungi pengawas di ruangan.';
+/** Saran #5: ditampilkan bila siswa mau keluar ke beranda padahal belum ada foto yang diunggah. */
+export const PESAN_WAJIB_UNGGAH = 'Mohon upload lembar hitungan sebelum keluar ruangan';
 
 export type StatusUnggah = 'BELUM_SELESAI' | 'TERBUKA' | 'DITUTUP';
 
@@ -30,6 +32,27 @@ export function durasiUnggahEfektif(durasiSesi: number | null, durasiGlobal: num
 export function statusUnggah({ jamKumpul, selesai, menit, now }: { jamKumpul: Date | null; selesai: Date; menit: number; now: Date }): StatusUnggah {
   if (!jamKumpul) return 'BELUM_SELESAI';
   return now.getTime() < batasUnggahFoto(selesai, menit).getTime() ? 'TERBUKA' : 'DITUTUP';
+}
+
+/**
+ * Saran #5: siswa belum boleh keluar ke beranda bila paket meminta foto, jendela masih terbuka, dan belum ada satu pun file.
+ * `sekarang` dan `batas` dalam milidetik (jam server tersinkron). Sesudah jendela tutup, siswa boleh keluar walau tanpa foto.
+ */
+export function bolehKeluarTanpaFoto({
+  perlu,
+  status,
+  jumlahLampiran,
+  sekarang,
+  batas,
+}: {
+  perlu: boolean;
+  status: StatusUnggah;
+  jumlahLampiran: number;
+  sekarang: number;
+  batas: number;
+}): boolean {
+  const wajibUnggah = perlu && status === 'TERBUKA' && sekarang < batas && jumlahLampiran === 0;
+  return !wajibUnggah;
 }
 
 const SIGNATURE_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

@@ -27,6 +27,7 @@ export default async function HalamanPaket({ params }: { params: Promise<{ id: s
         status: paket.status,
         acakSoal: paket.acakSoal,
         pgkParsial: paket.pgkParsial,
+        fotoHitungan: paket.fotoHitungan,
         terkunci: await paketTerkunci(id),
         jumlahSesi: paket.sesi.length,
         alasanTolakPdf: alasanTolakCetakSoal(paket),

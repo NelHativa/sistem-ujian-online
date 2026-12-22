@@ -31,3 +31,24 @@ Keputusan (12 Des 2026):
 - Hanya guru pemilik paket. Tidak dicatat di log aktivitas, sama seperti ekspor Excel dan cetak berita acara.
 
 Kode: `src/lib/cetakSoal.ts` (aturan, kunci, URL gambar; `tests/cetakSoal.test.ts`), `src/app/guru/(app)/paket/[id]/cetak/page.tsx`, `src/components/guru/LembarSoalCetak.tsx`, tombol Ekspor PDF di `src/components/guru/EditorPaket.tsx`.
+
+## Permintaan tambahan guru dan siswa (22 Des 2026)
+
+Sumber: permintaan Jo di sesi Claude 22 Des 2026. Dikerjakan lewat subagen di branch `beta.11`.
+
+| No | Saran | Status |
+|---|---|---|
+| Saran #3 | Guru: sakelar "Kumpul foto lembar hitungan" per paket di editor soal, default mati, langsung menyala bila guru menandai soal hitungan | Dikerjakan (22 Des) |
+| Saran #4 | Siswa: wajib menjawab semua soal sebelum bisa mengumpulkan | Dikerjakan (22 Des) |
+| Saran #5 | Siswa: wajib mengunggah foto lembar hitungan sebelum kembali ke beranda, dengan peringatan "Mohon upload lembar hitungan sebelum keluar ruangan" | Dikerjakan (22 Des) |
+| Saran #6 | Siswa: jumlah file foto tidak dibatasi, hanya ukurannya (maks. 10 MB) | Dikerjakan (22 Des) |
+| Saran #7 | Siswa: keterangan format file diletakkan di bawah tombol ambil foto | Dikerjakan (22 Des) |
+| Saran #8 | Siswa: cegah pelanggaran palsu akibat gestur geser untuk kembali di iPhone (iOS) | Dikerjakan (22 Des), belum dicek di iPhone; ada tenggang 2 detik khusus gestur tepi (lihat catatan), menunggu konfirmasi Jo |
+
+Keputusan (22 Des 2026, Jo):
+- **Saran #3:** sakelar per paket (`PaketSoal.fotoHitungan`, konsep skema yang ditinjau Raka), default mati. Menyala otomatis di server saat soal ditandai hitungan (tambah, ubah, atau impor), tetapi guru tetap boleh mematikannya. Panel foto siswa hanya mengikuti sakelar ini. Paket lama yang sudah punya soal hitungan dinyalakan oleh migrasi.
+- **Saran #4:** hanya di perangkat siswa; server tidak menolak kumpul. Tombol Kumpulkan terkunci selama masih ada soal yang belum dijawab. Saat waktu edit habis (fase toleransi kumpul), perangkat mengumpulkan sendiri (`OTOMATIS`, dengan jeda acak kecil) walau ada soal kosong, lalu pindah ke halaman berikutnya. Bila siswa kembali ke halaman soal di luar jam ujian (menurut jam server yang disinkronkan), perangkat langsung memindahkannya lagi. Jawaban dan kumpul ikut antrean offline yang sudah ada; foto tidak memakai antrean offline.
+- **Saran #5:** tombol kembali ke beranda ditahan hanya selama jendela unggah masih terbuka, paket meminta foto, dan belum ada file. Setelah jendela tertutup siswa boleh keluar (unggahan memang ditolak server). Menutup browser tidak bisa dicegah.
+- **Saran #6:** batas 10 MB per file, tanpa batas jumlah file.
+- **Saran #8:** gestur kembali dicegah dengan jebakan riwayat (`pushState` + `popstate`) dan `overscroll-behavior-x: none`, dan sembunyi halaman akibat navigasi kembali tidak dihitung. Tidak ada masa tenggang berbasis waktu untuk sembunyi biasa, supaya pindah tab sungguhan tetap tertangkap.
+  - Catatan pelaksanaan (22 Des): karena halaman web tidak bisa memastikan sebuah sembunyi berasal dari gestur kembali, sembunyi yang terjadi **saat jari menyentuh tepi layar (≤24 px) atau ≤1 detik setelah `popstate`** ditahan 2 detik (`TENGGANG_GESER_MS`). Kembali dalam 2 detik tidak dihitung; lebih lama dihitung pelanggaran dengan jam saat ia pergi. Sembunyi tanpa gestur tetap langsung dihitung. Celahnya: pindah aplikasi yang diawali geser tepi dan kembali < 2 detik tidak tercatat. Perlu konfirmasi Jo apakah tenggang khusus gestur ini diterima.

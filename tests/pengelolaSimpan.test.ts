@@ -39,6 +39,7 @@ afterEach(() => vi.unstubAllGlobals());
 function buat() {
   const status: StatusSimpan[] = [];
   const m = new PengelolaSimpan(7, 70, {
+    kumpul: () => {},
     status: (s) => status.push(s),
     pelanggaran: () => {},
     kunci: () => {},

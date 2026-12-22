@@ -36,3 +36,11 @@ export function masalahIsiSoal(s: IsiSoal): string[] {
 export function rencanaNomorUlang(soal: readonly { id: number; nomor: number }[]): { id: number; nomor: number }[] {
   return soal.flatMap((s, i) => (s.nomor === i + 1 ? [] : [{ id: s.id, nomor: i + 1 }]));
 }
+
+/**
+ * Saran #3: sakelar "Kumpul foto lembar hitungan" paket ikut menyala bila ada soal hitungan yang disimpan.
+ * Dipanggil server saat soal ditambah, diedit, atau diimpor; sakelar tidak pernah dimatikan otomatis.
+ */
+export function perluNyalakanFoto(soal: readonly { hitungan: boolean }[]): boolean {
+  return soal.some((s) => s.hitungan);
+}

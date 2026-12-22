@@ -49,6 +49,7 @@ export async function POST(req: Request, { params }: Ctx) {
         acakSoal: sumber.acakSoal,
         acakOpsi: sumber.acakOpsi,
         pgkParsial: sumber.pgkParsial,
+        fotoHitungan: sumber.fotoHitungan,
         soal: {
           create: sumber.soal.map((s) => ({
             nomor: s.nomor,

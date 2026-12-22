@@ -179,26 +179,31 @@ export async function soalUntukSiswa(paketId: number, seed: number, sakelar?: Sa
   });
 }
 
-/** Apakah paket punya soal hitungan (Jo #2). Cukup satu baris, tanpa memuat isi soal (P3-45). */
-export async function adaSoalHitungan(paketId: number) {
-  return (await prisma.soal.findFirst({ where: { paketId, hitungan: true }, select: { id: true } })) !== null;
+/**
+ * Apakah siswa wajib mengunggah foto lembar hitungan (Jo #2, Saran #3). Mengikuti sakelar `fotoHitungan` paket, bukan
+ * ada-tidaknya soal hitungan: sakelar itu menyala otomatis saat soal hitungan disimpan (lihat perluNyalakanFoto).
+ */
+export async function wajibFotoHitungan(paketId: number) {
+  return (await prisma.paketSoal.findUnique({ where: { id: paketId }, select: { fotoHitungan: true } }))?.fotoHitungan ?? false;
 }
 
 /**
- * Jumlah soal dan penanda soal hitungan untuk langkah KONFIRMASI dan ruang tunggu (P3-45). Langkah itu tidak butuh
+ * Jumlah soal dan penanda foto hitungan untuk langkah KONFIRMASI dan ruang tunggu (P3-45). Langkah itu tidak butuh
  * isi soal, jadi cukup query ringan yang berjalan paralel, bukan `soalUntukSiswa()` yang memuat semua soal dan opsi.
  * Ringkasan ini sendiri tidak mengisi cache, karena ruang tunggu terjadi sebelum jam mulai, saat paket Final masih
  * bisa dikembalikan ke Draf dan diubah guru. Bila cache soal paket ini sudah terisi (hanya oleh langkah KERJAKAN,
- * jadi paketnya sudah terkunci permanen), ringkasan diambil dari cache tanpa query.
+ * jadi paketnya sudah terkunci permanen), jumlah soal diambil dari cache tanpa query hitung.
+ * `adaHitungan` mengikuti sakelar foto paket (Saran #3), bukan isi soal, sehingga selalu dibaca dari paket.
  */
 export async function ringkasanSoal(paketId: number) {
+  const adaHitungan = await wajibFotoHitungan(paketId);
   const tercache = entriCacheSegar(paketId);
   if (tercache) {
-    // Bila query cache itu gagal, ringkasan tetap dihitung lewat query biasa di bawah.
+    // Bila query cache itu gagal, jumlah soal tetap dihitung lewat query biasa di bawah.
     const soal = await tercache.soal.catch(() => null);
-    if (soal) return { jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) };
+    if (soal) return { jumlahSoal: soal.length, adaHitungan };
   }
-  const [jumlahSoal, adaHitungan] = await Promise.all([prisma.soal.count({ where: { paketId } }), adaSoalHitungan(paketId)]);
+  const jumlahSoal = await prisma.soal.count({ where: { paketId } });
   return { jumlahSoal, adaHitungan };
 }
 

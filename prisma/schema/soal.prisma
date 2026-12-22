@@ -27,6 +27,8 @@ model PaketSoal {
   // Skor sebagian PGK: bobot × max(0, (benar dipilih − salah dipilih) ÷ jumlah kunci), lihat skorSoal() (Gusti).
   // Konsep Gusti 8 Des 2026, menunggu tinjauan Raka.
   pgkParsial Boolean     @default(false)
+  // Saran #3: siswa diminta mengunggah foto lembar hitungan setelah kumpul. Konsep Jo 22 Des 2026, menunggu tinjauan Raka.
+  fotoHitungan Boolean   @default(false)
   createdAt  DateTime    @default(now()) @db.Timestamptz(3)
   mapel      Mapel       @relation(fields: [mapelId], references: [id])
   guru       Guru        @relation(fields: [guruId], references: [id])

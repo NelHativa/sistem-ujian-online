@@ -54,7 +54,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ sesiId:
     // Isi soal dari cache per paket; sakelar acak diambil dari paket yang sudah dimuat konteksUjian().
     const soal = await soalUntukSiswa(k.sesi.paketId, k.peserta.seed, k.sesi.paket);
     const jawaban = await jawabanPeserta(k.peserta.id);
-    return NextResponse.json({ ...base, soal, jawaban, jumlahSoal: soal.length, adaHitungan: soal.some((s) => s.hitungan) });
+    // Saran #3: penanda foto mengikuti sakelar paket yang sudah dimuat konteksUjian(), bukan ada-tidaknya soal hitungan.
+    return NextResponse.json({ ...base, soal, jawaban, jumlahSoal: soal.length, adaHitungan: k.sesi.paket.fotoHitungan });
   } catch (e) {
     return jawabGalat(e);
   }

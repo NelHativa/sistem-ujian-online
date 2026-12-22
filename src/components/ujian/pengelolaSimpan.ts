@@ -11,7 +11,20 @@ type Entri = { isi: IsiJawaban; ragu: boolean; v: number };
 /** `t` = jam kejadian menurut jam server yang disinkronkan (ms), dipakai server menghitung kunci (Jo #4). */
 type Peristiwa = { kode: string; data: Record<string, unknown>; t: number };
 
+/**
+ * Hasil satu usaha kumpul (Saran #4). `antre`: belum tersambung, kumpul disimpan di perangkat dan dicoba lagi.
+ * `tuntas`: server menolak kumpul karena sudah di luar masa kumpul; antrean kumpul dibuang dan keadaan disinkron ulang.
+ */
+export type HasilKumpul =
+  | { hasil: 'selesai'; jamKumpul: string }
+  | { hasil: 'antre' }
+  | { hasil: 'tuntas' }
+  | { hasil: 'login' }
+  | { hasil: 'galat'; pesan: string };
+
 type Callback = {
+  /** Setiap hasil kumpul, termasuk percobaan ulang di latar setelah layar soal sudah ditutup (Saran #4). */
+  kumpul: (h: HasilKumpul) => void;
   status: (s: StatusSimpan) => void;
   pelanggaran: (n: number) => void;
   /**
@@ -45,6 +58,10 @@ export class PengelolaSimpan {
   /** Akhir kunci layar pelanggaran (jam server, ms) dari respons server terakhir (Jo #4). */
   private kunciSampai: number | null = null;
   private offlineSejak: number | null = null;
+  /** Permintaan kumpul yang belum berhasil dikirim (Saran #4). Ikut disimpan di penyimpanan browser agar bertahan setelah reload. */
+  private kumpulTertunda: { otomatis: boolean } | null = null;
+  private kumpulSedang = false;
+  private timerKumpul: ReturnType<typeof setTimeout> | null = null;
   /** Server menolak jawaban karena waktu (409). Bisa dibuka lagi bila admin memperpanjang jam selesai (Raka #10), kecuali `sudahKumpul`. */
   private terkunci = false;
   /** Siswa sudah mengumpulkan: kunci permanen, antrean dibuang. */
@@ -65,6 +82,7 @@ export class PengelolaSimpan {
         this.antrean = j.antrean ?? {};
         this.peristiwa = j.peristiwa ?? [];
         this.offlineSejak = j.offlineSejak ?? null;
+        if (typeof j.kumpul?.otomatis === 'boolean') this.kumpulTertunda = { otomatis: j.kumpul.otomatis };
       }
     } catch {
       /* abaikan */
@@ -106,6 +124,9 @@ export class PengelolaSimpan {
     this.mati = true;
     this.lepasDetakDanPendengar();
     if (this.timerDebounce) clearTimeout(this.timerDebounce);
+    // Saran #4: kumpul yang tertunda tetap dicoba ulang walau layar sudah pindah ke halaman SELESAI, jadi timer pengiriman
+    // jawaban dibiarkan jalan untuk itu. Detak dan pendengar tetap dilepas.
+    if (this.kumpulTertunda) return;
     if (this.timerCoba) clearTimeout(this.timerCoba);
     if (this.timerKunci) clearTimeout(this.timerKunci);
   }
@@ -139,6 +160,7 @@ export class PengelolaSimpan {
   tandaiSudahKumpul() {
     this.sudahKumpul = this.terkunci = true;
     this.antrean = {};
+    this.kumpulTertunda = null;
     this.simpanLokal();
   }
 
@@ -146,9 +168,91 @@ export class PengelolaSimpan {
     return Object.keys(this.antrean).length > 0 || this.peristiwa.length > 0;
   }
 
+  /** Ada kumpul yang belum terkirim ke server (offline, atau sisa sesi sebelumnya yang belum sempat dikirim). */
+  adaKumpulTertunda() {
+    return this.kumpulTertunda != null;
+  }
+
+  /**
+   * Saran #4: minta kumpul. Jawaban di antrean dikirim lebih dulu, baru kumpul. Bila belum tersambung, permintaan disimpan
+   * di perangkat dan dicoba ulang. Hasilnya dikirim lewat `cb.kumpul`. Permintaan pertama yang menentukan `otomatis`.
+   */
+  kumpul(otomatis: boolean) {
+    if (this.sudahKumpul) return;
+    if (!this.kumpulTertunda) {
+      this.kumpulTertunda = { otomatis };
+      this.simpanLokal();
+    }
+    void this.lanjutKumpul();
+  }
+
+  /**
+   * Kumpul dikirim hanya setelah antrean jawaban kosong, atau bila jawaban sudah tidak bisa dikirim lagi (terkunci).
+   * Bila jawaban masih tertahan, pengiriman jawaban dipanggil lalu `kirim()` memanggil ini lagi begitu berhasil.
+   */
+  private async lanjutKumpul() {
+    if (!this.kumpulTertunda || this.kumpulSedang) return;
+    if (this.adaJawabanTertunda() && !this.terkunci) {
+      void this.kirim();
+      return;
+    }
+    this.kumpulSedang = true;
+    let h: HasilKumpul;
+    try {
+      h = await this.kirimKumpul();
+    } finally {
+      this.kumpulSedang = false;
+    }
+    if (h.hasil === 'antre') {
+      this.jadwalKumpulUlang();
+    } else if (h.hasil === 'selesai') {
+      this.tandaiSudahKumpul();
+    } else if (h.hasil !== 'login') {
+      // `tuntas` dan `galat` tidak diulang: server sudah memutuskan atau permintaannya tidak sah.
+      this.kumpulTertunda = null;
+      this.simpanLokal();
+    }
+    this.cb.kumpul(h);
+  }
+
+  private async kirimKumpul(): Promise<HasilKumpul> {
+    const otomatis = this.kumpulTertunda?.otomatis ?? false;
+    try {
+      const r = await this.panggil(`/api/ujian/${this.sesiId}/kumpul`, 'POST', { otomatis });
+      const j = await r.json().catch(() => ({}));
+      // Kumpul yang sudah tercatat di server dijawab 200 dengan jam yang sama (P3-10); 409 berarti server menolak sekarang.
+      if (r.status === 409) return { hasil: 'tuntas' };
+      if (r.status >= 500) return { hasil: 'antre' };
+      if (!r.ok) return { hasil: 'galat', pesan: j.pesan ?? 'Gagal mengumpulkan. Coba lagi.' };
+      return { hasil: 'selesai', jamKumpul: j.jamKumpul };
+    } catch (e) {
+      if (e instanceof GagalTetap) return { hasil: 'login' };
+      if (this.offlineSejak == null) this.offlineSejak = Date.now();
+      this.simpanLokal();
+      this.cb.status('offline');
+      return { hasil: 'antre' };
+    }
+  }
+
+  private jadwalKumpulUlang() {
+    if (this.timerKumpul) clearTimeout(this.timerKumpul);
+    this.timerKumpul = setTimeout(() => {
+      this.timerKumpul = null;
+      void this.lanjutKumpul();
+    }, 3000);
+  }
+
+  /** Ada jawaban yang belum terkirim (antrean jawaban, bukan peristiwa). */
+  private adaJawabanTertunda() {
+    return Object.keys(this.antrean).length > 0;
+  }
+
   private simpanLokal() {
     try {
-      localStorage.setItem(this.kunciLokal, JSON.stringify({ antrean: this.antrean, peristiwa: this.peristiwa, offlineSejak: this.offlineSejak }));
+      localStorage.setItem(
+        this.kunciLokal,
+        JSON.stringify({ antrean: this.antrean, peristiwa: this.peristiwa, offlineSejak: this.offlineSejak, kumpul: this.kumpulTertunda }),
+      );
     } catch {
       /* penyimpanan penuh / diblokir */
     }
@@ -199,7 +303,7 @@ export class PengelolaSimpan {
   }
 
   async kirim(): Promise<boolean> {
-    if (this.mati) return false;
+    if (this.mati && !this.kumpulTertunda) return false;
     if (this.sedang) {
       this.ulang = true;
       return false;
@@ -241,6 +345,8 @@ export class PengelolaSimpan {
           }
           // Ambil fase dan jadwal terbaru: layar langsung mengikuti, dan jam yang sudah diperpanjang admin membuka kunci lagi.
           void this.detak();
+          // Saran #4: jawaban tidak bisa dikirim lagi, jadi kumpul yang tertunda boleh dikirim sekarang.
+          if (this.kumpulTertunda) void this.lanjutKumpul();
           return false;
         }
         if (r.status === 423) {
@@ -272,17 +378,10 @@ export class PengelolaSimpan {
         setTimeout(() => this.kirim(), 0);
       }
     }
+    // Saran #4: jawaban sudah terkirim (atau tidak bisa dikirim lagi), kumpul yang tertunda sekarang boleh jalan.
+    // Bila jawaban masih tertahan, `lanjutKumpul()` sendiri yang memanggil `kirim()`, jadi tidak ada putaran tanpa jeda.
+    if (berhasil && this.kumpulTertunda && (this.terkunci || !this.adaJawabanTertunda())) void this.lanjutKumpul();
     return berhasil;
-  }
-
-  /** Menunggu antrean kosong (dipakai sebelum mengumpulkan). */
-  async kosongkan(batasMs = 8000) {
-    const akhir = Date.now() + batasMs;
-    while (this.adaTertunda() && Date.now() < akhir && !this.terkunci) {
-      await this.kirim();
-      if (this.adaTertunda()) await new Promise((r) => setTimeout(r, 500));
-    }
-    return !this.adaTertunda() || this.terkunci;
   }
 
   async detak() {

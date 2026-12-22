@@ -216,7 +216,7 @@ export class DataUji {
   }
 
   /** Paket FINAL beserta soal dan opsinya. Mengembalikan paket dan soal (dengan opsi) sesuai urutan nomor. */
-  async buatPaket(sekolah: { mapel: { id: number }; guru: { id: number } }, soal: SoalUji[], sakelar: { acakOpsi?: boolean; acakSoal?: boolean } = {}) {
+  async buatPaket(sekolah: { mapel: { id: number }; guru: { id: number } }, soal: SoalUji[], sakelar: { acakOpsi?: boolean; acakSoal?: boolean; fotoHitungan?: boolean } = {}) {
     const paket = await prisma.paketSoal.create({
       data: {
         judul: `Paket Uji ${this.akhiran}`,
@@ -228,6 +228,8 @@ export class DataUji {
         finalAt: new Date(),
         acakOpsi: sakelar.acakOpsi ?? true,
         acakSoal: sakelar.acakSoal ?? false,
+        // Saran #3: sama seperti route guru, sakelar foto menyala bila paket punya soal hitungan.
+        fotoHitungan: sakelar.fotoHitungan ?? soal.some((s) => s.hitungan),
       },
     });
     this.paketIds.push(paket.id);

@@ -4,6 +4,7 @@ import { GalatApi, jawabGalatApi } from '@/lib/galatApi';
 import { aksesPaket } from '@/lib/guruApi';
 import { idDariUrl } from '@/lib/idParam';
 import { bacaFileSoal } from '@/lib/imporSoal';
+import { perluNyalakanFoto } from '@/lib/aturanSoal';
 import { catatLog, konteksDari } from '@/lib/log';
 import { kunciBarisPaket } from '@/lib/paket';
 
@@ -54,6 +55,8 @@ export async function POST(req: Request, { params }: Ctx) {
           },
         });
       }
+      // Saran #3: impor soal hitungan menyalakan sakelar foto paket, hanya bila masih mati.
+      if (perluNyalakanFoto(lolos)) await tx.paketSoal.updateMany({ where: { id, fotoHitungan: false }, data: { fotoHitungan: true } });
     });
     const dilewati = hasil.baris.length - lolos.length;
     await catatLog({ kode: 'SOAL_DIIMPOR', aktorTipe: 'GURU', aktorId: guru.id, data: { paketId: id, jumlah: lolos.length, dilewati, berkas: berkas.name }, ctx: konteksDari(req) });

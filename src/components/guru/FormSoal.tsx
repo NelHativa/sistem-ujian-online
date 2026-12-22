@@ -243,6 +243,7 @@ export function FormSoal({
               <Calculator className="h-4 w-4" /> Tandai sebagai soal hitungan
             </span>
             <span className="text-slate-500">Siswa diminta mengerjakan langkah di kertas dan menulis jawaban akhir di sistem.</span>
+            {hitungan && <span className="mt-1 block text-xs text-slate-500">Sakelar Kumpul foto lembar hitungan di paket ikut menyala.</span>}
           </span>
         </label>
       </div>

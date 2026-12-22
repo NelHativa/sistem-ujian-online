@@ -41,6 +41,7 @@ export const KODE_LOG: Record<string, KodeLog> = {
   PAKET_DRAF: { label: 'Status final dibatalkan' },
   PAKET_ACAK_SOAL: { label: 'Pengaturan acak urutan soal diubah' },
   PAKET_PGK_PARSIAL: { label: 'Pengaturan skor sebagian PG kompleks diubah' },
+  PAKET_FOTO_HITUNGAN: { label: 'Sakelar kumpul foto lembar hitungan diubah' },
   PAKET_DISALIN: { label: 'Paket soal disalin' },
   SOAL_DIIMPOR: { label: 'Soal diimpor dari Excel' },
   NILAI_DIKUNCI: { label: 'Nilai kelas dikunci' },

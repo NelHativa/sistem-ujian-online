@@ -19,12 +19,15 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Modal } from '@/components/Modal';
 import { batasHitungMundur, bisaUbahJawaban, gabungTertunda, jedaDetakDitutup, keadaanLayar, pesanJamDiubah, samaWaktu, type TingkatTimer, type WaktuUjian } from '@/lib/faseUjian';
+import { jedaAcak } from '@/lib/jeda';
+import { masihDalamJendela, putuskanSembunyi, putuskanTunda, TENGGANG_GESER_MS, tepiGeser } from '@/lib/geserKembali';
 import { formatSisa, jamServerSekarang, jamTerakhir, langgananJam } from '@/lib/jamServer';
 import { hitungTerkunciSampai, pelanggaranBerat, perpanjangKunci, sedangTerkunci } from '@/lib/kunciLayar';
+import { harusKumpulOtomatis, harusMajuPaksa, JEDA_KUMPUL_OTOMATIS } from '@/lib/kumpulOtomatis';
 import { menitTunggu } from '@/lib/satuanWaktu';
 import { bunyikanSirine, pastikanAudioAktif } from '@/lib/sirine';
 import { KontrolTampilan, useTampilanUjian } from './KontrolTampilan';
-import { PengelolaSimpan, StatusSimpan } from './pengelolaSimpan';
+import { HasilKumpul, PengelolaSimpan, StatusSimpan } from './pengelolaSimpan';
 import { INTERVAL_JAM_MS, SisaWaktu, useJamServer } from './SisaWaktu';
 import { TampilanSoal } from './TampilanSoal';
 import { IsiJawaban, JawabanSiswa, SoalSiswa, terjawab } from './tipe';
@@ -54,7 +57,8 @@ type Props = {
   terkunciSampaiAwal: string | null;
   /** Sakelar Pengaturan: bunyikan sirine di HP pada pelanggaran ke-3 dst. (Jo #7). */
   suaraSirine: boolean;
-  onSelesai: (jamKumpul: string) => void;
+  /** `null` bila kumpul masih tertahan di perangkat (offline, Saran #4): halaman SELESAI memberi tahu bahwa jawaban akan dikirim. */
+  onSelesai: (jamKumpul: string | null) => void;
   onLoginHabis: () => void;
   /** Ambil ulang state ujian dari server (dipakai bila konfirmasi kumpul otomatis tak kunjung datang). */
   onMuatUlang: () => void;
@@ -84,6 +88,10 @@ export function LayarUjian(p: Props) {
   const [konfirmasiKumpul, setKonfirmasiKumpul] = useState(false);
   const [mengumpulkan, setMengumpulkan] = useState(false);
   const [galatKumpul, setGalatKumpul] = useState<string | null>(null);
+  /** Saran #4: kumpul otomatis sudah dimulai di layar ini (sekali saja). */
+  const autoDiminta = useRef(false);
+  /** Saran #4: halaman SELESAI sudah ditampilkan karena kumpul tertahan (offline). */
+  const antreRef = useRef(false);
   const [fokus, setFokus] = useState(true);
   /** Akhir kunci layar pelanggaran dalam jam server (ms) (Jo #4). */
   const [kunciSampai, setKunciSampaiState] = useState<number | null>(() => (p.terkunciSampaiAwal ? Date.parse(p.terkunciSampaiAwal) : null));
@@ -166,8 +174,11 @@ export function LayarUjian(p: Props) {
   );
 
   // ---------- Pengelola simpan otomatis & heartbeat ----------
+  // Selalu memanggil penanganan kumpul versi terbaru, termasuk percobaan ulang di latar setelah layar ini dilepas (Saran #4).
+  const tanganiKumpulRef = useRef<(h: HasilKumpul) => void>(() => undefined);
   useEffect(() => {
     const m = new PengelolaSimpan(p.sesiId, p.pesertaId, {
+      kumpul: (h) => tanganiKumpulRef.current(h),
       status: setStatus,
       pelanggaran: (n) => setPelanggaran(Math.max(pelanggaran.current, n)),
       kunci: (iso, final) => {
@@ -184,9 +195,11 @@ export function LayarUjian(p: Props) {
     const awal = gabungTertunda({}, m.tertunda(), keadaanSekarang().fase);
     if (awal.tertahan) setTertahan(awal.tertahan);
     else if (Object.keys(awal.jawaban).length) setJawaban((j) => ({ ...j, ...awal.jawaban }));
+    // Saran #4: kumpul tertunda dari sesi sebelumnya (mis. offline lalu reload) atau waktu edit sudah habis: layar tidak boleh
+    // menampilkan soal yang masih bisa diedit, jadi langsung ditutup dengan "Mengumpulkan jawaban…".
+    if (harusMajuPaksa(keadaanSekarang().fase, m.adaKumpulTertunda())) setMengumpulkan(true);
     m.mulai();
     return () => m.hentikan();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.sesiId, p.pesertaId]);
 
   // ---------- Jam ----------
@@ -286,19 +299,43 @@ export function LayarUjian(p: Props) {
 
     const masihTerkunci = () => sedangTerkunci(kunciSampaiRef.current, jamServerSekarang());
     // Keluar tab / aplikasi (AMAN-06..08): satu-satunya pelanggaran, dan setiap pelanggaran mengunci layar (Jo #4).
-    const keluar = (jenis: string) => {
+    // `sejak` = saat halaman benar-benar meninggalkan layar; kunci dihitung mundur dari saat itu (Saran #8).
+    const keluar = (jenis: string, sejak = performance.now()) => {
       if (selesaiRef.current || keluarSejak.current != null) return;
       // Jo #4: pindah tab selama layar terkunci tidak dihitung dan tidak memperpanjang kunci.
       if (masihTerkunci()) return;
-      keluarSejak.current = performance.now();
+      keluarSejak.current = sejak;
       setPelanggaran(pelanggaran.current + 1);
       // Kunci dipasang sejak keluar agar halaman sudah tertutup merah saat siswa kembali; diperpanjang lagi di kembali().
-      setKunciSampai(hitungTerkunciSampai(pelanggaran.current, jamServerSekarang()));
+      const jamKeluar = jamServerSekarang() - (performance.now() - sejak);
+      setKunciSampai(hitungTerkunciSampai(pelanggaran.current, jamKeluar));
       catat('KELUAR_TAB', { jenis });
       if (suaraSirineRef.current && pelanggaranBerat(pelanggaran.current)) bunyikanSirine(10);
     };
+    // Saran #8: sembunyi yang berasal dari gestur geser kembali di iPhone ditahan dulu. Bila halaman kembali sebelum
+    // TENGGANG_GESER_MS habis, dianggap bukan pelanggaran; bila tetap pergi, dihitung dengan jam saat ia pergi.
+    let tunda: { sejak: number; jenis: string; timer: ReturnType<typeof setTimeout> } | null = null;
+    const jatuhTempoTunda = () => {
+      const t = tunda;
+      tunda = null;
+      if (t) keluar(t.jenis, t.sejak);
+    };
+    const selesaikanTundaSaatKembali = () => {
+      if (!tunda) return;
+      const { sejak, jenis, timer } = tunda;
+      tunda = null;
+      clearTimeout(timer);
+      if (putuskanTunda(performance.now() - sejak) === 'PELANGGARAN') keluar(jenis, sejak);
+    };
+    // Penanda gestur tepi (touch) dan popstate jebakan riwayat (lihat `mundurRiwayat`).
+    const geser: { sedangTepi: boolean; akhirTepi: number | null; akhirPopstate: number | null } = {
+      sedangTepi: false,
+      akhirTepi: null,
+      akhirPopstate: null,
+    };
     const kembali = () => {
       setFokus(true);
+      selesaikanTundaSaatKembali();
       if (keluarSejak.current == null) return;
       const durasiDetik = Math.round((performance.now() - keluarSejak.current) / 1000);
       keluarSejak.current = null;
@@ -313,15 +350,27 @@ export function LayarUjian(p: Props) {
         bunyikanSirine(10);
       }
     };
+    // Saran #8: sembunyi biasa langsung dihitung; sembunyi saat gestur tepi atau popstate ditunda (lihat `tunda`).
+    const sembunyi = (jenis: string) => {
+      const sejak = performance.now();
+      const geserTepi = geser.sedangTepi || masihDalamJendela(geser.akhirTepi, sejak);
+      const dariPopstate = masihDalamJendela(geser.akhirPopstate, sejak);
+      if (putuskanSembunyi({ geserTepi, dariPopstate }) === 'LANGSUNG') {
+        keluar(jenis, sejak);
+        return;
+      }
+      if (selesaiRef.current || keluarSejak.current != null || tunda) return;
+      tunda = { sejak, jenis, timer: setTimeout(jatuhTempoTunda, TENGGANG_GESER_MS) };
+    };
     const vis = () => {
       if (document.visibilityState === 'hidden') {
         setFokus(false);
-        keluar('pindah tab/aplikasi');
+        sembunyi('pindah tab/aplikasi');
       } else kembali();
     };
     const blur = () => {
       setFokus(false);
-      keluar('fokus berpindah');
+      sembunyi('fokus berpindah');
     };
     const focus = () => {
       if (document.visibilityState === 'visible') kembali();
@@ -329,6 +378,37 @@ export function LayarUjian(p: Props) {
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
+
+    // Saran #8: gestur geser kembali di iPhone. Catat sentuhan di tepi layar dan popstate dari jebakan riwayat.
+    // Jebakan: halaman ujian dipasang lagi di entri riwayat yang sama, sehingga tombol/gestur kembali tidak
+    // membawa siswa keluar dari layar ujian. `history.state` ikut disalin agar state internal Next.js tetap ada.
+    const sentuhMulai = (e: TouchEvent) => {
+      const x = e.touches[0]?.clientX;
+      if (x != null && tepiGeser(x, window.innerWidth)) geser.sedangTepi = true;
+    };
+    const sentuhSelesai = () => {
+      if (!geser.sedangTepi) return;
+      geser.sedangTepi = false;
+      geser.akhirTepi = performance.now();
+    };
+    const mundurRiwayat = () => {
+      geser.akhirPopstate = performance.now();
+      // Setelah kumpul, halaman boleh ditinggalkan; sebelumnya entri jebakan dipasang lagi.
+      if (selesaiRef.current) return;
+      window.history.pushState({ ...window.history.state, jebakUjian: true }, '', window.location.href);
+    };
+    window.history.pushState({ ...window.history.state, jebakUjian: true }, '', window.location.href);
+    window.addEventListener('popstate', mundurRiwayat);
+    window.addEventListener('touchstart', sentuhMulai, { passive: true });
+    window.addEventListener('touchend', sentuhSelesai, { passive: true });
+    window.addEventListener('touchcancel', sentuhSelesai, { passive: true });
+
+    // Saran #8: cegah overscroll-back di Chrome/Android. Gestur tepi iOS tidak bisa dimatikan dari halaman web,
+    // karena itu ada jebakan riwayat di atas.
+    const overscrollAwal = [document.documentElement.style.overscrollBehaviorX, document.body.style.overscrollBehaviorX];
+    document.documentElement.style.overscrollBehaviorX = 'none';
+    document.body.style.overscrollBehaviorX = 'none';
+
     // Blur soal harus selalu bisa pulih: event `focus` tidak selalu terpicu (keluar layar penuh,
     // dialog izin browser, iOS). Pulihkan juga saat siswa menyentuh/mengetik di halaman, dan cek berkala.
     const pulihkanFokus = () => {
@@ -377,6 +457,16 @@ export function LayarUjian(p: Props) {
       document.removeEventListener('visibilitychange', visWake);
       window.removeEventListener('blur', blur);
       window.removeEventListener('focus', focus);
+      window.removeEventListener('popstate', mundurRiwayat);
+      window.removeEventListener('touchstart', sentuhMulai);
+      window.removeEventListener('touchend', sentuhSelesai);
+      window.removeEventListener('touchcancel', sentuhSelesai);
+      // Entri jebakan riwayat sengaja dibiarkan: menghapusnya lewat history.back() bisa berbenturan dengan navigasi Next.js.
+      // Entri itu berisi URL yang sama, jadi tombol kembali hanya membuat halaman tetap di tempat.
+      if (tunda) clearTimeout(tunda.timer);
+      tunda = null;
+      document.documentElement.style.overscrollBehaviorX = overscrollAwal[0];
+      document.body.style.overscrollBehaviorX = overscrollAwal[1];
       window.removeEventListener('pointerdown', sentuh);
       window.removeEventListener('keydown', pulihkanFokus);
       clearInterval(cekFokus);
@@ -434,28 +524,64 @@ export function LayarUjian(p: Props) {
     window.scrollTo({ top: 0 });
   };
 
-  const belum = useMemo(() => p.soal.filter((s) => !terjawab(s, jawaban[s.id])).length, [p.soal, jawaban]);
+  const nomorBelum = useMemo(() => p.soal.filter((s) => !terjawab(s, jawaban[s.id])).map((s) => s.nomor), [p.soal, jawaban]);
+  const belum = nomorBelum.length;
   const ragu = useMemo(() => p.soal.filter((s) => jawaban[s.id]?.ragu).length, [p.soal, jawaban]);
 
-  async function kumpulkan() {
+  // Saran #4: kumpul manual hanya bila semua soal sudah dijawab. Ragu-ragu tetap dihitung sudah dijawab bila isinya ada.
+  // Aturan ini hanya di perangkat; server tidak menolak kumpul yang belum lengkap.
+  const bukaKonfirmasi = () => {
+    if (belum > 0 || mengumpulkan) return;
+    setKonfirmasiKumpul(true);
+  };
+
+  /** Satu-satunya jalan kumpul di layar: manual (`otomatis` false) atau otomatis saat waktu edit habis. */
+  const mintaKumpul = (otomatis: boolean) => {
+    if (selesaiRef.current) return;
     setMengumpulkan(true);
     setGalatKumpul(null);
-    try {
-      await pengelola.current?.kosongkan();
-      const r = await fetch(`/api/ujian/${p.sesiId}/kumpul`, { method: 'POST', cache: 'no-store' });
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 401) return p.onLoginHabis();
-      if (!r.ok) {
-        setGalatKumpul(j.pesan ?? 'Gagal mengumpulkan. Coba lagi.');
-        return;
-      }
-      selesai(j.jamKumpul);
-    } catch {
-      setGalatKumpul('Tidak dapat terhubung ke server. Jawaban tetap tersimpan di perangkat; coba lagi setelah koneksi pulih.');
-    } finally {
-      setMengumpulkan(false);
-    }
-  }
+    pengelola.current?.kumpul(otomatis);
+  };
+
+  /** Kumpul tertahan karena offline: siswa dipindahkan ke halaman SELESAI, dan pengelola terus mencoba di latar (Saran #4). */
+  const keSelesaiAntre = () => {
+    if (antreRef.current) return;
+    antreRef.current = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    p.onSelesai(null);
+  };
+
+  /** Hasil kumpul, dari respons langsung maupun percobaan ulang di latar (Saran #4). */
+  const tanganiKumpul = (h: HasilKumpul) => {
+    setMengumpulkan(false);
+    if (h.hasil === 'selesai') return selesai(h.jamKumpul);
+    if (h.hasil === 'antre') return keSelesaiAntre();
+    // Server menolak kumpul karena sudah di luar masa kumpul: sinkron ulang keadaan dari server, jangan menebak sendiri.
+    if (h.hasil === 'tuntas') return p.onMuatUlang();
+    if (h.hasil === 'login') return p.onLoginHabis();
+    setGalatKumpul(h.pesan);
+    setKonfirmasiKumpul(true);
+  };
+  tanganiKumpulRef.current = tanganiKumpul;
+
+  // Saran #4: begitu waktu edit habis, perangkat kumpul sendiri setelah jeda acak agar ratusan perangkat tidak bersamaan.
+  useEffect(() => {
+    if (!harusKumpulOtomatis(fase, selesaiRef.current, autoDiminta.current)) return;
+    autoDiminta.current = true;
+    setKonfirmasiKumpul(false);
+    setMengumpulkan(true);
+    setTimeout(() => mintaKumpul(true), jedaAcak(JEDA_KUMPUL_OTOMATIS));
+    // `mintaKumpul` dibaca dari render ini saja: dipanggil sekali per fase, dan semua yang dipakainya lewat ref atau setState.
+  }, [fase]);
+
+  // Overlay "Mengumpulkan jawaban…" menutup soal selama kumpul berjalan otomatis atau tertunda (Saran #4).
+  const menyerahkan = mengumpulkan && !konfirmasiKumpul;
+  const keteranganBelum =
+    belum > 0 ? (
+      <p className="text-xs text-amber-800 dark:text-amber-200">
+        Jawab semua soal dulu sebelum mengumpulkan. Belum dijawab: <span className="angka font-semibold">{nomorBelum.join(', ')}</span>.
+      </p>
+    ) : null;
 
   // ---------- Tampilan ----------
   const warnaTimer = WARNA_TIMER[tingkat];
@@ -466,7 +592,7 @@ export function LayarUjian(p: Props) {
       style={{ '--skala-teks': tampilan.skala / 100 } as CSSProperties}
     >
       {/* Selama terkunci seluruh isi layar tidak bisa disentuh maupun difokus lewat keyboard (Jo #4). */}
-      <div className="contents" inert={terkunci}>
+      <div className="contents" inert={terkunci || menyerahkan}>
         {/* Identitas & waktu (UJI-01, UJI-04, UJI-08) */}
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2 sm:px-4">
@@ -516,7 +642,7 @@ export function LayarUjian(p: Props) {
         )}
         {fase === 'TOLERANSI_KUMPUL' && (
           <Pita warna="bg-rose-600 text-white" ikon={<Lock className="h-4 w-4" />}>
-            <strong>Jawaban terkunci.</strong> Tekan <strong>Kumpulkan</strong> sebelum <SisaWaktu sampai={Date.parse(waktu.batasKumpul)} />. Setelah itu sistem mengumpulkan otomatis.
+            <strong>Jawaban terkunci.</strong> Jawaban dikumpulkan otomatis oleh sistem. Batas akhir kumpul dalam <SisaWaktu sampai={Date.parse(waktu.batasKumpul)} />.
           </Pita>
         )}
         {status === 'offline' && (
@@ -544,6 +670,7 @@ export function LayarUjian(p: Props) {
                 aksi={<KontrolTampilan t={tampilan} />}
               />
             </div>
+            {belum > 0 && idx === p.soal.length - 1 && <div className="relative z-20 px-3 pt-3 sm:px-4">{keteranganBelum}</div>}
             <div className="relative z-20 flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-800/60">
               <button className="btn-garis" onClick={() => pindah(idx - 1)} disabled={idx === 0}>
                 <ChevronLeft className="h-4 w-4" /> <span className="hidden sm:inline">Sebelumnya</span>
@@ -564,7 +691,7 @@ export function LayarUjian(p: Props) {
                   <span className="hidden sm:inline">Berikutnya</span> <ChevronRight className="h-4 w-4" />
                 </button>
               ) : (
-                <button className="btn-emas" onClick={() => setKonfirmasiKumpul(true)} disabled={fase === 'DITUTUP'}>
+                <button className="btn-emas" onClick={bukaKonfirmasi} disabled={fase === 'DITUTUP' || belum > 0 || mengumpulkan} title={belum > 0 ? 'Jawab semua soal dulu' : undefined}>
                   <Send className="h-4 w-4" /> Kumpulkan
                 </button>
               )}
@@ -574,9 +701,12 @@ export function LayarUjian(p: Props) {
           <aside className="hidden lg:block">
             <div className="kartu sticky top-[92px] p-4">
               <PanelNomor soal={p.soal} jawaban={jawaban} aktif={idx} onPilih={pindah} />
-              <button className="btn-emas mt-4 w-full" onClick={() => setKonfirmasiKumpul(true)} disabled={fase === 'DITUTUP'}>
-                <Send className="h-4 w-4" /> Kumpulkan
-              </button>
+              <div className="mt-4 space-y-2">
+                {keteranganBelum}
+                <button className="btn-emas w-full" onClick={bukaKonfirmasi} disabled={fase === 'DITUTUP' || belum > 0 || mengumpulkan}>
+                  <Send className="h-4 w-4" /> Kumpulkan
+                </button>
+              </div>
             </div>
           </aside>
         </main>
@@ -591,16 +721,19 @@ export function LayarUjian(p: Props) {
                 </button>
               </div>
               <PanelNomor soal={p.soal} jawaban={jawaban} aktif={idx} onPilih={pindah} />
-              <button
-                className="btn-emas mt-4 w-full"
-                onClick={() => {
-                  setPanelBuka(false);
-                  setKonfirmasiKumpul(true);
-                }}
-                disabled={fase === 'DITUTUP'}
-              >
-                <Send className="h-4 w-4" /> Kumpulkan
-              </button>
+              <div className="mt-4 space-y-2">
+                {keteranganBelum}
+                <button
+                  className="btn-emas w-full"
+                  onClick={() => {
+                    setPanelBuka(false);
+                    bukaKonfirmasi();
+                  }}
+                  disabled={fase === 'DITUTUP' || belum > 0 || mengumpulkan}
+                >
+                  <Send className="h-4 w-4" /> Kumpulkan
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -626,7 +759,7 @@ export function LayarUjian(p: Props) {
               <button className="btn-garis flex-1" onClick={() => setKonfirmasiKumpul(false)} disabled={mengumpulkan}>
                 Kembali
               </button>
-              <button className="btn-emas flex-1" onClick={kumpulkan} disabled={mengumpulkan}>
+              <button className="btn-emas flex-1" onClick={() => mintaKumpul(false)} disabled={mengumpulkan || belum > 0}>
                 {mengumpulkan ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Ya, kumpulkan
               </button>
             </div>
@@ -664,6 +797,16 @@ export function LayarUjian(p: Props) {
           </div>
         )}
       </div>
+
+      {menyerahkan && (
+        <div className="fixed inset-0 z-[86] flex items-center justify-center bg-slate-100 p-6 text-center dark:bg-slate-950" role="status">
+          <div>
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-navy dark:text-emas" />
+            <p className="mt-3 font-heading text-xl font-bold">Mengumpulkan jawaban…</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Mohon tunggu. Jangan tutup halaman ini.</p>
+          </div>
+        </div>
+      )}
 
       {terkunci && kunciSampai != null && (
         <LapisanKunci sampai={kunciSampai} pelanggaran={jumlahPelanggaran} />

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bacaDurasiUnggah, batasUnggahFoto, deteksiJenisLampiran, deteksiPngJpeg, durasiUnggahEfektif, rapikanNamaAsli, statusUnggah } from '../src/lib/unggahFoto';
+import {
+  bacaDurasiUnggah,
+  batasUnggahFoto,
+  bolehKeluarTanpaFoto,
+  deteksiJenisLampiran,
+  deteksiPngJpeg,
+  durasiUnggahEfektif,
+  rapikanNamaAsli,
+  statusUnggah,
+} from '../src/lib/unggahFoto';
 
 const selesai = new Date('2026-12-10T03:00:00Z'); // 10:00 WIB
 const menit = (m: number) => new Date(selesai.getTime() + m * 60_000);
@@ -86,5 +95,34 @@ describe('nama asli lampiran', () => {
     expect(rapikanNamaAsli('a\u0000b\nc.png')).toBe('abc.png');
     expect(rapikanNamaAsli('')).toBe('lembar-hitungan');
     expect(rapikanNamaAsli('x'.repeat(300))).toHaveLength(120);
+  });
+});
+
+describe('aturan keluar ke beranda sebelum unggah foto (Saran #5)', () => {
+  const batas = Date.parse('2026-12-10T03:15:00Z');
+  const sebelum = batas - 60_000;
+  const sesudah = batas + 1;
+  const tanpaFoto = { perlu: true, status: 'TERBUKA' as const, jumlahLampiran: 0, sekarang: sebelum, batas };
+
+  it('wajib unggah bila paket minta foto, jendela terbuka, dan belum ada file', () => {
+    expect(bolehKeluarTanpaFoto(tanpaFoto)).toBe(false);
+  });
+
+  it('boleh keluar begitu sudah ada satu file', () => {
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, jumlahLampiran: 1 })).toBe(true);
+  });
+
+  it('boleh keluar bila paket tidak meminta foto', () => {
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, perlu: false })).toBe(true);
+  });
+
+  it('boleh keluar bila status belum kumpul atau sudah ditutup', () => {
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, status: 'BELUM_SELESAI' })).toBe(true);
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, status: 'DITUTUP' })).toBe(true);
+  });
+
+  it('boleh keluar begitu jam (sekarang) mencapai batas, walau status di data masih TERBUKA', () => {
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, sekarang: sesudah, batas })).toBe(true);
+    expect(bolehKeluarTanpaFoto({ ...tanpaFoto, sekarang: batas - 1, batas })).toBe(false);
   });
 });

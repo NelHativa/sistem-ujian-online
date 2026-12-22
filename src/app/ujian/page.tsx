@@ -1,4 +1,4 @@
-import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Lock } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { TombolGantiPassword } from '@/components/GantiPassword';
 import { HitungMundur } from '@/components/HitungMundur';
@@ -11,7 +11,7 @@ import { prisma } from '@/lib/db';
 import { isoTanggalWIB, jam, tanggal } from '@/lib/format';
 import { periodeSekarang } from '@/lib/periode';
 import { getPengaturan } from '@/lib/settings';
-import { batasUnggahFoto, durasiUnggahEfektif, statusUnggah } from '@/lib/unggahFoto';
+import { PESAN_WAJIB_UNGGAH, batasUnggahFoto, durasiUnggahEfektif, statusUnggah } from '@/lib/unggahFoto';
 import { bukaMasuk, faseSesi, toleransiSesi } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
@@ -27,15 +27,13 @@ export default async function BerandaSiswa() {
     orderBy: { sesi: { mulai: 'asc' } },
   });
   const ujian = semua.filter((p) => isoTanggalWIB(p.sesi.mulai) === hariIni);
-  // Paket yang berisi soal hitungan: siswa yang sudah kumpul bisa kembali ke panel unggah foto selama jendelanya terbuka.
-  const paketHitungan = new Set(
-    (
-      await prisma.soal.findMany({
-        where: { paketId: { in: [...new Set(ujian.map((p) => p.sesi.paketId))] }, hitungan: true },
-        select: { paketId: true },
-        distinct: ['paketId'],
-      })
-    ).map((s) => s.paketId),
+  // Paket yang meminta foto lembar hitungan (sakelar paket, Saran #3): siswa yang sudah kumpul bisa kembali ke panel unggah selama jendelanya terbuka.
+  const paketHitungan = new Set(ujian.filter((p) => p.sesi.paket.fotoHitungan).map((p) => p.sesi.paketId));
+  // Saran #5: peserta yang sudah punya minimal satu foto (tidak dihitung jumlahnya, Saran #6).
+  const sudahFoto = new Set(
+    (await prisma.lampiranHitungan.groupBy({ by: ['pesertaId'], where: { pesertaId: { in: ujian.map((p) => p.id) } }, _count: { _all: true } })).map(
+      (l) => l.pesertaId,
+    ),
   );
 
   return (
@@ -144,16 +142,23 @@ export default async function BerandaSiswa() {
                       {p.jamMasuk ? 'Lanjutkan ujian' : ruangTunggu ? 'Masuk ruang tunggu' : 'Masuk ujian'} <ChevronRight className="h-4 w-4" />
                     </Link>
                   ) : bisaUnggah && batasFoto ? (
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <Link href={`/ujian/${p.sesi.id}`} className="btn-primer w-full sm:w-auto">
-                        <Camera className="h-4 w-4" /> Unggah foto hitungan
-                      </Link>
-                      <span className="text-sm text-slate-600">
-                        Sisa waktu unggah{' '}
-                        <strong className="text-slate-900">
-                          <HitungMundur target={batasFoto.toISOString()} serverNow={now.toISOString()} />
-                        </strong>
-                      </span>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Link href={`/ujian/${p.sesi.id}`} className="btn-primer w-full sm:w-auto">
+                          <Camera className="h-4 w-4" /> Unggah foto hitungan
+                        </Link>
+                        <span className="text-sm text-slate-600">
+                          Sisa waktu unggah{' '}
+                          <strong className="text-slate-900">
+                            <HitungMundur target={batasFoto.toISOString()} serverNow={now.toISOString()} />
+                          </strong>
+                        </span>
+                      </div>
+                      {!sudahFoto.has(p.id) && (
+                        <p className="flex items-start gap-2 text-sm font-medium text-amber-900 dark:text-amber-200" role="alert">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {PESAN_WAJIB_UNGGAH}
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <button className="btn-primer w-full sm:w-auto" disabled>

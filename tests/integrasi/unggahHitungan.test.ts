@@ -17,7 +17,6 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 import { FOLDER_DASAR } from '@/lib/penyimpanan';
 import { getPengaturan } from '@/lib/settings';
-import { MAKS_FILE_LAMPIRAN } from '@/lib/unggahFoto';
 import { POST as kumpul } from '@/app/api/ujian/[sesiId]/kumpul/route';
 import { DELETE as hapusLampiran, GET as unduhLampiran } from '@/app/api/ujian/[sesiId]/lampiran/[id]/route';
 import { GET as daftarLampiran, POST as unggahLampiran } from '@/app/api/ujian/[sesiId]/lampiran/route';
@@ -55,6 +54,8 @@ beforeAll(async () => {
   const sekolah = await data.buatSekolah();
   kelasId = sekolah.kelas.id;
   paketHitungan = (await data.buatPaket(sekolah, SOAL_CAMPURAN)).paket.id;
+  // Saran #3: panel unggah mengikuti sakelar paket. buatPaket() menulis soal langsung ke DB (tanpa route), jadi sakelarnya dinyalakan di sini.
+  await prisma.paketSoal.update({ where: { id: paketHitungan }, data: { fotoHitungan: true } });
   paketTanpaHitungan = (await data.buatPaket(sekolah, SOAL_CAMPURAN.filter((s) => !s.hitungan))).paket.id;
 });
 
@@ -120,12 +121,11 @@ describe('unggah lembar hitungan di dalam jendela', () => {
     expect(isiFolder(sesiId)).toHaveLength(1);
   });
 
-  it(`maksimal ${MAKS_FILE_LAMPIRAN} file per peserta`, async () => {
-    for (let i = 1; i < MAKS_FILE_LAMPIRAN; i++) expect((await unggah(hp, sesiId)).status).toBe(200);
-    const r = await unggah(hp, sesiId);
-    expect(r.status).toBe(409);
-    expect(await prisma.lampiranHitungan.count({ where: { pesertaId } })).toBe(MAKS_FILE_LAMPIRAN);
-    expect(isiFolder(sesiId)).toHaveLength(MAKS_FILE_LAMPIRAN);
+  it('tanpa batas jumlah file per peserta (Saran #6): 6 file berturut-turut diterima', async () => {
+    const sebelum = await prisma.lampiranHitungan.count({ where: { pesertaId } });
+    for (let i = 0; i < 6; i++) expect((await unggah(hp, sesiId)).status).toBe(200);
+    expect(await prisma.lampiranHitungan.count({ where: { pesertaId } })).toBe(sebelum + 6);
+    expect(isiFolder(sesiId)).toHaveLength(sebelum + 6);
   });
 
   it('hapus lampiran sendiri selama jendela terbuka menghapus baris dan filenya', async () => {

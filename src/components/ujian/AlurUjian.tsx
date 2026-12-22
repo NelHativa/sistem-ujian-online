@@ -1,8 +1,7 @@
 'use client';
 
-import { ArrowLeft, Calculator, CheckCircle2, Clock, KeyRound, Loader2, Lock, Play, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, CheckCircle2, Clock, KeyRound, Loader2, Lock, Play, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lambang } from '@/components/Logo';
 import { jam } from '@/lib/format';
@@ -19,6 +18,7 @@ import {
   ulangiDenganJeda,
 } from '@/lib/jeda';
 import { bukaIzinSuara } from '@/lib/sirine';
+import { PESAN_WAJIB_UNGGAH } from '@/lib/unggahFoto';
 import { Identitas, LayarUjian } from './LayarUjian';
 import { INSTRUKSI_HITUNGAN, JawabanSiswa, SoalSiswa } from './tipe';
 import { UnggahHitungan } from './UnggahHitungan';
@@ -43,7 +43,6 @@ type Data = {
 };
 
 export function AlurUjian({ sesiId }: { sesiId: number }) {
-  const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [loginHabis, setLoginHabis] = useState(false);
@@ -57,6 +56,19 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
   // Susunan langkah SELESAI mengikuti panel unggah yang benar-benar tampil: server tidak mengirim `adaHitungan` di
   // langkah itu, jadi setelah halaman dimuat ulang nilainya selalu false.
   const [panelUnggah, setPanelUnggah] = useState(false);
+  // Saran #5: siswa tidak boleh kembali ke beranda sebelum ada foto selama jendela unggah masih terbuka (aturan di `bolehKeluarTanpaFoto`).
+  const [bolehKeluar, setBolehKeluar] = useState(true);
+  const tahanKeluar = data?.langkah === 'SELESAI' && !bolehKeluar;
+  // Saran #5: tutup atau muat ulang tab juga ditahan selama belum boleh keluar; teks pesannya ditentukan browser.
+  useEffect(() => {
+    if (!tahanKeluar) return;
+    const cegahKeluar = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', cegahKeluar);
+    return () => window.removeEventListener('beforeunload', cegahKeluar);
+  }, [tahanKeluar]);
 
   /** Muat ulang state dari server. Hasilnya `true` bila berhasil, supaya pemanggil (mis. ruang tunggu) bisa mencoba lagi. */
   const muat = useCallback(async (): Promise<boolean> => {
@@ -135,9 +147,12 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
           terkunciSampaiAwal={data.terkunciSampai}
           suaraSirine={data.suaraSirine}
           onSelesai={(jamKumpul) => {
-            try {
-              localStorage.removeItem(`ujian-antrean-${data.pesertaId}`);
-            } catch {}
+            // Saran #4: kumpul yang masih tertahan (jamKumpul null) harus tetap tersimpan di penyimpanan browser sampai terkirim.
+            if (jamKumpul) {
+              try {
+                localStorage.removeItem(`ujian-antrean-${data.pesertaId}`);
+              } catch {}
+            }
             setData({ ...data, langkah: 'SELESAI', jamKumpul });
           }}
           onLoginHabis={() => setLoginHabis(true)}
@@ -153,25 +168,32 @@ export function AlurUjian({ sesiId }: { sesiId: number }) {
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-9 w-9" />
               </div>
-              <h1 className="mt-4 text-2xl font-bold">Jawaban telah terkirim</h1>
+              <h1 className="mt-4 text-2xl font-bold">{data.jamKumpul ? 'Jawaban telah terkirim' : 'Jawaban disimpan'}</h1>
               <p className="mt-1 text-slate-600">
                 {data.identitas.mapel} · {data.identitas.kelas}
               </p>
-              {data.jamKumpul && (
+              {data.jamKumpul ? (
                 <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
                   Waktu kumpul: <strong className="angka font-mono text-slate-900">{jam(data.jamKumpul, true)} WIB</strong>
                 </p>
+              ) : (
+                <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Jawaban dikumpulkan dan akan dikirim saat koneksi kembali.</p>
               )}
             </div>
             {/* Jo #2: unggah foto/PDF lembar hitungan setelah selesai; tidak tampil bila paket tanpa soal hitungan. */}
             <div className={`mt-4 text-left ${duaKolom ? 'lg:row-span-2 lg:mt-0 lg:[&>*]:h-full' : ''}`}>
-              <UnggahHitungan sesiId={sesiId} onTampil={setPanelUnggah} />
+              <UnggahHitungan sesiId={sesiId} onTampil={setPanelUnggah} onBolehKeluar={setBolehKeluar} />
             </div>
             <div>
               <p className="mt-3 text-xs text-slate-500">Nilai tidak ditampilkan kepada siswa. Terima kasih telah mengerjakan dengan jujur.</p>
-              <button className="btn-primer mt-6 w-full" onClick={() => router.push('/ujian')}>
+              {!bolehKeluar && (
+                <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-left text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="alert">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {PESAN_WAJIB_UNGGAH}
+                </p>
+              )}
+              <Link href="/ujian" className="btn-primer mt-6 w-full" onClick={(e) => !bolehKeluar && e.preventDefault()}>
                 <ArrowLeft className="h-4 w-4" /> Kembali ke beranda
-              </button>
+              </Link>
             </div>
           </div>
         </Bingkai>
