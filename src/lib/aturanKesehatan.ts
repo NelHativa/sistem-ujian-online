@@ -1,4 +1,5 @@
-// Aturan halaman kesehatan sistem (Raka #14). Murni (hanya memakai waktu.ts), aman diuji tanpa database.
+// Aturan halaman kesehatan sistem (Raka #14). Murni (hanya memakai `waktu.ts` dan `satuanWaktu.ts`), aman diuji tanpa database.
+import { MENIT_MS } from './satuanWaktu';
 import { batasKumpul } from './waktu';
 
 /** Penjadwal menyapu tiap 5 detik; detak yang lebih tua dari ini berarti penjadwal mati atau macet. */
@@ -6,7 +7,7 @@ export const BATAS_DETAK_DETIK = 30;
 /** Sisa ruang disk di bawah persentase ini ditandai merah. */
 export const BATAS_DISK_PERSEN = 10;
 /** Sesi yang masih terbuka sekian lama setelah batas kumpulnya dianggap telat ditutup penjadwal. */
-const TENGGANG_TUTUP_MS = 60_000;
+const TENGGANG_TUTUP_MS = MENIT_MS;
 
 export const detakMerah = (umurDetik: number | null) => umurDetik === null || umurDetik > BATAS_DETAK_DETIK;
 export const diskMerah = (persenSisa: number) => persenSisa < BATAS_DISK_PERSEN;

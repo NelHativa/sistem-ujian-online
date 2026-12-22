@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { GalatApi } from '@/lib/galatApi';
 import { dataLog, konteksDari } from '@/lib/log';
-import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 import { bolehKumpul } from '@/lib/waktu';
 
 export async function POST(req: Request, { params }: { params: Promise<{ sesiId: string }> }) {
@@ -9,7 +10,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const { sesiId } = await params;
     const k = await konteksUjian(Number(sesiId));
     if (k.peserta.jamKumpul) return NextResponse.json({ ok: true, jamKumpul: k.peserta.jamKumpul.toISOString() });
-    if (k.langkah !== 'KERJAKAN' || !bolehKumpul(k.fase)) throw new GalatUjian(409, 'Ujian tidak dapat dikumpulkan saat ini.');
+    if (k.langkah !== 'KERJAKAN' || !bolehKumpul(k.fase)) throw new GalatApi(409, 'Ujian tidak dapat dikumpulkan saat ini.');
     // Update bersyarat: bila penjadwal atau admin sudah mengumpulkan lebih dulu, jawaban itu tidak ditimpa dan tidak dicatat lagi.
     // #17: aktivitas terakhir untuk Pantau diisi di update yang sama (seperti kumpulkanPeserta), dengan jam yang sama dengan lognya.
     const log = dataLog({ kode: 'KUMPUL_MANUAL', aktorTipe: 'SISWA', aktorId: k.login.siswa.id, pesertaId: k.peserta.id, sesiId: k.sesi.id, ctx: konteksDari(req) });

@@ -9,13 +9,13 @@ import { GalatApi } from './galatApi';
 import { tulisLog } from './log';
 import { validasiPengawas } from './pengawas';
 import { hapusLampiran } from './penyimpanan';
+import { MENIT_MS } from './satuanWaktu';
 import { PILIHAN_TX_SESI, bacaPaketKelas, barisPeserta, periksaPaketKelas, siswaAktifTerkunci, type PelakuAdmin, type Tx } from './sesiAdmin';
 import { getPengaturan } from './settings';
 import { tokenDipakaiSesiLain, tokenUnik } from './token';
 import { bacaBatasTerlambat, bacaRuang, periksaJadwal, waktuWIB } from './validasiSesi';
 import { bukaMasuk } from './waktu';
 
-const MENIT = 60_000;
 
 const includeSesi = {
   paket: { include: { mapel: true } },
@@ -102,7 +102,7 @@ async function ubahJam(tx: Tx, sesi: SesiTerkunci, b: Record<string, unknown>, n
   const isian = (lama: Date, jamIsian: unknown) => {
     if (jamIsian === undefined && b.tanggal === undefined) return lama;
     const baru = waktuWIB(tanggal, jamIsian === undefined ? jam(lama) : String(jamIsian));
-    return Math.floor(lama.getTime() / MENIT) === Math.floor(baru.getTime() / MENIT) ? lama : baru;
+    return Math.floor(lama.getTime() / MENIT_MS) === Math.floor(baru.getTime() / MENIT_MS) ? lama : baru;
   };
   const mulai = isian(sesi.mulai, b.jamMulai);
   const selesai = isian(sesi.selesai, b.jamSelesai);

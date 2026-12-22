@@ -4,6 +4,7 @@
 
 import { jam } from './format';
 import { sedangTerkunci } from './kunciLayar';
+import { MENIT_MS } from './satuanWaktu';
 
 /** Jadwal sesi dari server (ISO). */
 export type WaktuUjian = { mulai: string; selesai: string; batasEdit: string; batasKumpul: string };
@@ -11,7 +12,6 @@ export type FaseLokal = 'BERLANGSUNG' | 'TOLERANSI_EDIT' | 'TOLERANSI_KUMPUL' | 
 /** Tingkat warna timer di header: normal (navy), waspada (kuning, ≤ 10 menit), kritis (merah, ≤ 5 menit atau lewat jam selesai). */
 export type TingkatTimer = 'NORMAL' | 'WASPADA' | 'KRITIS';
 
-const MENIT_MS = 60_000;
 /** Sisa waktu yang membuat timer berwarna merah. */
 export const BATAS_KRITIS_MS = 5 * MENIT_MS;
 /** Sisa waktu yang membuat timer berwarna kuning. */
@@ -78,7 +78,7 @@ export function gabungTertunda<T>(jawaban: Record<string, T>, tertunda: Record<s
 
 /** Pemberitahuan di layar ujian bila admin mengubah jam selesai selagi siswa mengerjakan (Raka #10), atau null bila jam selesai tetap. */
 export function pesanJamDiubah(lama: WaktuUjian, baru: WaktuUjian): string | null {
-  const selisih = Math.round((Date.parse(baru.selesai) - Date.parse(lama.selesai)) / 60_000);
+  const selisih = Math.round((Date.parse(baru.selesai) - Date.parse(lama.selesai)) / MENIT_MS);
   if (!selisih) return null;
   return `Jam selesai ujian diubah menjadi pukul ${jam(baru.selesai)} WIB (${selisih > 0 ? 'diperpanjang' : 'dimajukan'} ${Math.abs(selisih)} menit).`;
 }

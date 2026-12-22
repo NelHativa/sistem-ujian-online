@@ -2,6 +2,7 @@
 import { randomBytes, randomInt } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from './db';
+import { MENIT_MS } from './satuanWaktu';
 
 const HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -9,7 +10,7 @@ export async function buatCaptcha() {
   const kode = Array.from({ length: 5 }, () => HURUF[randomInt(HURUF.length)]).join('');
   const id = randomBytes(12).toString('hex');
   await prisma.captcha.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-  await prisma.captcha.create({ data: { id, jawaban: kode, expiresAt: new Date(Date.now() + 5 * 60_000) } });
+  await prisma.captcha.create({ data: { id, jawaban: kode, expiresAt: new Date(Date.now() + 5 * MENIT_MS) } });
   return { id, svg: gambarSvg(kode) };
 }
 

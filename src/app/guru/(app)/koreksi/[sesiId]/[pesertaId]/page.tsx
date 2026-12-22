@@ -10,7 +10,7 @@ import { prisma } from '@/lib/db';
 import { daftarTeks, poinEsaiDariJson } from '@/lib/kolomJson';
 import { kunciNilaiKelas } from '@/lib/kunciNilai';
 import { lampiranPeserta } from '@/lib/lampiranHitungan';
-import { cekBenar, parseIsi, skorSoal } from '@/lib/penilaian';
+import { cekBenar, bacaIsi, skorSoal } from '@/lib/penilaian';
 import { pesertaKelas } from '@/lib/rekap';
 import { getPengaturan } from '@/lib/settings';
 import { sesiFotoDihapus } from '@/lib/tandaPembersihan';
@@ -45,7 +45,7 @@ export default async function Koreksi({
   const urut = rekap.baris.filter((b) => b.jamMasuk);
   const i = urut.findIndex((b) => b.pesertaId === p.id);
   const href = (b?: (typeof urut)[number]) => (b ? `/guru/koreksi/${b.sesiId}/${b.pesertaId}?kelas=${p.kelasId}&dari=${dari}` : null);
-  const jawab = new Map(p.jawaban.map((j) => [j.soalId, parseIsi(j.isi)]));
+  const jawab = new Map(p.jawaban.map((j) => [j.soalId, bacaIsi(j.isi)]));
   const kunci = await kunciNilaiKelas(p.sesi, p.kelasId);
   const [lampiran, t, fotoDihapus] = await Promise.all([lampiranPeserta([p.id]), getPengaturan(), sesiFotoDihapus([p.sesiId])]);
   // Jendela unggah foto hitungan mengikuti aturan Jo #2: sampai N menit setelah jam selesai sesi.

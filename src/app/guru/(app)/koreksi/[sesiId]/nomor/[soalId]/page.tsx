@@ -11,7 +11,7 @@ import { prisma } from '@/lib/db';
 import { daftarTeks } from '@/lib/kolomJson';
 import { kunciNilaiKelas } from '@/lib/kunciNilai';
 import { lampiranPeserta, type LampiranTampil } from '@/lib/lampiranHitungan';
-import { parseIsi } from '@/lib/penilaian';
+import { bacaIsi } from '@/lib/penilaian';
 import { pesertaKelas } from '@/lib/rekap';
 import { sesiFotoDihapus } from '@/lib/tandaPembersihan';
 
@@ -57,7 +57,7 @@ export default async function KoreksiNomor({
     ]);
     for (const ps of seed) nomorLayar.set(ps.id, nomorLayarSiswa(semuaSoal, ps.seed, true).get(soal.id) ?? soal.nomor);
   }
-  const teks = new Map(jawaban.map((j) => [j.pesertaId, parseIsi(j.isi)]));
+  const teks = new Map(jawaban.map((j) => [j.pesertaId, bacaIsi(j.isi)]));
   const poin = new Map(ikut.map((b) => [b.pesertaId, b.poinEsai[String(soal.id)]]));
   const href = (soalId: number) => `/guru/koreksi/${sesiId}/nomor/${soalId}?kelas=${kelasId}`;
 

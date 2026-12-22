@@ -3,6 +3,7 @@
  * Siswa mengunggah setelah selesai ujian (`jamKumpul` terisi), sampai N menit setelah jam selesai sesi.
  * N = `SesiUjian.durasiUnggahMenit ?? Pengaturan.durasiUnggahFotoMenit`, terpisah dari toleransi edit/kumpul.
  */
+import { MENIT_MS } from './satuanWaktu';
 
 export const MAKS_FILE_LAMPIRAN = 5;
 export const MAKS_BYTE_LAMPIRAN = 10 * 1024 * 1024;
@@ -17,7 +18,7 @@ export type JenisLampiran = { mime: 'image/png' | 'image/jpeg' | 'image/heic' | 
 
 /** Jam tutup jendela unggah: N menit setelah jam selesai sesi (Jo #2). */
 export function batasUnggahFoto(selesai: Date, menit: number) {
-  return new Date(selesai.getTime() + menit * 60_000);
+  return new Date(selesai.getTime() + menit * MENIT_MS);
 }
 
 /** Durasi efektif per sesi; `bawaan` true bila sesi memakai default global dari Pengaturan. */

@@ -10,11 +10,15 @@ export type SoalNilai = {
   opsi: { id: number; benar: boolean }[];
 };
 
-/** Jawaban dari kolom Json sudah berupa nilai JS; null atau kosong dibaca sebagai tidak dijawab. */
-export function parseIsi(isi: Prisma.JsonValue | undefined): unknown {
+/**
+ * Isi `Jawaban.isi` dari kolom Json. Nilainya sudah berupa nilai JS, jadi tidak perlu di-parse; null atau undefined dibaca sebagai tidak dijawab.
+ * P3-41: dulu bernama `parseIsi()`, sisa masa SQLite saat isinya masih teks JSON.
+ */
+export function bacaIsi(isi: Prisma.JsonValue | undefined): unknown {
   return isi ?? null;
 }
 
+/** Satu-satunya aturan "soal sudah dijawab", dipakai penilaian, layar ujian siswa (`terjawab()`), dan versi SQL-nya di `ringkasanPantau.ts` (P3-24). */
 export function sudahDijawab(tipe: string, isi: unknown) {
   if (isi == null) return false;
   if (tipe === 'PGK') return Array.isArray(isi) && isi.length > 0;

@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { LABEL_SEMESTER, periodeSesi } from './aturanPeriode';
 import { prisma } from './db';
 import { angkaDesimal, durasi, jam, LABEL_CARA_KUMPUL, LABEL_JENIS_UJIAN, LABEL_KEHADIRAN, tanggal } from './format';
+import { bukuKerja, FONT_JUDUL, gayaKepala } from './gayaExcel';
 import { objekJson } from './kolomJson';
 import { AMBANG_PELANGGARAN_BERAT, durasiKunciMenit, pelanggaranBerat } from './kunciLayar';
 import { idInduk } from './kunciNilai';
@@ -11,15 +12,11 @@ import { PESAN_LOG_DIHAPUS } from './retensi';
 import { getPengaturan } from './settings';
 import { kelasLogDihapus, kunciLogDihapus } from './tandaPembersihan';
 
-const NAVY = 'FF1E3A8A';
-
 /** REKAP-02: ekspor Excel per kelas per mapel (Lampiran A PRD). */
 export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor: string) {
   const r = await rekapKelas(sesiId, kelasId);
   const [t, daftar] = await Promise.all([getPengaturan(), daftarPeriode()]);
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Ujian SMAS Bina Taruna';
-  wb.created = new Date();
+  const wb = bukuKerja(t.namaSekolah);
   const mapel = r.sesi.paket.mapel.nama;
   const kodeJenis = r.sesi.paket.jenisUjian;
   const jenis = LABEL_JENIS_UJIAN[kodeJenis] ?? kodeJenis;
@@ -40,7 +37,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
     ws.mergeCells(1, 1, 1, lebar);
     const c = ws.getCell(1, 1);
     c.value = judul;
-    c.font = { bold: true, size: 14, color: { argb: NAVY } };
+    c.font = FONT_JUDUL;
     info.forEach(([k, v], i) => {
       ws.getCell(i + 2, 1).value = k;
       ws.getCell(i + 2, 1).font = { bold: true };
@@ -49,15 +46,7 @@ export async function buatExcelRekap(sesiId: number, kelasId: number, pengekspor
     });
     return info.length + 3;
   };
-  const gayaJudul = (row: ExcelJS.Row) => {
-    row.eachCell((c) => {
-      c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-      c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      c.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } };
-    });
-    row.height = 32;
-  };
+  const gayaJudul = (row: ExcelJS.Row) => gayaKepala(row, { tinggi: 32, garis: true });
   const siapCetak = (ws: ExcelJS.Worksheet, barisJudul: number, landscape = true) => {
     ws.views = [{ state: 'frozen', ySplit: barisJudul }];
     ws.pageSetup = { paperSize: 9, orientation: landscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: `${barisJudul}:${barisJudul}` };

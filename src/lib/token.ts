@@ -1,10 +1,11 @@
 import { randomInt } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
+import { JAM_MS } from './satuanWaktu';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
-const JARAK_JENDELA_MS = 60 * 60_000;
+const JARAK_JENDELA_MS = JAM_MS;
 
 /** P3-32: sesi yang waktunya beririsan dengan [mulai, selesai] diperlebar 60 menit di kedua sisi. Token harus unik di antara sesi-sesi ini (SESI-03). */
 function sesiBeririsan(mulai: Date, selesai: Date, kecualiSesiId?: number): Prisma.SesiUjianWhereInput {

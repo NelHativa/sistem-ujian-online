@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs';
 import { GalatApi } from './galatApi';
+import { bukuKerja, gayaKepala } from './gayaExcel';
 import { KOLOM_IMPOR, nilaiSel, type JenisImpor } from './imporDataMaster';
 
-const NAVY = 'FF1E3A8A';
 const MAKS_BERKAS = 2 * 1024 * 1024;
 const PESAN_FORMAT = 'Berkas harus .xlsx dari templat impor.';
 
@@ -48,8 +48,7 @@ export async function bacaSheetImpor(berkas: ArrayBuffer, jumlahKolom: number): 
 
 /** Templat: sheet Data berisi header saja, dan sheet Petunjuk berisi penjelasan tiap kolom beserta contohnya. */
 export async function buatBerkasTemplat(jenis: JenisImpor): Promise<Uint8Array<ArrayBuffer>> {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Ujian SMAS Bina Taruna';
+  const wb = bukuKerja();
   wb.created = new Date();
   const kolom = KOLOM_IMPOR[jenis];
 
@@ -72,14 +71,4 @@ export async function buatBerkasTemplat(jenis: JenisImpor): Promise<Uint8Array<A
   petunjuk.addRow(['Maksimal 1000 baris data per impor. Hapus baris kosong di bawah data sebelum mengunggah.']);
 
   return new Uint8Array(await wb.xlsx.writeBuffer());
-}
-
-/** Gaya baris kepala yang sama untuk semua templat dan ekspor data master. */
-export function gayaKepala(baris: ExcelJS.Row) {
-  baris.eachCell((c) => {
-    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-    c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  });
-  baris.height = 24;
 }

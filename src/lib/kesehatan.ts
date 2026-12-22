@@ -5,11 +5,12 @@ import { detakMerah, diskMerah, keadaanSesi, periksa, type Pemeriksaan } from '.
 import { prisma } from './db';
 import { objekJson } from './kolomJson';
 import { FOLDER_DASAR, ukuranFolderUnggahan } from './penyimpanan';
+import { MENIT_MS } from './satuanWaktu';
 
 /** Siswa dianggap online bila detaknya masuk dalam jendela ini (sama dengan Pantau). */
 const JENDELA_ONLINE_MS = 25_000;
 /** Ukuran folder unggahan dihitung ulang paling sering sekali per jendela ini, karena memindai seluruh disk unggahan. */
-const UMUR_CACHE_UKURAN_MS = 5 * 60_000;
+const UMUR_CACHE_UKURAN_MS = 5 * MENIT_MS;
 
 export type SesiTelat = { id: number; mapel: string; kelas: string; selesai: string };
 

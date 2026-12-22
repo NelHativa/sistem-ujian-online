@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BATAS_AKUN, BATAS_IP, kunciAkun, kunciIp, menitTunggu, statusBatas } from '../src/lib/batasLogin';
+import { BATAS_AKUN, BATAS_IP, kunciAkun, kunciIp, statusBatas } from '../src/lib/batasLogin';
+import { menitTunggu } from '../src/lib/satuanWaktu';
 import type { PercobaanLogin } from '../src/lib/batasLogin';
 
 const MENIT = 60_000;

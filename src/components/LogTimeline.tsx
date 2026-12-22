@@ -6,6 +6,7 @@ import { objekJson } from '@/lib/kolomJson';
 import { pelanggaranBerat } from '@/lib/kunciLayar';
 import { KODE_CATATAN_LAMA, KODE_PELANGGARAN, LABEL_LOG } from '@/lib/log';
 import { PESAN_LOG_DIHAPUS } from '@/lib/retensi';
+import { JAM_MS } from '@/lib/satuanWaktu';
 import { kelasLogDihapus, kunciLogDihapus } from '@/lib/tandaPembersihan';
 
 const WARNA: Record<string, string> = {
@@ -57,8 +58,8 @@ export async function LogTimeline({ pesertaId }: { pesertaId: number }) {
     include: { siswa: true, kelas: true, sesi: { include: { paket: { include: { mapel: true } } } } },
   });
   // Log login siswa di hari ujian juga relevan (login ditolak, dsb.)
-  const awal = new Date(p.sesi.mulai.getTime() - 3 * 3600_000);
-  const akhir = new Date(p.sesi.selesai.getTime() + 3 * 3600_000);
+  const awal = new Date(p.sesi.mulai.getTime() - 3 * JAM_MS);
+  const akhir = new Date(p.sesi.selesai.getTime() + 3 * JAM_MS);
   const [logs, logDihapus] = await Promise.all([
     prisma.logAktivitas.findMany({
       where: {

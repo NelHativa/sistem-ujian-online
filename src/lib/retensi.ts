@@ -1,16 +1,16 @@
-// Aturan retensi log dan pembersihan data (P3-08; keputusan pemilik proyek 17 Des 2026). Murni, tanpa import, aman dipakai komponen klien.
+// Aturan retensi log dan pembersihan data (P3-08; keputusan pemilik proyek 17 Des 2026). Murni (hanya mengimpor `satuanWaktu.ts`), aman dipakai komponen klien.
 // Penghapusannya ada di pembersihan.ts (data) dan penyimpanan.ts (file); penjadwal menjalankan retensi lewat penutupan.ts.
+import { HARI_MS, JAM_MS } from './satuanWaktu';
 
-const HARI = 86_400_000;
 
 /** Log aktivitas siswa dihapus sekian hari setelah guru mengunci nilai kelasnya. */
 export const RETENSI_LOG_HARI = 7;
 /** Gambar soal tak terpakai, sesi login nonaktif, dan foto hitungan (setelah nilai dikunci) boleh dibersihkan admin setelah sekian hari. */
 export const UMUR_PEMBERSIHAN_HARI = 14;
 /** Retensi log dan pembuangan catatan login di penjadwal berjalan paling sering sekali per sela ini. */
-export const SELA_PEMELIHARAAN_MS = 3_600_000;
+export const SELA_PEMELIHARAAN_MS = JAM_MS;
 /** PercobaanLogin hanya dibutuhkan pembatas percobaan (jendela 15 menit); yang lebih tua dari ini dibuang penjadwal. */
-export const UMUR_PERCOBAAN_LOGIN_MS = HARI;
+export const UMUR_PERCOBAAN_LOGIN_MS = HARI_MS;
 
 /**
  * Riwayat nilai dan kunci nilai: tidak ikut dihapus retensi log walau dicatat dengan pesertaId. Kode nilai baru di KODE_LOG wajib diputuskan
@@ -25,11 +25,11 @@ export const PESAN_FOTO_DIHAPUS = `Foto hitungan sesi ini sudah dihapus (${UMUR_
 export type JenisPembersihan = 'GAMBAR_SOAL' | 'SESI_LOGIN' | 'FOTO_HITUNGAN' | 'LOG_SISWA';
 export type AksiSesi = 'FOTO_HITUNGAN' | 'LOG_SISWA' | 'HAPUS_SESI';
 
-const hariSejak = (t: Date, now: Date) => Math.floor((now.getTime() - t.getTime()) / HARI);
+const hariSejak = (t: Date, now: Date) => Math.floor((now.getTime() - t.getTime()) / HARI_MS);
 
 /** Kunci yang dibuka (null) membatalkan; kunci ulang menyimpan jam kunci baru, jadi hitungannya mulai lagi. */
 export function logBolehDihapus(nilaiDikunciAt: Date | null, now: Date): boolean {
-  return nilaiDikunciAt !== null && now.getTime() - nilaiDikunciAt.getTime() >= RETENSI_LOG_HARI * HARI;
+  return nilaiDikunciAt !== null && now.getTime() - nilaiDikunciAt.getTime() >= RETENSI_LOG_HARI * HARI_MS;
 }
 
 export function alasanTolakLog(nilaiDikunciAt: Date | null, now: Date): string | null {
@@ -60,7 +60,7 @@ export function alasanTolakFoto(kunciKelas: readonly (Date | null)[], ditutupKel
   if (ditutupKeluarga.some((t) => t === null)) return 'ada sesi susulan yang belum ditutup';
   const kunci = Math.max(...kunciKelas.map((k) => k!.getTime()));
   const acuan = Math.max(kunci, ...ditutupKeluarga.map((t) => t!.getTime()));
-  if (now.getTime() - acuan >= UMUR_PEMBERSIHAN_HARI * HARI) return null;
+  if (now.getTime() - acuan >= UMUR_PEMBERSIHAN_HARI * HARI_MS) return null;
   const sejak = acuan > kunci ? 'sesi terakhir di keluarganya ditutup' : 'nilai terakhir dikunci';
   return `belum ${UMUR_PEMBERSIHAN_HARI} hari sejak ${sejak} (baru ${hariSejak(new Date(acuan), now)} hari)`;
 }
@@ -74,7 +74,7 @@ export function fotoBolehDihapus(kunciKelas: readonly (Date | null)[], ditutupKe
  * bila UPLOAD_DIR dipasangkan dengan database lain, file sesi milik database itu tidak langsung terhapus.
  */
 export function berkasYatimBolehDihapus(diubah: Date, now: Date): boolean {
-  return now.getTime() - diubah.getTime() > UMUR_PEMBERSIHAN_HARI * HARI;
+  return now.getTime() - diubah.getTime() > UMUR_PEMBERSIHAN_HARI * HARI_MS;
 }
 
 /** Umur file (mtime) lebih dari 14 hari, sama dengan file lampiran yatim. */
@@ -84,11 +84,11 @@ export function gambarBolehDihapus(diubah: Date, now: Date): boolean {
 
 /** Sesi login yang tidak aktif lebih dari 14 hari. Batas tidak aktif login (120 menit) jauh lebih pendek, jadi sesi ini pasti sudah berakhir. */
 export function sesiLoginBolehDihapus(lastSeen: Date, now: Date): boolean {
-  return now.getTime() - lastSeen.getTime() > UMUR_PEMBERSIHAN_HARI * HARI;
+  return now.getTime() - lastSeen.getTime() > UMUR_PEMBERSIHAN_HARI * HARI_MS;
 }
 
-export const batasSesiLoginLama = (now: Date) => new Date(now.getTime() - UMUR_PEMBERSIHAN_HARI * HARI);
-export const batasKunciLog = (now: Date) => new Date(now.getTime() - RETENSI_LOG_HARI * HARI);
+export const batasSesiLoginLama = (now: Date) => new Date(now.getTime() - UMUR_PEMBERSIHAN_HARI * HARI_MS);
+export const batasKunciLog = (now: Date) => new Date(now.getTime() - RETENSI_LOG_HARI * HARI_MS);
 
 /**
  * Nama gambar soal buatan route unggah: `g<idGuru>-<epoch ms>-<8 hex>.png|jpg` (lihat simpanGambarSoal()). Aset contoh dari seed (mis. `sel-hewan.svg`)

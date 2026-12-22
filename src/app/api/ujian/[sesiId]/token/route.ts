@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { hasilTokenSalah, pesanTokenSalah, pesanTokenTerkunci } from '@/lib/batasToken';
 import { prisma } from '@/lib/db';
+import { GalatApi } from '@/lib/galatApi';
 import { sedangTerkunci } from '@/lib/kunciLayar';
-import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 /**
  * Masukkan token ujian. Captcha kedua diganti batas percobaan per peserta (Jo #6),
@@ -14,7 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     const k = await konteksUjian(Number(sesiId));
     if (k.langkah !== 'TOKEN') {
       if (k.langkah === 'KONFIRMASI' || k.langkah === 'MENUNGGU' || k.langkah === 'KERJAKAN') return NextResponse.json({ ok: true });
-      throw new GalatUjian(409, 'Ujian tidak dapat dimasuki saat ini.');
+      throw new GalatApi(409, 'Ujian tidak dapat dimasuki saat ini.');
     }
     const now = k.now.getTime();
     const ditolak = (terkunciSampai: number) =>

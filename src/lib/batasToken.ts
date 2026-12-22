@@ -1,4 +1,5 @@
 // Batas percobaan token per peserta, pengganti captcha kedua di langkah token (Jo #6).
+import { MENIT_MS, menitTunggu } from './satuanWaktu';
 
 /** Jumlah token salah berturut-turut sebelum token dikunci. */
 export const BATAS_PERCOBAAN_TOKEN = 5;
@@ -11,16 +12,16 @@ export type HasilTokenSalah =
 
 /** Keputusan setelah token salah, dari jumlah percobaan salah sesudah ditambah (`percobaan`). */
 export function hasilTokenSalah(percobaan: number, sekarang: number): HasilTokenSalah {
-  if (percobaan >= BATAS_PERCOBAAN_TOKEN) return { terkunci: true, terkunciSampai: sekarang + KUNCI_TOKEN_MENIT * 60_000 };
+  if (percobaan >= BATAS_PERCOBAAN_TOKEN) return { terkunci: true, terkunciSampai: sekarang + KUNCI_TOKEN_MENIT * MENIT_MS };
   return { terkunci: false, sisaPercobaan: BATAS_PERCOBAAN_TOKEN - percobaan };
 }
 
 // P3-25: pemeriksaan "token masih terkunci" memakai `sedangTerkunci()` dari `kunciLayar.ts`, satu fungsi untuk kunci layar dan kunci token.
 
-/** Pesan penolakan selama token terkunci. Sisa waktu dibulatkan ke atas agar tidak tertulis "0 menit". */
+/** Pesan penolakan selama token terkunci. Di bawah satu menit ditulis dalam detik; selebihnya `menitTunggu()`, sama dengan pesan login (P3-28). */
 export function pesanTokenTerkunci(tokenTerkunciSampai: number, sekarang: number) {
   const sisaDetik = Math.max(1, Math.ceil((tokenTerkunciSampai - sekarang) / 1000));
-  const sisa = sisaDetik < 60 ? `${sisaDetik} detik` : `${Math.ceil(sisaDetik / 60)} menit`;
+  const sisa = sisaDetik < 60 ? `${sisaDetik} detik` : `${menitTunggu(sisaDetik)} menit`;
   return `Terlalu banyak percobaan token. Coba lagi dalam ${sisa}.`;
 }
 

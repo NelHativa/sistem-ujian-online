@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { kirimJson } from '@/components/kirimData';
 import { BATAS_RUANG } from '@/lib/beritaAcara';
 import { jam } from '@/lib/format';
+import { JAM_MS, MENIT_MS } from '@/lib/satuanWaktu';
 import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 
 type Siswa = { id: number; nama: string; kelas: string; noUrut: number };
@@ -25,10 +26,10 @@ export function FormSusulan({
 }) {
   const [pengawas, setPengawas] = useState<number[]>([]);
   const router = useRouter();
-  const sekarang = new Date(Date.now() + 5 * 60_000);
+  const sekarang = new Date(Date.now() + 5 * MENIT_MS);
   const [tanggal, setTanggal] = useState(tanggalAwal);
   const [mulai, setMulai] = useState(jam(sekarang));
-  const [selesai, setSelesai] = useState(jam(new Date(sekarang.getTime() + 60 * 60_000)));
+  const [selesai, setSelesai] = useState(jam(new Date(sekarang.getTime() + JAM_MS)));
   const [batas, setBatas] = useState(String(batasDefault));
   const [ruang, setRuang] = useState('');
   const [pilih, setPilih] = useState<number[]>(siswa.map((s) => s.id));

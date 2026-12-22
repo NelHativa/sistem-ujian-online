@@ -3,46 +3,37 @@ import { NextResponse } from 'next/server';
 import { acakDeterministik, acakPerTipe } from './acak';
 import { siswaLogin } from './auth';
 import { prisma } from './db';
+import { GalatApi, jawabGalatApi } from './galatApi';
 import { idSah } from './idParam';
 import { daftarTeks } from './kolomJson';
-import { parseIsi } from './penilaian';
+import { bacaIsi } from './penilaian';
+import { MENIT_MS } from './satuanWaktu';
 import { getPengaturan } from './settings';
 import { batasEdit, batasKumpul, bukaMasuk, faseSesi, Toleransi, toleransiSesi } from './waktu';
 
 export type Langkah = 'BELUM_MULAI' | 'TOKEN' | 'KONFIRMASI' | 'KERJAKAN' | 'SELESAI' | 'TERTUTUP' | 'BELUM_FINAL' | 'MENUNGGU';
 
-export class GalatUjian extends Error {
-  constructor(
-    public status: number,
-    public pesan: string,
-    public kode?: string,
-  ) {
-    super(pesan);
-  }
-}
-
+/** Penangkap galat route ujian siswa: `GalatApi` seperti route lain (P3-26), ditambah P2025 yang dijawab 404. */
 export function jawabGalat(e: unknown) {
-  if (e instanceof GalatUjian) return NextResponse.json({ pesan: e.pesan, kode: e.kode }, { status: e.status });
   // P2025: baris peserta atau sesinya hilang di tengah permintaan, mis. sesi dihapus admin tepat saat siswa masuk (Raka #11).
   if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
     console.error(e);
     return NextResponse.json({ pesan: 'Sesi ujian ini tidak ditemukan. Mungkin baru saja dihapus atau diubah admin.' }, { status: 404 });
   }
-  console.error(e);
-  return NextResponse.json({ pesan: 'Terjadi kesalahan di server.' }, { status: 500 });
+  return jawabGalatApi(e);
 }
 
-/** Memuat konteks ujian untuk siswa yang sedang login; melempar GalatUjian bila tidak berhak. */
+/** Memuat konteks ujian untuk siswa yang sedang login; melempar GalatApi bila tidak berhak. */
 export async function konteksUjian(sesiId: number) {
   const login = await siswaLogin();
-  if (!login) throw new GalatUjian(401, 'Sesi login berakhir. Silakan login kembali.', 'LOGIN');
+  if (!login) throw new GalatApi(401, 'Sesi login berakhir. Silakan login kembali.', 'LOGIN');
   // P3-15: `sesiId` dari URL yang bukan bilangan bulat positif (mis. NaN) dijawab seperti peserta tidak ditemukan, bukan galat 500 dari Prisma.
-  if (!idSah(sesiId)) throw new GalatUjian(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
+  if (!idSah(sesiId)) throw new GalatApi(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
   const peserta = await prisma.pesertaSesi.findUnique({
     where: { sesiId_siswaId: { sesiId, siswaId: login.siswa.id } },
     include: { sesi: { include: { paket: { include: { mapel: true } } } } },
   });
-  if (!peserta) throw new GalatUjian(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
+  if (!peserta) throw new GalatApi(404, 'Anda tidak terdaftar sebagai peserta sesi ini.');
   const pengaturan = await getPengaturan();
   // Toleransi efektif sesi ini. Sakelar global yang dibaca konsumen konteks (suara sirine, durasi unggah) ikut dibawa.
   const t = { ...toleransiSesi(peserta.sesi, pengaturan), suaraSirine: pengaturan.suaraSirine, durasiUnggahFotoMenit: pengaturan.durasiUnggahFotoMenit };
@@ -78,7 +69,7 @@ export function waktuSesi(sesi: { mulai: Date; selesai: Date; masukAwalMenit: nu
   };
 }
 
-const UMUR_CACHE_SOAL_MS = 5 * 60_000;
+const UMUR_CACHE_SOAL_MS = 5 * MENIT_MS;
 
 /** Isi soal dan opsi satu paket tanpa kunci jawaban, pedoman, dan bobot (hanya kolom yang dikirim ke siswa). */
 function muatSoalPaket(paketId: number) {
@@ -183,5 +174,5 @@ export async function ringkasanSoal(paketId: number) {
 
 export async function jawabanPeserta(pesertaId: number) {
   const rows = await prisma.jawaban.findMany({ where: { pesertaId } });
-  return Object.fromEntries(rows.map((r) => [r.soalId, { isi: parseIsi(r.isi), ragu: r.ragu }]));
+  return Object.fromEntries(rows.map((r) => [r.soalId, { isi: bacaIsi(r.isi), ragu: r.ragu }]));
 }

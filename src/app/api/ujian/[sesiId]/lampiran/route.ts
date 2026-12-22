@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { GalatApi } from '@/lib/galatApi';
 import { rincianSesiDihapus } from '@/lib/kunciNilai';
 import { hapusLampiran, simpanLampiran } from '@/lib/penyimpanan';
 import {
@@ -12,7 +13,7 @@ import {
   rapikanNamaAsli,
   statusUnggah,
 } from '@/lib/unggahFoto';
-import { adaSoalHitungan, GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { adaSoalHitungan, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,36 +58,36 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
   try {
     const sesiId = Number((await params).sesiId);
     const { k, perlu, status } = await keadaanUnggah(sesiId);
-    if (!perlu) throw new GalatUjian(409, 'Ujian ini tidak memerlukan lembar hitungan.');
-    if (status === 'BELUM_SELESAI') throw new GalatUjian(409, 'Kumpulkan ujian terlebih dahulu, lalu unggah lembar hitungan.', 'BELUM_SELESAI');
-    if (status === 'DITUTUP') throw new GalatUjian(409, PESAN_UNGGAH_DITUTUP, 'UNGGAH_DITUTUP');
+    if (!perlu) throw new GalatApi(409, 'Ujian ini tidak memerlukan lembar hitungan.');
+    if (status === 'BELUM_SELESAI') throw new GalatApi(409, 'Kumpulkan ujian terlebih dahulu, lalu unggah lembar hitungan.', 'BELUM_SELESAI');
+    if (status === 'DITUTUP') throw new GalatApi(409, PESAN_UNGGAH_DITUTUP, 'UNGGAH_DITUTUP');
 
     // Tolak lebih awal sebelum membaca badan permintaan yang jelas terlalu besar (ruang 64 KB untuk pembungkus multipart).
     const panjang = Number(req.headers.get('content-length') ?? 0);
-    if (panjang > MAKS_BYTE_LAMPIRAN + 64 * 1024) throw new GalatUjian(413, 'Ukuran file maksimal 10 MB.');
+    if (panjang > MAKS_BYTE_LAMPIRAN + 64 * 1024) throw new GalatApi(413, 'Ukuran file maksimal 10 MB.');
 
     const jumlah = await prisma.lampiranHitungan.count({ where: { pesertaId: k.peserta.id } });
-    if (jumlah >= MAKS_FILE_LAMPIRAN) throw new GalatUjian(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
+    if (jumlah >= MAKS_FILE_LAMPIRAN) throw new GalatApi(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
 
     let form: FormData;
     try {
       form = await req.formData();
     } catch {
-      throw new GalatUjian(400, 'Permintaan unggah tidak valid.');
+      throw new GalatApi(400, 'Permintaan unggah tidak valid.');
     }
     const file = form.get('file');
-    if (!(file instanceof File)) throw new GalatUjian(400, 'File tidak ditemukan.');
-    if (file.size === 0) throw new GalatUjian(400, 'File kosong.');
-    if (file.size > MAKS_BYTE_LAMPIRAN) throw new GalatUjian(413, 'Ukuran file maksimal 10 MB.');
+    if (!(file instanceof File)) throw new GalatApi(400, 'File tidak ditemukan.');
+    if (file.size === 0) throw new GalatApi(400, 'File kosong.');
+    if (file.size > MAKS_BYTE_LAMPIRAN) throw new GalatApi(413, 'Ukuran file maksimal 10 MB.');
     const isi = new Uint8Array(await file.arrayBuffer());
     const jenis = deteksiJenisLampiran(isi);
-    if (!jenis) throw new GalatUjian(400, 'Format file harus PNG, JPG, HEIC, atau PDF.');
+    if (!jenis) throw new GalatApi(400, 'Format file harus PNG, JPG, HEIC, atau PDF.');
 
     const namaFile = await simpanLampiran(k.sesi.id, isi, jenis.ekstensi);
     let baru;
     try {
       baru = await prisma.$transaction(async (tx) => {
-        if (await rincianSesiDihapus(tx, k.sesi.id)) throw new GalatUjian(409, PESAN_UNGGAH_DITUTUP, 'UNGGAH_DITUTUP');
+        if (await rincianSesiDihapus(tx, k.sesi.id)) throw new GalatApi(409, PESAN_UNGGAH_DITUTUP, 'UNGGAH_DITUTUP');
         return tx.lampiranHitungan.create({
           data: { pesertaId: k.peserta.id, namaFile, namaAsli: rapikanNamaAsli(file.name), mime: jenis.mime, ukuran: isi.length },
         });
@@ -100,7 +101,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ sesiId:
     if (urutan > MAKS_FILE_LAMPIRAN) {
       await prisma.lampiranHitungan.delete({ where: { id: baru.id } });
       await hapusLampiran(k.sesi.id, namaFile);
-      throw new GalatUjian(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
+      throw new GalatApi(409, `Maksimal ${MAKS_FILE_LAMPIRAN} file. Hapus salah satu file untuk menggantinya.`);
     }
     return NextResponse.json({
       ok: true,

@@ -2,7 +2,7 @@ import { pilihPesertaPerSiswa } from './aturanNilai';
 import { prisma } from './db';
 import { poinEsaiDariJson } from './kolomJson';
 import { idInduk } from './kunciNilai';
-import { hitungNilai, parseIsi } from './penilaian';
+import { hitungNilai, bacaIsi } from './penilaian';
 
 /**
  * Daftar peserta satu kelas pada satu sesi beserta susulannya, tanpa soal dan jawaban (P3-47).
@@ -68,7 +68,7 @@ export async function rekapKelas(sesiId: number, kelasId: number) {
   const jawabanPerPeserta = new Map<number, Map<number, unknown>>();
   for (const j of semuaJawaban) {
     const m = jawabanPerPeserta.get(j.pesertaId) ?? new Map<number, unknown>();
-    m.set(j.soalId, parseIsi(j.isi));
+    m.set(j.soalId, bacaIsi(j.isi));
     jawabanPerPeserta.set(j.pesertaId, m);
   }
   const sesiPerId = new Map(r.semuaSesi.map((s) => [s.id, s]));

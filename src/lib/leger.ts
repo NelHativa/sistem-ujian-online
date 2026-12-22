@@ -1,9 +1,9 @@
 // Leger nilai (admin): Nilai Akhir semua mapel satu kelas pada satu periode dan jenis ujian, beserta ekspor Excel.
-import ExcelJS from 'exceljs';
 import { susunLeger, type SelLeger } from './aturanNilai';
 import { LABEL_SEMESTER, labelPeriode, periodeSesi, samaPeriode, urutPeriode, type Periode } from './aturanPeriode';
 import { prisma } from './db';
 import { jam, LABEL_JENIS_UJIAN, tanggal } from './format';
+import { bukuKerja, FONT_JUDUL, gayaKepala } from './gayaExcel';
 import { daftarPeriode } from './periode';
 import { pesertaKelas } from './rekap';
 import { getPengaturan } from './settings';
@@ -83,15 +83,11 @@ export const statusKolom = (k: { ditutup: boolean; dikunci: boolean }) => (!k.di
 
 const isiSel = (c: SelLeger) => (c.keadaan === 'NILAI' ? c.nilai : c.keadaan === 'BELUM_DINILAI' ? 'belum' : c.keadaan === 'TIDAK_HADIR' ? 'TH' : '');
 
-const NAVY = 'FF1E3A8A';
-
 export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: string, pengekspor: string) {
   const L = await legerKelas(kelasId, periode, jenis);
   const t = await getPengaturan();
   const jenisLabel = LABEL_JENIS_UJIAN[jenis] ?? jenis;
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Ujian SMAS Bina Taruna';
-  wb.created = new Date();
+  const wb = bukuKerja(t.namaSekolah);
   const ws = wb.addWorksheet('Leger');
   const kol = ['No.', 'No. Urut', 'NIS', 'Nama Siswa', ...L.kolom.map((k) => k.mapel), 'Rata-rata'];
   const lebar = Math.max(kol.length, 6);
@@ -99,7 +95,7 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   ws.mergeCells(1, 1, 1, lebar);
   const judul = ws.getCell(1, 1);
   judul.value = `Leger Nilai ${jenisLabel} — ${L.kelas.nama}`;
-  judul.font = { bold: true, size: 14, color: { argb: NAVY } };
+  judul.font = FONT_JUDUL;
   const info: [string, string][] = [
     ['Sekolah', t.namaSekolah],
     ['Tahun ajaran / semester', labelPeriode(periode)],
@@ -118,12 +114,7 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   const r0 = info.length + 3;
   const kepala = ws.getRow(r0);
   kepala.values = kol;
-  kepala.eachCell((c) => {
-    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-    c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  });
-  kepala.height = 32;
+  gayaKepala(kepala, { tinggi: 32 });
   const status = ws.getRow(r0 + 1);
   status.values = ['', '', '', 'Status nilai', ...L.kolom.map(statusKolom), ''];
   status.font = { italic: true, size: 9 };

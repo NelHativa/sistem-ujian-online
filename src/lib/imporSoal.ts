@@ -3,6 +3,7 @@
 import type { TipeSoal } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { masalahIsiSoal } from './aturanSoal';
+import { bukuKerja, gayaKepala } from './gayaExcel';
 
 export const KOLOM_IMPOR = ['No', 'Tipe', 'Soal', 'Opsi A', 'Opsi B', 'Opsi C', 'Opsi D', 'Opsi E', 'Kunci', 'Bobot', 'Hitungan', 'Pedoman esai'] as const;
 export type KolomImpor = (typeof KOLOM_IMPOR)[number];
@@ -168,14 +169,6 @@ const LEBAR: Record<KolomImpor, number> = {
   'Pedoman esai': 40,
 };
 
-function gayaKepala(row: ExcelJS.Row) {
-  row.eachCell((c) => {
-    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
-    c.alignment = { vertical: 'middle' };
-  });
-}
-
 /** Lembar dengan kolom templat. Semua sel berformat teks agar "3,14" atau "007" tidak diubah Excel menjadi angka. */
 function lembarSoal(wb: ExcelJS.Workbook, nama: string) {
   const ws = wb.addWorksheet(nama, { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -186,8 +179,7 @@ function lembarSoal(wb: ExcelJS.Workbook, nama: string) {
 
 /** Templat impor: lembar "Soal" (diisi guru), "Petunjuk", dan "Contoh". */
 export async function buatTemplatSoal(): Promise<ArrayBuffer> {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Sistem Ujian Online SMAS Bina Taruna';
+  const wb = bukuKerja();
 
   const ws = lembarSoal(wb, 'Soal');
   const kolomTipe = KOLOM_IMPOR.indexOf('Tipe') + 1;

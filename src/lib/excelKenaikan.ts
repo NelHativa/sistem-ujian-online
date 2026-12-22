@@ -1,6 +1,6 @@
 // Templat Excel kenaikan kelas (Raka #9): sheet Data untuk diisi, Daftar kelas sebagai sumber dropdown, dan Petunjuk.
 import ExcelJS from 'exceljs';
-import { gayaKepala } from './excelImpor';
+import { bukuKerja, gayaKepala } from './gayaExcel';
 import { BATAS_BARIS_KENAIKAN, DAFTAR_STATUS_KENAIKAN, KOLOM_KENAIKAN, LABEL_KENAIKAN } from './kenaikanKelas';
 
 const SHEET_KELAS = 'Daftar kelas';
@@ -9,9 +9,7 @@ export type BarisTemplat = { nis: string; nisn: string | null; nama: string; kel
 
 /** Nama sheet pertama harus "Data", karena itulah yang dibaca `bacaSheetImpor()`. Status siswa dan Kelas baru sengaja kosong untuk diisi sekolah. */
 export async function buatTemplatKenaikan(siswa: readonly BarisTemplat[], kelas: readonly { nama: string; tingkat: string }[]) {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Ujian SMAS Bina Taruna';
-  wb.created = new Date();
+  const wb = bukuKerja();
 
   const data = wb.addWorksheet('Data');
   // Semua kolom bertipe teks, supaya NIS/NISN berawalan nol tidak berubah menjadi angka.

@@ -1,11 +1,11 @@
 // Ekspor nilai satu tahun ajaran (Raka #9), dianjurkan sebelum kenaikan kelas dan purge. Tidak memuat soal maupun jawaban.
-import ExcelJS from 'exceljs';
 import { LABEL_SEMESTER } from './aturanPeriode';
 import { pilihPesertaPerSiswa } from './aturanNilai';
 import { prisma } from './db';
-import { gayaKepala } from './excelImpor';
 import { LABEL_JENIS_UJIAN, tanggalPendek } from './format';
+import { bukuKerja, gayaKepala } from './gayaExcel';
 import { keluargaTahunAjaran } from './keluargaSesi';
+import { getPengaturan } from './settings';
 
 const KOLOM = [
   ['NISN', 14],
@@ -80,10 +80,8 @@ export async function barisNilaiTahun(tahunAjaran: string): Promise<BarisNilaiTa
 }
 
 export async function buatExcelNilaiTahun(tahunAjaran: string) {
-  const baris = await barisNilaiTahun(tahunAjaran);
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Ujian SMAS Bina Taruna';
-  wb.created = new Date();
+  const [baris, t] = await Promise.all([barisNilaiTahun(tahunAjaran), getPengaturan()]);
+  const wb = bukuKerja(t.namaSekolah);
   const ws = wb.addWorksheet('Nilai');
   // NISN dan NIS bertipe teks supaya nol di depan tidak hilang.
   ws.columns = KOLOM.map(([header, width], i) => ({ header, width, style: i < 2 ? { numFmt: '@' } : {} }));

@@ -1,6 +1,7 @@
 // Jeda acak (jitter) untuk klien ujian, supaya ratusan perangkat di satu sesi tidak memanggil server pada detik yang
 // sama: pembukaan soal di jam mulai, detak berkala, dan sinkron jam selama menunggu (WAKTU-01, WAKTU-05).
 // Modul ini murni (tanpa React/DOM), jadi dipakai klien dan diuji di `tests/jeda.test.ts`.
+import { MENIT_MS } from './satuanWaktu';
 
 /** Rentang jeda dalam ms, batas bawah dan atas inklusif. */
 export type RentangJeda = readonly [minMs: number, maksMs: number];
@@ -24,7 +25,7 @@ export const JEDA_ULANG_BELUM_MULAI: RentangJeda = [1_500, 2_500];
  * dari itu, selisih jam karena timer yang melambat belum berarti, jadi sinkron dibuat jarang (`JEDA_SINKRON_JAUH`).
  * Sinkron saat halaman kembali terlihat (`visibilitychange`) tetap berlaku kapan saja.
  */
-export const SINKRON_BERKALA_SEBELUM_MS = 5 * 60_000;
+export const SINKRON_BERKALA_SEBELUM_MS = 5 * MENIT_MS;
 /**
  * Raka #10: jauh dari jam tujuan tetap sinkron tiap 50–70 detik, karena admin bisa memajukan atau memundurkan jam mulai
  * selagi siswa menunggu; tanpa ini jadwal baru baru terlihat setelah reload.

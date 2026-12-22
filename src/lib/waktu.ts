@@ -1,10 +1,9 @@
 // Aturan waktu ujian (PRD 5.6). Seluruh keputusan memakai jam server.
+import { MENIT_MS } from './satuanWaktu';
 
 export type FaseSesi = 'BELUM_MULAI' | 'BERLANGSUNG' | 'TOLERANSI_EDIT' | 'TOLERANSI_KUMPUL' | 'DITUTUP';
 
 export type Toleransi = { toleransiEditMenit: number; toleransiKumpulMenit: number };
-
-const MENIT = 60_000;
 
 /**
  * WAKTU-05: toleransi kumpul diatur per sesi, toleransi edit tetap global
@@ -19,15 +18,15 @@ export function toleransiSesi(sesi: { toleransiKumpulMenit: number }, global: { 
 
 /** WAKTU-05: awal ruang tunggu (token & konfirmasi) sebelum jam mulai. Soal tetap terbuka tepat pada jam mulai. */
 export function bukaMasuk(sesi: { mulai: Date; masukAwalMenit: number }) {
-  return new Date(sesi.mulai.getTime() - sesi.masukAwalMenit * MENIT);
+  return new Date(sesi.mulai.getTime() - sesi.masukAwalMenit * MENIT_MS);
 }
 
 export function batasEdit(selesai: Date, t: Toleransi) {
-  return new Date(selesai.getTime() + t.toleransiEditMenit * MENIT);
+  return new Date(selesai.getTime() + t.toleransiEditMenit * MENIT_MS);
 }
 
 export function batasKumpul(selesai: Date, t: Pick<Toleransi, 'toleransiKumpulMenit'>) {
-  return new Date(selesai.getTime() + t.toleransiKumpulMenit * MENIT);
+  return new Date(selesai.getTime() + t.toleransiKumpulMenit * MENIT_MS);
 }
 
 /**
@@ -35,7 +34,7 @@ export function batasKumpul(selesai: Date, t: Pick<Toleransi, 'toleransiKumpulMe
  * sehingga penjadwal boleh menutupnya. Sama dengan `batasKumpul(selesai, t) <= now`.
  */
 export function batasSelesaiUntukTutup(now: Date, t: Toleransi) {
-  return new Date(now.getTime() - t.toleransiKumpulMenit * MENIT);
+  return new Date(now.getTime() - t.toleransiKumpulMenit * MENIT_MS);
 }
 
 export function faseSesi(
@@ -76,5 +75,5 @@ export const LABEL_FASE: Record<FaseSesi, string> = {
  */
 export function statusKehadiran(mulai: Date, batasTerlambatMenit: number, masuk: Date, masukRuangTungguAt?: Date | null) {
   if (masukRuangTungguAt && masukRuangTungguAt.getTime() <= mulai.getTime()) return 'HADIR';
-  return masuk.getTime() <= mulai.getTime() + batasTerlambatMenit * MENIT ? 'HADIR' : 'TERLAMBAT';
+  return masuk.getTime() <= mulai.getTime() + batasTerlambatMenit * MENIT_MS ? 'HADIR' : 'TERLAMBAT';
 }

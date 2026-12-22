@@ -1,5 +1,6 @@
 // Kunci layar setelah pelanggaran pindah tab / pindah aplikasi (Jo #4, Jo #7).
 // Fungsi murni tanpa akses DB, dipakai server (route peristiwa & jawaban) dan perangkat siswa (kunci optimistis).
+import { MENIT_MS } from './satuanWaktu';
 
 /** Lama kunci untuk pelanggaran ke-1 dan ke-2, dalam menit. */
 export const KUNCI_RINGAN_MENIT = 1;
@@ -8,7 +9,6 @@ export const KUNCI_BERAT_MENIT = 5;
 /** Urutan pelanggaran pertama yang memakai kunci berat dan menandai sirine di dashboard Pantau. */
 export const AMBANG_PELANGGARAN_BERAT = 3;
 
-const MENIT_MS = 60_000;
 
 /** Jo #4: pelanggaran ke-1 dan ke-2 dikunci 1 menit, ke-3 dan seterusnya 5 menit. */
 export function durasiKunciMenit(urutanPelanggaran: number) {

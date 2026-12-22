@@ -1,16 +1,18 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { GalatApi } from '@/lib/galatApi';
 import { sedangTerkunci } from '@/lib/kunciLayar';
 import { kunciPeserta, perbaruiSetelahJawab } from '@/lib/ringkasanPantau';
+import { MENIT_MS } from '@/lib/satuanWaktu';
 import type { IsiJawaban } from '@/lib/tipeUjian';
-import { GalatUjian, jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
+import { jawabGalat, konteksUjian } from '@/lib/ujianSiswa';
 import { bolehUbahJawaban } from '@/lib/waktu';
 
 type Item = { soalId: number; isi: unknown; ragu?: boolean };
 type SoalRingkas = { id: number; tipe: string; opsiIds: Set<number> };
 
-const UMUR_CACHE_MS = 5 * 60_000;
+const UMUR_CACHE_MS = 5 * MENIT_MS;
 const cacheSoal = new Map<number, { dimuat: number; soal: Map<number, SoalRingkas> }>();
 
 /**
@@ -47,7 +49,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ sesiId: 
     const items: Item[] = Array.isArray(body?.items) ? body.items : body ? [body] : [];
 
     if (k.langkah !== 'KERJAKAN') {
-      throw new GalatUjian(409, 'Jawaban tidak dapat diubah lagi.', k.peserta.jamKumpul ? 'SUDAH_KUMPUL' : 'TERKUNCI');
+      throw new GalatApi(409, 'Jawaban tidak dapat diubah lagi.', k.peserta.jamKumpul ? 'SUDAH_KUMPUL' : 'TERKUNCI');
     }
     if (!bolehUbahJawaban(k.fase)) {
       // WAKTU-02: penguncian ditegakkan di server.

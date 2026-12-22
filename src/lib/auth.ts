@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from './db';
+import { MENIT_MS } from './satuanWaktu';
 
 export type Peran = 'SISWA' | 'GURU' | 'ADMIN';
 
@@ -28,7 +29,7 @@ export const GANTI_PASSWORD_PERAN: Record<Peran, string> = {
 export const PESAN_GANTI_PASSWORD_API = 'Ganti password terlebih dahulu.';
 
 /** AUTH-09: sesi login dianggap kedaluwarsa setelah tidak aktif selama ini. */
-export const BATAS_TIDAK_AKTIF_MS = 120 * 60_000;
+export const BATAS_TIDAK_AKTIF_MS = 120 * MENIT_MS;
 
 export function sesiMasihAktif(s: { aktif: boolean; lastSeen: Date }) {
   return s.aktif && Date.now() - s.lastSeen.getTime() < BATAS_TIDAK_AKTIF_MS;

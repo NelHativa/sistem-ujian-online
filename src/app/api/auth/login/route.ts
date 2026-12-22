@@ -2,11 +2,13 @@ import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { BERANDA_PERAN, GANTI_PASSWORD_PERAN, NAMA_COOKIE, Peran, idSesiBaru, opsiCookieSesi, sesiMasihAktif } from '@/lib/auth';
-import { BATAS_AKUN, BATAS_IP, BatasLogin, kunciAkun, kunciIp, menitTunggu, statusBatas } from '@/lib/batasLogin';
+import { BATAS_AKUN, BATAS_IP, BatasLogin, kunciAkun, kunciIp, statusBatas } from '@/lib/batasLogin';
 import { periksaCaptcha } from '@/lib/captcha';
 import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 import { ringkasPerangkat } from '@/lib/perangkat';
+import { UMUR_PERCOBAAN_LOGIN_MS } from '@/lib/retensi';
+import { MENIT_MS, menitTunggu } from '@/lib/satuanWaktu';
 import { cariAdminUntukLogin, idMasukAman } from '@/lib/usernameAdmin';
 
 /** Hash tiruan untuk akun yang tidak ada. bcrypt tetap dijalankan, supaya waktu respons tidak membocorkan ada tidaknya akun. */
@@ -34,7 +36,7 @@ async function cariAkun(peran: Peran, idMasuk: string): Promise<AkunLogin | null
 async function batasTerlampaui(batasAktif: BatasAktif[], sekarang: Date): Promise<BatasTerkunci | null> {
   const jendelaMaksMenit = Math.max(BATAS_AKUN.jendelaMenit, BATAS_IP.jendelaMenit);
   const riwayat = await prisma.percobaanLogin.findMany({
-    where: { kunci: { in: batasAktif.map((b) => b.kunci) }, waktu: { gte: new Date(sekarang.getTime() - jendelaMaksMenit * 60_000) } },
+    where: { kunci: { in: batasAktif.map((b) => b.kunci) }, waktu: { gte: new Date(sekarang.getTime() - jendelaMaksMenit * MENIT_MS) } },
     select: { kunci: true, berhasil: true, waktu: true },
   });
   const terkunci = batasAktif
@@ -77,7 +79,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ pesan: `Terlalu banyak percobaan login. Coba lagi dalam ${menitTunggu(terkunci.sisaDetik)} menit.` }, { status: 429 });
   }
   await prisma.percobaanLogin.deleteMany({
-    where: { kunci: { in: kunciDipakai }, waktu: { lt: new Date(sekarang.getTime() - 24 * 60 * 60_000) } },
+    where: { kunci: { in: kunciDipakai }, waktu: { lt: new Date(sekarang.getTime() - UMUR_PERCOBAAN_LOGIN_MS) } },
   });
 
   const cocok = await bcrypt.compare(password, akun?.hash ?? HASH_TIRUAN);

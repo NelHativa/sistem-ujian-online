@@ -21,6 +21,7 @@ import { Modal } from '@/components/Modal';
 import { batasHitungMundur, bisaUbahJawaban, gabungTertunda, jedaDetakDitutup, keadaanLayar, pesanJamDiubah, samaWaktu, type TingkatTimer, type WaktuUjian } from '@/lib/faseUjian';
 import { formatSisa, jamServerSekarang, jamTerakhir, langgananJam } from '@/lib/jamServer';
 import { hitungTerkunciSampai, pelanggaranBerat, perpanjangKunci, sedangTerkunci } from '@/lib/kunciLayar';
+import { menitTunggu } from '@/lib/satuanWaktu';
 import { bunyikanSirine, pastikanAudioAktif } from '@/lib/sirine';
 import { KontrolTampilan, useTampilanUjian } from './KontrolTampilan';
 import { PengelolaSimpan, StatusSimpan } from './pengelolaSimpan';
@@ -701,7 +702,7 @@ function LapisanKunci({ sampai, pelanggaran }: { sampai: number; pelanggaran: nu
           {sisa}
         </p>
         <p className="sr-only" aria-live="polite">
-          Sisa kunci sekitar {Math.max(1, Math.ceil(sisaMs / 60_000))} menit.
+          Sisa kunci sekitar {menitTunggu(sisaMs / 1000)} menit.
         </p>
         <p className="mt-6 text-sm text-red-100">Tetap di halaman ini sampai kunci berakhir. Kunci tidak bisa dibuka oleh pengawas.</p>
       </div>
