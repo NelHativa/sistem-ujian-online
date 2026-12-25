@@ -16,11 +16,8 @@ export function KartuPeriode({ daftar, sesiDiLuar, sekarang }: { daftar: Periode
     peringatan.push(`${sesiDiLuar.length} sesi ujian tidak masuk periode mana pun (${tanggal.slice(0, 3).join(', ')}${tanggal.length > 3 ? ', …' : ''}).`);
   }
   return (
-    <section className="kartu mb-4 max-w-xl p-5">
+    <section className="kartu flex flex-col p-5">
       <h2 className="font-bold">Periode semester</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Menentukan tahun ajaran dan semester di leger, rekap Excel, kartu peserta, PDF soal, dan beranda siswa. Tanggal mulai dan selesai ikut dihitung, dan periode tidak boleh tumpang tindih.
-      </p>
       {peringatan.length > 0 && (
         <div className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -53,7 +50,7 @@ export function KartuPeriode({ daftar, sesiDiLuar, sekarang }: { daftar: Periode
         ))}
         {daftar.length === 0 && <li className="py-3 text-sm text-slate-500">Belum ada periode.</li>}
       </ul>
-      <div className="mt-3">
+      <div className="mt-auto pt-3">
         <TombolFormPeriode />
       </div>
     </section>

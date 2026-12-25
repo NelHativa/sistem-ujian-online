@@ -65,11 +65,3 @@ export function JudulHalaman({ judul, sub, aksi }: { judul: string; sub?: React.
     </div>
   );
 }
-
-export function LencanaStatusPaket({ status }: { status: string }) {
-  return status === 'FINAL' ? (
-    <span className="lencana bg-emerald-100 text-emerald-700">Final</span>
-  ) : (
-    <span className="lencana bg-amber-100 text-amber-800">Draf</span>
-  );
-}

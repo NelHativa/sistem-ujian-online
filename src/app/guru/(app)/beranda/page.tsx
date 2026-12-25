@@ -1,13 +1,15 @@
 import { BookOpen, ChevronRight, ClipboardCheck, Copy, FileText } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { JudulHalaman, LencanaStatusPaket } from '@/components/StafShell';
+import { LencanaStatusPaket } from '@/components/LencanaStatusPaket';
+import { JudulHalaman } from '@/components/StafShell';
 import { BagianLipat } from '@/components/guru/BagianLipat';
 import { BuatPaket } from '@/components/guru/BuatPaket';
+import { GarisSesi } from '@/components/guru/GarisSesi';
 import { SalinPaket } from '@/components/guru/SalinPaket';
 import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { LABEL_JENIS_UJIAN, tanggalJam } from '@/lib/format';
+import { LABEL_JENIS_UJIAN } from '@/lib/format';
 
 /** Cookie pilihan tampil/sembunyi bagian paket guru lain (per perangkat). */
 const KUNCI_PAKET_LAIN = 'paket-guru-lain';
@@ -16,7 +18,7 @@ export default async function BerandaGuru() {
   const { guru } = await wajibGuru();
   const paket = await prisma.paketSoal.findMany({
     where: { guruId: guru.id },
-    include: { mapel: true, soal: { select: { bobot: true } }, sesi: { select: { mulai: true } } },
+    include: { mapel: true, soal: { select: { bobot: true } }, sesi: { select: { id: true, mulai: true, ditutupAt: true } } },
     orderBy: { id: 'asc' },
   });
   const tugas = new Map<string, { mapel: string; mapelId: number; kelas: string[]; tingkat: Set<string> }>();
@@ -86,19 +88,16 @@ export default async function BerandaGuru() {
               <tbody>
                 {paket.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50">
-                    <td>
-                      <div className="font-semibold">{p.judul}</div>
-                      <div className="text-xs text-slate-500">
-                        {p.mapel.nama} · Kelas {p.tingkat}
-                      </div>
-                    </td>
+                    <td className="font-semibold">{p.judul}</td>
                     <td>{LABEL_JENIS_UJIAN[p.jenisUjian] ?? p.jenisUjian}</td>
                     <td className="angka">{p.soal.length}</td>
                     <td className="angka">{p.soal.reduce((a, s) => a + s.bobot, 0)}</td>
                     <td>
                       <LencanaStatusPaket status={p.status} />
                     </td>
-                    <td className="text-xs text-slate-600">{p.sesi.length ? p.sesi.map((s) => tanggalJam(s.mulai)).join(', ') : '—'}</td>
+                    <td>
+                      <GarisSesi sesi={p.sesi} />
+                    </td>
                     <td>
                       <div className="flex justify-end gap-1">
                         <SalinPaket
@@ -149,12 +148,7 @@ export default async function BerandaGuru() {
               <tbody>
                 {paketLain.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50">
-                    <td>
-                      <div className="font-semibold">{p.judul}</div>
-                      <div className="text-xs text-slate-500">
-                        {p.mapel.nama} · Kelas {p.tingkat}
-                      </div>
-                    </td>
+                    <td className="font-semibold">{p.judul}</td>
                     <td className="text-sm">{p.guru.nama}</td>
                     <td>{LABEL_JENIS_UJIAN[p.jenisUjian] ?? p.jenisUjian}</td>
                     <td className="angka">{p._count.soal}</td>

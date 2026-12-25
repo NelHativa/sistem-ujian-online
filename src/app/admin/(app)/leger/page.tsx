@@ -19,8 +19,20 @@ function Sel({ c, dikunci }: { c: SelLeger; dikunci: boolean }) {
         TH
       </span>
     );
-  return <span className="text-slate-300">·</span>;
+  return <span className="font-bold text-slate-400">·</span>;
 }
+
+/** Kotak kecil berisi contoh isi sel, untuk keterangan di bawah tabel. */
+function ContohSel({ children }: { children: React.ReactNode }) {
+  return <span className="grid h-7 min-w-9 shrink-0 place-items-center rounded-md border border-slate-200 bg-white px-1.5">{children}</span>;
+}
+
+/** Arti isi sel yang bukan angka. */
+const LEGENDA: { keadaan: Exclude<SelLeger['keadaan'], 'NILAI'>; arti: string }[] = [
+  { keadaan: 'TIDAK_HADIR', arti: 'Tidak hadir' },
+  { keadaan: 'BELUM_DINILAI', arti: 'Ikut ujian, Nilai Akhir belum diisi' },
+  { keadaan: 'TIDAK_TERDAFTAR', arti: 'Bukan peserta sesi mapel itu' },
+];
 
 /** Leger nilai per kelas: Nilai Akhir semua mapel pada satu periode dan jenis ujian (admin, sesuai grupnya). */
 export default async function LegerNilai({ searchParams }: { searchParams: Promise<{ kelas?: string; periode?: string; jenis?: string }> }) {
@@ -144,10 +156,22 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            TH = tidak hadir · <span className="lencana bg-amber-100 text-amber-800">belum</span> = mengikuti ujian tetapi Nilai Akhir belum diisi · · = bukan peserta sesi mapel itu.
-            Rata-rata dihitung dari nilai yang ada.
-          </p>
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600">
+            {LEGENDA.map(({ keadaan, arti }) => (
+              <li key={keadaan} className="flex items-center gap-2">
+                <ContohSel>
+                  <Sel c={{ keadaan }} dikunci={false} />
+                </ContohSel>
+                {arti}
+              </li>
+            ))}
+            <li className="flex items-center gap-2">
+              <ContohSel>
+                <span className="font-semibold text-slate-900">Rata-rata</span>
+              </ContohSel>
+              Dihitung dari nilai yang ada
+            </li>
+          </ul>
         </>
       )}
     </>

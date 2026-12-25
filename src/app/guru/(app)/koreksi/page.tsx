@@ -5,6 +5,28 @@ import { wajibGuru } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { jam, tanggal } from '@/lib/format';
 
+/** Jumlah siswa yang sudah dinilai sebagai batang: kuning selama masih ada yang belum, hijau bila semuanya sudah. */
+function BatangNilai({ dinilai, total, dikunci }: { dinilai: number; total: number; dikunci: boolean }) {
+  const penuh = total > 0 && dinilai === total;
+  return (
+    <div className="w-36">
+      <div className="flex h-5 items-center justify-between">
+        <span className="angka text-sm font-semibold">
+          {dinilai}/{total}
+        </span>
+        {dikunci && (
+          <span className="lencana bg-slate-800 text-white">
+            <Lock className="h-3 w-3" /> Dikunci
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${dinilai} dari ${total} siswa sudah dinilai`} title={`${dinilai} dari ${total} siswa sudah dinilai`}>
+        {dinilai > 0 && <div className={`h-full min-w-2 rounded-full ${penuh ? 'bg-emerald-500' : 'bg-emas'}`} style={{ width: `${(dinilai / total) * 100}%` }} />}
+      </div>
+    </div>
+  );
+}
+
 export default async function DaftarKoreksi() {
   const { guru } = await wajibGuru();
   const pasangan = guru.penugasan.map((p) => ({ mapelId: p.mapelId, kelasId: p.kelasId }));
@@ -56,14 +78,7 @@ export default async function DaftarKoreksi() {
                 <td>{kelas.nama}</td>
                 <td>{s.ditutupAt ? <span className="lencana bg-slate-200 text-slate-700">Ditutup</span> : <span className="lencana bg-blue-100 text-navy">Belum ditutup</span>}</td>
                 <td>
-                  <span className={`lencana ${dinilai === total ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
-                    {dinilai}/{total} dinilai
-                  </span>
-                  {dikunci && (
-                    <span className="lencana ml-1 bg-slate-800 text-white">
-                      <Lock className="h-3 w-3" /> Dikunci
-                    </span>
-                  )}
+                  <BatangNilai dinilai={dinilai} total={total} dikunci={dikunci} />
                 </td>
                 <td className="text-right">
                   {s.ditutupAt ? (

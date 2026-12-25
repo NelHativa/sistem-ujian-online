@@ -1,5 +1,7 @@
 import { AlertTriangle, CalendarPlus, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { DaftarKelas } from '@/components/DaftarKelas';
+import { LencanaStatusPaket } from '@/components/LencanaStatusPaket';
 import { JudulHalaman } from '@/components/StafShell';
 import { HapusSesi } from '@/components/admin/HapusSesi';
 import { KartuPembersihan } from '@/components/admin/KartuPembersihan';
@@ -94,6 +96,7 @@ export default async function BerandaAdmin() {
                     // Tombol hapus hanya selama belum ada siswa yang masuk; server memeriksa ulang di dalam transaksinya.
                     const bolehHapus =
                       !s.peserta.some((p) => p.jamMasuk || p.masukRuangTungguAt) && !punyaSusulan.has(s.id) && s.beritaAcara?.status !== 'FINAL';
+                    const ketMerah = `${merah} siswa dengan ${AMBANG_PELANGGARAN_BERAT} pelanggaran atau lebih`;
                     return (
                       <tr key={s.id} className={final ? 'hover:bg-slate-50' : 'bg-rose-50'}>
                         <td>
@@ -110,17 +113,10 @@ export default async function BerandaAdmin() {
                           </div>
                         </td>
                         <td className="text-sm">
-                          {s.kelas.map((k) => k.kelas.nama).join(', ')}
-                          {s.ruang && <div className="text-xs text-slate-500">Ruang {s.ruang}</div>}
+                          <DaftarKelas kelas={s.kelas.map((k) => k.kelas)} ruang={s.ruang} />
                         </td>
                         <td>
-                          {final ? (
-                            <span className="lencana bg-emerald-100 text-emerald-700">Final · siap</span>
-                          ) : (
-                            <span className="lencana bg-rose-600 text-white">
-                              <AlertTriangle className="h-3 w-3" /> Draf · belum siap
-                            </span>
-                          )}
+                          <LencanaStatusPaket status={s.paket.status} mendesak />
                           <div className="mt-0.5 text-xs text-slate-500">{s.paket.guru.nama}</div>
                         </td>
                         <td className="angka font-mono text-base font-bold tracking-widest text-navy">{s.token}</td>
@@ -129,7 +125,11 @@ export default async function BerandaAdmin() {
                         </td>
                         <td className="angka whitespace-nowrap text-sm">
                           {masuk}/{s.peserta.length} masuk · {kumpul} kumpul
-                          {merah > 0 && <div className="text-xs font-semibold text-rose-600">{merah} siswa ≥{AMBANG_PELANGGARAN_BERAT} pelanggaran</div>}
+                          {merah > 0 && (
+                            <span role="img" aria-label={ketMerah} title={ketMerah} className="ml-2 inline-flex items-center gap-1 align-bottom font-semibold text-rose-600">
+                              <AlertTriangle className="h-4 w-4" /> {merah}
+                            </span>
+                          )}
                         </td>
                         <td className="text-right">
                           <div className="flex justify-end gap-1">

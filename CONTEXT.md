@@ -8,7 +8,7 @@ Catatan kerja yang hidup untuk melanjutkan proyek antar sesi Claude Code dan ant
 
 ## Status terkini
 
-_Terakhir diperbarui: 2026-12-22 (Jo, Saran #3–#8 foto hitungan, kumpul, dan gestur iPhone di `beta.11`; sebelumnya Jo 22 Des, sisa List Problem 3 dan merge `origin/beta.10`)_
+_Terakhir diperbarui: 2026-12-24 (Gusti, perbaikan tampilan komentar UI 30–56 di folder ZIP `beta.11`, belum di git; sebelumnya Jo 22 Des, Saran #3–#8 foto hitungan, kumpul, dan gestur iPhone di `beta.11`; sebelumnya Jo 22 Des, sisa List Problem 3 dan merge `origin/beta.10`)_
 
 **Git** (repo `NelHativa/sistem-ujian-online`; nama remote-nya berbeda per laptop, lihat Lingkungan)
 - `main` di `5f756c2` (merge PR #7 `like-a-dragon`), sudah memuat PR #6 (fitur guru Gusti) dan gelombang 1–2 Jo (`58a6fe0`). PR #6 dan #7 digabung langsung ke `main`.
@@ -271,6 +271,7 @@ Dicocokkan dengan kode di branch `2` pada 9 Des 2026. Semua pekerjaan di bawah s
 | Saran #2 | Ekspor PDF soal | Selesai (12 Des), di-commit di `aba342a`. `src/lib/cetakSoal.ts` (+ `tests/cetakSoal.test.ts`), halaman `guru/(app)/paket/[id]/cetak`, `LembarSoalCetak.tsx`, tombol Ekspor PDF di `EditorPaket.tsx`. Diuji lewat server uji: paket 2 → 200 dan `?kunci=1` menambah kunci, paket Draf → "belum tersedia", paket guru lain dan id tidak sah → 404. PDF 3 halaman A4 dicetak lewat Edge. **Belum dicek:** rumus KaTeX dan gambar di PDF |
 | Saran #1 | Halaman pilih peran + login admin tersembunyi | Selesai (12 Des), di-commit di `aba342a`, **belum dicek di HP**. Dikerjakan Gusti, tetapi file intinya milik Jo dan Raka (lihat catatan 12 Des di bawah). Diuji lewat server uji dan Edge headless (4 ketukan tidak membuka, 5 ketukan cepat membuka form admin) |
 | Komentar UI | Alat komentar UI dan perbaikan tampilan komentar 1–29 | Selesai (17–22 Des) di folder ZIP `beta.8`, **belum di git dan belum dicek di HP**. Rinciannya di bawah tabel List Problem 3 |
+| Komentar UI 30–56 | Perbaikan tampilan halaman guru dan admin | Selesai (24 Des) di folder ZIP `beta.11`, **belum di git dan belum dicek di HP**. Rinciannya di bawah tabel komentar 1–29 |
 
 **Perbaikan dari `docs/List Problem 3.md`, butir yang pemiliknya hanya Gusti** (13–14 Des, branch bertumpuk, lokal, **belum di-push**). Butir bersama (pemilik "Gusti, Raka", "Jo, Gusti", atau "Semua") tidak dikerjakan. Kolom Status di dokumen itu sudah diisi.
 
@@ -315,6 +316,24 @@ Temuan terbuka di bagian Gusti (minor dari tinjauan akhir, belum dikerjakan):
 | 29 | Berita acara pengawas: siswa tidak hadir dikelompokkan per kelas, nomor urut dan nama sejajar | `FormBeritaAcara.tsx`, `kelompokPerKelas()` di `src/lib/beritaAcara.ts` (+ test di `tests/beritaAcara.test.ts`) |
 
 Hasil uji terakhir (22 Des, di salinan dengan DB sementara): typecheck lolos, 454/454 test (38 file) di `TZ=UTC` dan WIB, build lolos. Alur dicoba lewat Edge headless pada 320–1920 px: kunci dan buka kunci nilai (riwayat bertambah), sembunyikan bagian + muat ulang + tombol Kembali, salin paket, edit waktu sesi oleh admin (masuk awal 0/3/60, toleransi edit 0 dan sama dengan toleransi kumpul), simpan dan finalkan berita acara dengan 30 siswa tidak hadir di tiga kelas, Pantau admin dan pengawas di kelima fase, dan alur siswa token → ruang tunggu → soal terbuka sendiri (batch 17–21).
+
+**Perbaikan komentar 30–56** (24 Des, folder ZIP `C:\Users\ASUS\Downloads\sistem-ujian-online-beta.11\sistem-ujian-online-beta.11` tanpa `.git`, **belum di git**; semua berstatus `Selesai` di `docs/komentar-ui.md`). Hanya tampilan; API, aturan ujian, dan skema database tidak diubah:
+
+| No | Perubahan | File |
+|---|---|---|
+| 30 | Kolom Sesi terjadwal di beranda guru menjadi garis titik (paling banyak 5 titik, sisanya `+N`; sesi terdekat ditonjolkan) | `src/lib/garisSesi.ts` (baru, `susunGarisSesi()`, + `tests/garisSesi.test.ts`), `src/components/guru/GarisSesi.tsx` (baru), `guru/(app)/beranda/page.tsx` |
+| 31–32 | Baris mapel dan tingkat dihapus dari kedua tabel paket. Paket yang judulnya diganti guru hanya menampilkan mapel dan tingkat setelah dibuka | `guru/(app)/beranda/page.tsx` |
+| 33–34 | Kolom Kelas menjadi daftar bertitik warna (biru IPA, emas IPS, abu-abu lainnya; lebih dari 4 kelas dua kolom) | `src/components/DaftarKelas.tsx` (baru, + `tests/daftarKelas.test.ts`), `guru/(app)/mengawas/page.tsx`, `admin/(app)/beranda/page.tsx` |
+| 35 | "N siswa ≥3 pelanggaran" menjadi simbol peringatan dan jumlah, keterangan lengkap di tooltip | `admin/(app)/beranda/page.tsx` |
+| 36–39, 44 | Pembersihan data: paragraf dan keterangan tiap baris dihapus dari daftar; keterangannya tetap tampil di dialog konfirmasi hapus | `KartuPembersihan.tsx` |
+| 40–43 | Data master: font biasa berangka rata (kolom password tetap font mono agar 0/O dan l/1 terbedakan), "Sudah ikut ujian" dan subjudul dihapus. Peringatan password pindah ke tab Guru, **mengganti keputusan Jo 22 Des** yang mempertahankannya di subjudul | `admin/(app)/data/page.tsx` |
+| 45 | Keterangan simbol leger menjadi daftar contoh sel dan artinya | `admin/(app)/leger/page.tsx` |
+| 46–51 | Pengaturan: paragraf penjelas dihapus; empat kartu menjadi satu kartu dengan satu tombol Simpan yang hanya mengirim isian yang berubah | `FormPengaturan.tsx`, `KartuPeriode.tsx`, `admin/(app)/pengaturan/page.tsx`, `src/lib/pengaturanBerubah.ts` (baru, + `tests/pengaturanBerubah.test.ts`) |
+| 52–53 | Jadwal massal: subjudul dan teks jumlah baris dihapus; "Maksimal 50 baris." hanya muncul saat penuh | `admin/(app)/sesi/massal/page.tsx`, `JadwalMassal.tsx` |
+| 54–55 | Lencana status paket menjadi segel centang "Final" tanpa kata "siap"; Draf merah di halaman admin, kuning di halaman guru | `src/components/LencanaStatusPaket.tsx` (baru, dipindah dari `StafShell.tsx`, + `tests/lencanaStatusPaket.test.ts`), `EditorPaket.tsx`, beranda admin dan guru |
+| 56 | "x/y dinilai" menjadi batang progres, hijau saat penuh | `guru/(app)/koreksi/page.tsx` |
+
+Hasil uji (24 Des, di salinan dengan DB sementara): typecheck dan build lolos; 1014 dari 1019 test lolos di `TZ=UTC` dan WIB. Lima yang gagal semuanya di `tests/penyimpananBersih.test.ts` (Windows menolak membuat symlink, `EPERM`) dan gagal sama pada kode sebelum perubahan. Halaman yang berubah dibuka lewat Edge headless pada 320–1920 px tanpa luberan atau galat konsol.
 
 Temuan terbuka di bagian Gusti (komentar UI, belum dikerjakan):
 - Belum ada yang dicek di HP sungguhan.
@@ -436,6 +455,17 @@ Keputusan pemilik proyek lengkapnya ada di `docs/PEMBAGIAN-TUGAS.md`. Ringkasnya
 ## Log sesi
 
 Entri terbaru di atas. Isi setiap entri: apa yang dikerjakan, apa yang belum selesai, dan langkah berikutnya.
+
+### 2026-12-24: Perbaikan tampilan komentar UI 30–56 (Gusti, folder ZIP `beta.11`)
+
+- **Dikerjakan:** alat komentar UI diaktifkan sementara, lalu 27 komentar (30–56) di halaman guru dan admin diselesaikan. Alatnya dimatikan lagi 25 Des (`KOMENTAR_UI=0` di `.env`), kodenya tetap ada. Rincian, file, dan hasil uji ada di bagian Gusti.
+- **Belum selesai:**
+  - Perubahan belum masuk git, karena folder ini tidak punya `.git`.
+  - Belum dicek di HP sungguhan.
+  - `npm run dev` di port 3000 (laptop Gusti) dua kali macet (satu inti CPU penuh, tidak menjawab; 24 dan 25 Des). Normal lagi 25 Des setelah PostgreSQL di WSL dinyalakan **lebih dulu**, lalu server dijalankan ulang, tanpa menghapus `.next`. Penyebab pastinya belum terbukti: salinan di port 3917 tidak macet walau database mati.
+- **Berikutnya:**
+  1. Cek halaman yang berubah di browser dan HP. Nyalakan PostgreSQL di WSL sebelum `npm run dev`.
+  2. Pindahkan perubahan ke clone git `beta.11`. Raka meninjau file admin, Gusti meninjau file guru, dan Jo diberi tahu soal komentar 43.
 
 ### 2026-12-22: Saran #3–#8, foto hitungan, kumpul, dan gestur iPhone di `beta.11`, commit `1366ea2` (Jo)
 

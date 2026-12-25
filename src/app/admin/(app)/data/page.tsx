@@ -75,7 +75,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <JudulHalaman judul="Data master" sub="Data siswa, guru, kelas, dan grup kelas. Password siswa tersembunyi sampai Anda menekan Tampilkan password, dan password guru tampil apa adanya, jadi jaga layar ini dari siswa." />
+      <JudulHalaman judul="Data master" />
       <div className="mb-3 flex flex-wrap gap-1">
         {tabs.map(([k, l]) => (
           <a key={k} href={`?tab=${k}`} className={`btn btn-kecil ${tab === k ? 'bg-navy text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
@@ -169,12 +169,12 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   <tr key={s.id}>
                     <td>{s.kelas.nama}</td>
                     <td className="angka">{s.noUrut}</td>
-                    <td className="font-mono text-sm">{s.nis}</td>
-                    <td className="font-mono text-sm">{s.nisn ?? <span className="text-slate-400">— (login pakai NIS)</span>}</td>
+                    <td className="angka">{s.nis}</td>
+                    <td className="angka">{s.nisn ?? <span className="text-slate-400">— (login pakai NIS)</span>}</td>
                     <td className="font-semibold">{s.nama}</td>
                     <td>{s.jk}</td>
-                    <td className="font-mono text-sm">{`${s.tglLahir.slice(6)}-${s.tglLahir.slice(4, 6)}-${s.tglLahir.slice(0, 4)}`}</td>
-                    <td className="font-mono text-sm">{s.nisn ?? s.nis}</td>
+                    <td className="angka">{`${s.tglLahir.slice(6)}-${s.tglLahir.slice(4, 6)}-${s.tglLahir.slice(0, 4)}`}</td>
+                    <td className="angka">{s.nisn ?? s.nis}</td>
                     <td className="font-mono">
                       <SelPasswordSiswa id={s.id} tercatat={s.passwordTeks !== null} />
                     </td>
@@ -188,11 +188,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                           kelas={kelasPilihan}
                         />
                         {gantiPasswordAktif && <TombolResetPassword tipe="SISWA" id={s.id} nama={s.nama} />}
-                        {s._count.peserta === 0 ? (
-                          <TombolHapus url={`/api/admin/siswa/${s.id}`} nama={s.nama} jenis="siswa" />
-                        ) : (
-                          <span className="text-xs text-slate-500">Sudah ikut ujian</span>
-                        )}
+                        {s._count.peserta === 0 && <TombolHapus url={`/api/admin/siswa/${s.id}`} nama={s.nama} jenis="siswa" />}
                       </div>
                     </td>
                   </tr>
@@ -229,11 +225,14 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
       {tab === 'guru' && (
         <div className="kartu">
           {utama && (
-            <div className="flex flex-wrap justify-end gap-2 border-b border-slate-200 p-3">
-              <a href="/admin/data/impor?jenis=guru" className="btn-garis">
-                Impor Excel
-              </a>
-              <TombolFormGuru />
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-3">
+              <p className="text-sm text-slate-600">Password guru terlihat di layar ini.</p>
+              <div className="flex flex-wrap gap-2">
+                <a href="/admin/data/impor?jenis=guru" className="btn-garis">
+                  Impor Excel
+                </a>
+                <TombolFormGuru />
+              </div>
             </div>
           )}
           <div className="overflow-x-auto">
@@ -254,7 +253,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   <tr key={g.id}>
                     <td className="font-semibold">{g.nama}</td>
                     <td>{g.jenisNomor}</td>
-                    <td className="font-mono text-sm">{g.nomorInduk}</td>
+                    <td className="angka">{g.nomorInduk}</td>
                     <td className="text-sm">{g.penugasan.map((p) => `${p.mapel.nama} ${p.kelas.nama}`).join(', ')}</td>
                     {utama && <td className="font-mono">{g.passwordTeks ?? <span className="text-slate-400">belum tercatat</span>}</td>}
                     <td>
@@ -456,7 +455,7 @@ export default async function DataMaster({ searchParams }: { searchParams: Promi
                   const diriSendiri = ad.id === admin.id;
                   return (
                     <tr key={ad.id}>
-                      <td className="font-mono text-sm">{ad.username}</td>
+                      <td className="angka">{ad.username}</td>
                       <td className="font-semibold">{ad.nama}</td>
                       <td>{ad.peran === 'UTAMA' ? 'Admin Utama' : 'Admin Grup'}</td>
                       <td className="text-sm">{ad.peran === 'UTAMA' ? 'Semua grup' : ad.grup.map((g) => g.grup.nama).join(', ')}</td>

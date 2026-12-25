@@ -16,7 +16,7 @@ export default async function JadwalMassalHalaman() {
   const t = await getPengaturan();
   return (
     <>
-      <JudulHalaman judul="Jadwal massal" sub="Buat banyak sesi Reguler sekaligus dalam satu tabel. Token 6 digit dibuat otomatis untuk setiap sesi." />
+      <JudulHalaman judul="Jadwal massal" />
       <JadwalMassal
         kelas={kelas.map((k) => ({ id: k.id, nama: k.nama, tingkat: k.tingkat, jumlah: k._count.siswa, grupId: k.grupId }))}
         paket={paket.map((p) => ({ id: p.id, judul: p.judul, tingkat: p.tingkat, status: p.status, guru: p.guru.nama, soal: p._count.soal }))}

@@ -1,5 +1,6 @@
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
+import { DaftarKelas } from '@/components/DaftarKelas';
 import { JudulHalaman } from '@/components/StafShell';
 import { wajibGuru } from '@/lib/auth';
 import { LABEL_STATUS_BA } from '@/lib/beritaAcara';
@@ -56,8 +57,7 @@ export default async function DaftarMengawas() {
                       </div>
                     </td>
                     <td className="text-sm">
-                      {s.kelas.map((k) => k.kelas.nama).join(', ')}
-                      {s.ruang && <div className="text-xs text-slate-500">Ruang {s.ruang}</div>}
+                      <DaftarKelas kelas={s.kelas.map((k) => k.kelas)} ruang={s.ruang} />
                     </td>
                     <td className="angka whitespace-nowrap text-sm">
                       {tanggalJam(s.mulai)}–{jam(s.selesai)}

@@ -33,3 +33,30 @@ Dicatat oleh alat komentar UI (`KOMENTAR_UI=1`, hanya di mode pengembangan). Kol
 | 27 | `/guru/mengawas/18` | `div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)` | Waktu masuk & kumpul Masuk lebih awal: 3 menit (ruang tunggu dibuka 18:34) Toleransi kumpul: 3 menit (paksa kumpul 18:4… | 1280 × 718 | Buat informasi ini menjadi lebih unik atau minimalis dengan tidak hanya bertampilan teks saja | Selesai |
 | 28 | `/guru/mengawas/18` | `div:nth-of-type(1) > div > p` | PAS · 18:37–18:39 WIB · batas terlambat 10 menit · penyusun Rina Simanjuntak, S.Pd. | 1280 × 718 | Buat tampilan informasi ini unik atau minimalis dengan tidak menampilkan teks saja | Selesai |
 | 29 | `/guru/mengawas/18` | `main > section > p:nth-of-type(1)` | Tidak hadir: Siti Rahma (XI IPA 1), Bagas Saputra Nainggolan (XI IPA 1), Cindy Aurelia Tarigan (XI IPA 1), Daniel Sihom… | 1280 × 718 | buat lebih rapi teks ini | Selesai |
+| 30 | `/guru/beranda` | `tbody > tr > td:nth-of-type(6)` | 08 Des 2026 20:59, 18 Des 2026 03:10, 21 Des 2026 18:37, 22 Des 2026 09:09 | 1280 × 718 | buat lebih minimalis dan unik | Selesai |
+| 31 | `/guru/beranda` | `div:nth-of-type(2) > table > tbody > tr > td:nth-of-type(1) > div:nth-of-type(2)` | Biologi · Kelas XI | 1280 × 718 | hapus aja tidak perlu | Selesai |
+| 32 | `/guru/beranda` | `div > div > table > tbody > tr > td:nth-of-type(1) > div:nth-of-type(2)` | Matematika · Kelas XI | 1280 × 718 | Hapus aja tidak perlu | Selesai |
+| 33 | `/guru/mengawas` | `tbody > tr:nth-of-type(1) > td:nth-of-type(2)` | XI IPA 1, XI IPS 1, XI IPS 2 | 1280 × 718 | buat lebih tertata dan unik | Selesai |
+| 34 | `/admin/beranda` | `section:nth-of-type(2) > div > table > tbody > tr > td:nth-of-type(4)` | XI IPA 1, XI IPS 1 | 1280 × 718 | Buat lebih tertata dan unik | Selesai |
+| 35 | `/admin/beranda` | `tr > td:nth-of-type(8) > div` | 1 siswa ≥3 pelanggaran | 1280 × 718 | buat menjadi simbol saja | Selesai |
+| 36 | `/admin/beranda` | `div > div > p` | Server memeriksa ulang syaratnya tepat sebelum menghapus. Data yang dihapus tidak dapat dikembalikan. | 1280 × 718 | hapus | Selesai |
+| 37 | `/admin/beranda` | `li:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)` | Diunggah guru lebih dari 14 hari lalu dan tidak dipakai soal mana pun. | 1280 × 718 | hapus | Selesai |
+| 38 | `/admin/beranda` | `li:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)` | Tidak dipakai lebih dari 14 hari. | 1280 × 718 | hapus | Selesai |
+| 39 | `/admin/beranda` | `li:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)` | Sesi yang semua kelasnya sudah dikunci nilainya sedikitnya 14 hari (0 sesi), termasuk sisa file sesi yang sudah dihapus. | 1280 × 718 | hapus | Selesai |
+| 40 | `/admin/data` | `tbody > tr:nth-of-type(1) > td:nth-of-type(7)` | 12-01-2011 | 1280 × 718 | ganti font lain yang lebih cocok | Selesai |
+| 41 | `/admin/data` | `tbody > tr:nth-of-type(1) > td:nth-of-type(8)` | 0091240001 | 1280 × 718 | ganti font lain yang lebih cocok | Selesai |
+| 42 | `/admin/data` | `tr:nth-of-type(1) > td:nth-of-type(11) > div > span` | Sudah ikut ujian | 1280 × 718 | hapus | Selesai |
+| 43 | `/admin/data` | `main > div:nth-of-type(1) > div > div` | Data siswa, guru, kelas, dan grup kelas. Password siswa tersembunyi sampai Anda menekan Tampilkan password, dan passwor… | 1280 × 718 | hapus | Selesai |
+| 44 | `/admin/beranda` | `div > div > p` | Server memeriksa ulang syaratnya tepat sebelum menghapus. Data yang dihapus tidak dapat dikembalikan. | 1280 × 718 | hapus | Selesai |
+| 45 | `/admin/leger` | `div:nth-of-type(2) > main > p:nth-of-type(2)` | TH = tidak hadir · belum = mengikuti ujian tetapi Nilai Akhir belum diisi · · = bukan peserta sesi mapel itu. Rata-rata… | 1280 × 718 | buat lebih rapi | Selesai |
+| 46 | `/admin/pengaturan` | `main > section > p` | Menentukan tahun ajaran dan semester di leger, rekap Excel, kartu peserta, PDF soal, dan beranda siswa. Tanggal mulai d… | 1280 × 718 | hapus | Selesai |
+| 47 | `/admin/pengaturan` | `main > div:nth-of-type(2) > div:nth-of-type(1) > p` | Berlaku untuk semua sesi: setelah jam selesai, siswa masih dapat mengubah jawaban selama sekian menit. Toleransi kumpul… | 1280 × 718 | hapus | Selesai |
+| 48 | `/admin/pengaturan` | `label > span > span:nth-of-type(2)` | Hukuman utama pelanggaran adalah kunci layar sementara. Bunyi sebaiknya dimatikan: mengganggu peserta lain di ruangan d… | 1280 × 718 | hapus | Selesai |
+| 49 | `/admin/pengaturan` | `div:nth-of-type(2) > div:nth-of-type(2) > div > p` | Siswa yang sudah mengumpulkan dapat mengunggah foto/PDF lembar hitungan sampai batas ini. Terpisah dari toleransi edit … | 1280 × 718 | hapus | Selesai |
+| 50 | `/admin/pengaturan` | `div:nth-of-type(2) > div:nth-of-type(3) > p` | Bila aktif, siswa, guru, dan admin dapat mengganti password sendiri (minimal 8 karakter), dan admin dapat mereset passw… | 1280 × 718 | hapus | Selesai |
+| 51 | `/admin/pengaturan` | `main > div:nth-of-type(2) > div:nth-of-type(1)` | Toleransi edit setelah jam selesai Berlaku untuk semua sesi: setelah jam selesai, siswa masih dapat mengubah jawaban se… | 1280 × 718 | perbaiki lagi isi tata letak kartu ini | Selesai |
+| 52 | `/admin/sesi/massal` | `main > div:nth-of-type(1) > div > div` | Buat banyak sesi Reguler sekaligus dalam satu tabel. Token 6 digit dibuat otomatis untuk setiap sesi. | 1280 × 718 | hapus | Selesai |
+| 53 | `/admin/sesi/massal` | `div:nth-of-type(2) > div:nth-of-type(1) > span` | 1 dari maksimal 50 baris. Semua baris dibuat sekaligus; bila ada satu yang salah, tidak ada sesi yang dibuat. | 1280 × 718 | hapus | Selesai |
+| 54 | `/admin/beranda` | `section:nth-of-type(2) > div > table > tbody > tr > td:nth-of-type(5) > span` | Final · siap | 1280 × 718 | ganti model nya lebih unik | Selesai |
+| 55 | `/admin/beranda` | `section:nth-of-type(2) > div > table > tbody > tr > td:nth-of-type(5) > span` | Final · siap | 1280 × 718 | hilangkan kata siap | Selesai |
+| 56 | `/guru/koreksi` | `tr:nth-of-type(1) > td:nth-of-type(5) > span` | 1/10 dinilai | 1280 × 718 | ganti modelnya lebih unik | Selesai |

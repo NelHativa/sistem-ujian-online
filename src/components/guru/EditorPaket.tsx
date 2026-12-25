@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { kirimData, kirimJson } from '@/components/kirimData';
+import { LencanaStatusPaket } from '@/components/LencanaStatusPaket';
 import { Modal } from '@/components/Modal';
 import { TeksKaya } from '@/components/TeksKaya';
 import { srcGambar } from '@/components/ujian/TampilanSoal';
@@ -86,7 +87,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold">{paket.judul}</h1>
-            {final ? <span className="lencana bg-emerald-100 text-emerald-700">Final</span> : <span className="lencana bg-amber-100 text-amber-800">Draf</span>}
+            <LencanaStatusPaket status={paket.status} />
             {paket.terkunci && (
               <span className="lencana bg-slate-200 text-slate-700">
                 <Lock className="h-3 w-3" /> Terkunci
@@ -268,7 +269,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
             </div>
             {final ? (
               <>
-                <p className="mt-4 text-sm text-slate-600">Paket Final sudah terlihat “siap” oleh admin.</p>
+                <p className="mt-4 text-sm text-slate-600">Admin sudah melihat paket ini sebagai Final.</p>
                 <button className="btn-garis mt-2 w-full" onClick={() => setKonfirmasi('DRAF')} disabled={paket.terkunci}>
                   <Undo2 className="h-4 w-4" /> Batalkan status Final
                 </button>
@@ -302,7 +303,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
           <h3 className="text-lg font-bold">{konfirmasi === 'FINAL' ? 'Finalkan paket soal?' : 'Batalkan status Final?'}</h3>
           <p className="mt-2 text-sm text-slate-600">
             {konfirmasi === 'FINAL'
-              ? `Sistem memeriksa kelengkapan ${validasi.jumlah} soal (total bobot ${validasi.totalBobot}). Setelah Final, admin melihat paket ini “siap” dan soal tidak dapat diubah kecuali status Final dibatalkan sebelum ujian dimulai.`
+              ? `Sistem memeriksa kelengkapan ${validasi.jumlah} soal (total bobot ${validasi.totalBobot}). Setelah Final, admin melihat status itu di jadwal sesi dan soal tidak dapat diubah kecuali status Final dibatalkan sebelum ujian dimulai.`
               : 'Paket kembali menjadi Draf dan sesi yang memakainya ditandai merah di dashboard admin sampai difinalkan lagi.'}
           </p>
           <div className="mt-5 flex gap-2">

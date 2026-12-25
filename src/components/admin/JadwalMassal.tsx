@@ -244,9 +244,7 @@ export function JadwalMassal({ kelas, paket, guru, tanggalAwal, batasDefault }: 
           <button type="button" className="btn-garis" disabled={terkunci || baris.length >= MAKS_BARIS} onClick={() => tambah()}>
             <Plus className="h-4 w-4" /> Tambah baris
           </button>
-          <span className="text-xs text-slate-500">
-            {baris.length} dari maksimal {MAKS_BARIS} baris. Semua baris dibuat sekaligus; bila ada satu yang salah, tidak ada sesi yang dibuat.
-          </span>
+          {baris.length >= MAKS_BARIS && <span className="text-xs text-slate-500">Maksimal {MAKS_BARIS} baris.</span>}
         </div>
         {adaPeringatan && diperiksa && !adaGalat && (
           <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

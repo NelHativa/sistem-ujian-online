@@ -17,14 +17,18 @@ export default async function Pengaturan() {
   return (
     <>
       <JudulHalaman judul="Pengaturan global" sub={`${t.namaSekolah} · Tahun ajaran ${periode.tahunAjaran} · Semester ${LABEL_SEMESTER[periode.semester]}`} />
-      <KartuPeriode daftar={daftar} sesiDiLuar={sesiDiLuar} sekarang={now} />
-      <FormPengaturan
-        edit={t.toleransiEditMenit}
-        gantiPasswordAktif={t.gantiPasswordAktif}
-        suaraSirine={t.suaraSirine}
-        durasiUnggahFotoMenit={t.durasiUnggahFotoMenit}
-        judulLogin={t.judulLogin}
-      />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <KartuPeriode daftar={daftar} sesiDiLuar={sesiDiLuar} sekarang={now} />
+        <FormPengaturan
+          awal={{
+            toleransiEditMenit: t.toleransiEditMenit,
+            durasiUnggahFotoMenit: t.durasiUnggahFotoMenit,
+            suaraSirine: t.suaraSirine,
+            gantiPasswordAktif: t.gantiPasswordAktif,
+            judulLogin: t.judulLogin,
+          }}
+        />
+      </div>
     </>
   );
 }

@@ -9,6 +9,7 @@ import type { HitunganPembersihan } from '@/lib/pembersihan';
 import { UMUR_PEMBERSIHAN_HARI } from '@/lib/retensi';
 
 type Jenis = 'GAMBAR_SOAL' | 'SESI_LOGIN' | 'FOTO_HITUNGAN';
+/** `keterangan` (syarat datanya) hanya tampil di dialog konfirmasi hapus. */
 type Baris = { jenis: Jenis; judul: string; keterangan: string; jumlah: number; satuan: string; ukuran: number | null; tambahan?: string };
 
 function susunBaris(h: HitunganPembersihan): Baris[] {
@@ -68,11 +69,8 @@ export function KartuPembersihan() {
 
   return (
     <section className="kartu mb-6 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-bold">Pembersihan data</h2>
-          <p className="mt-1 text-sm text-slate-600">Server memeriksa ulang syaratnya tepat sebelum menghapus. Data yang dihapus tidak dapat dikembalikan.</p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-bold">Pembersihan data</h2>
         <button className="btn-garis btn-kecil" onClick={() => void muat()} disabled={memuat || proses} aria-busy={memuat}>
           {memuat ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {hitungan ? 'Hitung ulang' : 'Hitung'}
         </button>
@@ -85,7 +83,6 @@ export function KartuPembersihan() {
             <li key={b.jenis} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{b.judul}</div>
-                <div className="text-xs text-slate-500">{b.keterangan}</div>
                 {b.tambahan && <div className="text-xs text-slate-500">{b.tambahan}</div>}
               </div>
               <div className="angka text-sm font-semibold">{ringkas(b)}</div>
@@ -102,7 +99,7 @@ export function KartuPembersihan() {
         <Modal label={`Hapus ${pilih.judul.toLowerCase()}`} onTutup={() => !proses && setPilih(null)}>
           <h3 className="text-lg font-bold">Hapus {ringkas(pilih)}?</h3>
           <p className="mt-2 text-sm text-slate-600">
-            {pilih.judul}: {pilih.keterangan} Jumlah yang benar-benar dihapus bisa sedikit berbeda bila datanya berubah sejak dihitung. Tindakan ini dicatat di log.
+            {pilih.judul}: {pilih.keterangan} Jumlah yang benar-benar dihapus bisa sedikit berbeda bila datanya berubah sejak dihitung. Tindakan ini dicatat di log dan tidak dapat dibatalkan.
           </p>
           <div className="mt-5 flex gap-2">
             <button className="btn-garis flex-1" onClick={() => setPilih(null)} disabled={proses}>
