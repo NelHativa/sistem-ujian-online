@@ -1,4 +1,5 @@
 // Leger nilai (admin): Nilai Akhir semua mapel satu kelas pada satu periode dan jenis ujian, beserta ekspor Excel.
+// Di layar dan di Excel istilahnya "Daftar nilai" (Saran #10); nama di kode dan alamat /admin/leger tetap.
 import { susunLeger, type SelLeger } from './aturanNilai';
 import { LABEL_SEMESTER, labelPeriode, periodeSesi, samaPeriode, urutPeriode, type Periode } from './aturanPeriode';
 import { prisma } from './db';
@@ -88,13 +89,13 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   const t = await getPengaturan();
   const jenisLabel = LABEL_JENIS_UJIAN[jenis] ?? jenis;
   const wb = bukuKerja(t.namaSekolah);
-  const ws = wb.addWorksheet('Leger');
+  const ws = wb.addWorksheet('Daftar Nilai');
   const kol = ['No.', 'No. Urut', 'NIS', 'Nama Siswa', ...L.kolom.map((k) => k.mapel), 'Rata-rata'];
   const lebar = Math.max(kol.length, 6);
 
   ws.mergeCells(1, 1, 1, lebar);
   const judul = ws.getCell(1, 1);
-  judul.value = `Leger Nilai ${jenisLabel} — ${L.kelas.nama}`;
+  judul.value = `Daftar Nilai ${jenisLabel} ${L.kelas.nama}`;
   judul.font = FONT_JUDUL;
   const info: [string, string][] = [
     ['Sekolah', t.namaSekolah],
@@ -128,6 +129,6 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   ws.views = [{ state: 'frozen', xSplit: 4, ySplit: r0 + 1 }];
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: `${r0}:${r0 + 1}` };
 
-  const nama = `Leger_${jenis}_${L.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${LABEL_SEMESTER[periode.semester]}.xlsx`;
+  const nama = `Daftar-Nilai_${jenis}_${L.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${LABEL_SEMESTER[periode.semester]}.xlsx`;
   return { nama, buffer: await wb.xlsx.writeBuffer() };
 }

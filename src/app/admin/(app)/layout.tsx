@@ -1,5 +1,6 @@
 import { StafShell } from '@/components/StafShell';
 import { wajibAdmin } from '@/lib/auth';
+import { sebutanAdmin } from '@/lib/dataMasterTampilan';
 import { prisma } from '@/lib/db';
 import { getPengaturan } from '@/lib/settings';
 
@@ -13,11 +14,11 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     { href: '/admin/beranda', label: 'Jadwal & Pemantauan' },
     { href: '/admin/sesi/baru', label: 'Buat sesi' },
     { href: '/admin/data', label: 'Data master' },
-    { href: '/admin/leger', label: 'Leger nilai' },
+    { href: '/admin/leger', label: 'Daftar nilai' },
   ];
   if (admin.peran === 'UTAMA') menu.push({ href: '/admin/pengaturan', label: 'Pengaturan' }, { href: '/admin/kesehatan', label: 'Kesehatan sistem' });
   return (
-    <StafShell peran="ADMIN" nama={admin.nama} keterangan={admin.peran === 'UTAMA' ? 'Admin Utama · semua grup' : `Admin Grup · ${grup.map((g) => g.nama).join(', ')}`} menu={menu} gantiPassword={gantiPasswordAktif}>
+    <StafShell peran="ADMIN" nama={sebutanAdmin(admin.peran, grup.map((g) => g.nama))} menu={menu} gantiPassword={gantiPasswordAktif}>
       {children}
     </StafShell>
   );

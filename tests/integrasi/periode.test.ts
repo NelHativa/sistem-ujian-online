@@ -164,6 +164,11 @@ describe('periode di rekap dan leger mengikuti tanggal sesi Reguler', () => {
     expect(rekap.nama).toMatch(new RegExp(`^Rekap_PTS_.*_${A}-${B}\\.xlsx$`));
     const xl = await buatExcelLeger(sekolah.kelas.id, ganjil, 'PTS', 'Uji');
     expect(await kepala(xl.buffer)).toMatchObject({ 'Tahun ajaran / semester': `${ta} Ganjil` });
-    expect(xl.nama).toMatch(new RegExp(`_${A}-${B}_Ganjil\\.xlsx$`));
+    // Saran #10: "Leger" diganti "Daftar nilai" di nama berkas, nama lembar, dan judul.
+    expect(xl.nama).toMatch(new RegExp(`^Daftar-Nilai_PTS_.*_${A}-${B}_Ganjil\\.xlsx$`));
+    const buku = new ExcelJS.Workbook();
+    await buku.xlsx.load(xl.buffer);
+    expect(buku.worksheets.map((w) => w.name)).toEqual(['Daftar Nilai']);
+    expect(buku.worksheets[0].getCell(1, 1).value).toBe(`Daftar Nilai ${LABEL_JENIS_UJIAN.PTS} ${sekolah.kelas.nama}`);
   });
 });

@@ -6,7 +6,7 @@ Pekerjaan dibagi per sudut pandang pengguna. Setiap orang memegang satu bagian.
 
 | Orang | Bagian | Cakupan di kode |
 |---|---|---|
-| **Jo** | Murid | `src/app/page.tsx` (halaman pilih peran), `src/app/siswa/**` (login siswa), `src/app/ujian/**`, `src/app/api/ujian/**`, `src/components/ujian/**`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
+| **Jo** | Murid | `src/app/page.tsx` (halaman login siswa dan guru), `src/app/ujian/**`, `src/app/api/ujian/**`, `src/components/ujian/**`, `src/lib/ujianSiswa.ts`, `src/lib/acak.ts` |
 | **Gusti** | Guru (termasuk guru sebagai pengawas) | `src/app/guru/**`, `src/app/api/guru/**`, `src/app/api/unggah`, `src/app/api/gambar`, `src/app/api/rekap`, `src/components/guru/**`, `src/components/StafShell.tsx`, `src/lib/paket.ts`, `src/lib/penilaian.ts`, `src/lib/rekap.ts`, `src/lib/excel.ts` |
 | **Raka** | Admin & server | `src/app/admin/**`, `src/app/api/admin/**`, `src/app/api/auth/**`, `src/lib/auth.ts`, `src/lib/penutupan.ts`, `src/lib/pantau.ts`, `src/lib/settings.ts`, `src/lib/log.ts`, `prisma/**`, `scripts/**`, `next.config.ts`, deploy, CI |
 

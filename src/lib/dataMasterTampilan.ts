@@ -1,4 +1,4 @@
-import type { StatusSiswa } from '@prisma/client';
+import type { PeranAdmin, StatusSiswa } from '@prisma/client';
 
 // Konstanta data master yang juga dipakai komponen klien. Jangan impor modul yang menyentuh database dari sini.
 
@@ -16,6 +16,11 @@ export type TingkatKelas = (typeof TINGKAT_KELAS)[number];
 
 export function esStatusSiswa(teks: string): teks is StatusSiswa {
   return DAFTAR_STATUS_SISWA.some((s) => s === teks);
+}
+
+/** Sebutan admin di kanan atas halaman admin (Saran #12): "Admin Utama", atau nama grupnya, mis. "Admin Angkatan XI". */
+export function sebutanAdmin(peran: PeranAdmin, namaGrup: string[]) {
+  return peran === 'UTAMA' ? 'Admin Utama' : `Admin ${namaGrup.join(', ')}`.trim();
 }
 
 export const JENIS_NOMOR_GURU = ['NUPTK', 'NRG', 'NPK', 'INTERNAL'] as const;

@@ -102,10 +102,12 @@ Akun contoh, **hanya untuk pengembangan**. Daftar lengkapnya ada di `prisma/seed
 |---|---|---|---|
 | Admin Utama | `/`, ketuk logo sekolah 5 kali | `admin.utama` | `BinaTaruna2026` |
 | Admin Angkatan XI | `/`, ketuk logo sekolah 5 kali | `admin.xi` | `BinaTaruna2026` |
-| Guru Biologi | `/guru` | `3456789012345678` | `19850412` |
-| Siswa Andi Pratama (XI IPA 1) | `/siswa` | `0081230001` | `20100315` |
+| Guru Biologi | `/` | `3456789012345678` | `19850412` |
+| Siswa Andi Pratama (XI IPA 1) | `/` | `0081230001` | `20100315` |
 
-Halaman utama `/` hanya berisi pilihan Murid dan Guru. Admin tidak punya halaman login sendiri: form-nya muncul setelah logo sekolah di halaman utama diketuk 5 kali dalam 3 detik.
+Siswa dan guru login lewat form yang sama di halaman utama `/`; sistem mengenali perannya dari ID. Alamat lama `/siswa` dan `/guru` dialihkan ke sana. Admin tidak punya halaman login sendiri: form-nya muncul setelah logo sekolah di halaman utama diketuk 5 kali dalam 3 detik.
+
+Satu browser hanya untuk satu akun, karena `/` langsung membuka halaman akun yang masih login. Untuk mencoba akun guru dan siswa bersamaan di satu laptop, pakai jendela samaran.
 
 ### Melihat daftar akun lengkap (username dan password)
 
@@ -194,7 +196,7 @@ lewat tombol **Mode edit** lalu **Simpan**, atau langsung di teks editor. Perbar
 
 Sudah ada: login siswa, guru, dan admin dengan captcha; satu sesi aktif per siswa; penyusunan soal (PG, PGK, BS, esai) dengan gambar, draf, dan final; sesi dan token; halaman ujian dengan simpan otomatis dan antrean offline; aturan waktu dan paksa kumpul; absensi; susulan; anti-kecurangan; log dan lini masa; pemantauan; koreksi dan nilai akhir; ekspor Excel; serta berita acara. Toleransi edit dan fitur ganti password diatur Admin Utama di menu Pengaturan. Toleransi kumpul dan "masuk lebih awal" (ruang tunggu: siswa memasukkan token sebelum jam mulai, lalu soal terbuka otomatis tepat jam mulai) diatur per sesi di halaman Pantau, di bawah token. Data master menampilkan username dan password siswa dan guru apa adanya (password guru hanya untuk Admin Utama); karena itu password juga disimpan sebagai teks (`passwordTeks`), jadi jaga akses ke database dan layar admin.
 
-Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; leger nilai per kelas dengan ekspor Excel (di halaman admin); dan ekspor soal ke PDF untuk dibahas bersama siswa setelah semua sesi ujian paket itu selesai.
+Fitur guru versi full: teks kaya dan rumus (KaTeX, dipasang lokal) di soal; salin paket dan impor soal dari Excel; skor sebagian untuk PG kompleks; koreksi esai per nomor soal; foto lembar hitungan siswa di halaman koreksi; kunci nilai per kelas; analisis butir soal; daftar nilai semua mapel per kelas dengan ekspor Excel (di halaman admin); dan ekspor soal ke PDF untuk dibahas bersama siswa setelah semua sesi ujian paket itu selesai.
 
 Guru pengawas: admin menunjuk guru sebagai pengawas sesi. Pengawas memantau peserta, melihat token, mereset login siswa yang pindah perangkat, dan mengisi berita acara. Pengawas tidak punya akses ke soal.
 

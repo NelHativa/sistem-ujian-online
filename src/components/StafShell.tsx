@@ -13,7 +13,8 @@ export function StafShell({
 }: {
   peran: 'GURU' | 'ADMIN';
   nama: string;
-  keterangan: string;
+  /** Baris kedua di bawah nama. Halaman admin tidak memakainya (Saran #12). */
+  keterangan?: string;
   menu: { href: string; label: string }[];
   /** Tampilkan tombol ganti password (mengikuti pengaturan Admin Utama). */
   gantiPassword?: boolean;
@@ -33,7 +34,7 @@ export function StafShell({
           <div className="flex items-center gap-3">
             <div className="hidden text-right leading-tight sm:block">
               <div className="text-sm font-semibold">{nama}</div>
-              <div className="text-xs text-blue-200">{keterangan}</div>
+              {keterangan && <div className="text-xs text-blue-200">{keterangan}</div>}
             </div>
             {gantiPassword && <TombolGantiPassword peran={peran} terang />}
             <TombolKeluar peran={peran} terang />

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['exceljs', '@prisma/client', 'bcryptjs'],
   // Mengizinkan akses dev dari HP/laptop lain di jaringan lokal yang sama.
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.16.*.*', '*.local'],
+  // Alamat login lama (Saran #13): sejak satu halaman login, bookmark ke /siswa dan /guru diarahkan ke halaman utama.
+  async redirects() {
+    return [
+      { source: '/siswa', destination: '/', permanent: false },
+      { source: '/guru', destination: '/', permanent: false },
+    ];
+  },
   // Lapisan kedua di bawah header Caddy (deploy/Caddyfile).
   async headers() {
     return [

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { kirimJson } from '@/components/kirimData';
 import { BATAS_RUANG } from '@/lib/beritaAcara';
+import { labelPaket } from '@/lib/labelPaket';
 import { GuruPilihan, PilihPengawas } from './PilihPengawas';
 import { PeringatanBentrok } from './PeringatanBentrok';
 
@@ -58,6 +59,7 @@ export function FormSesi({
   const [batas, setBatas] = useState(String(ubah?.batas ?? batasDefault));
   const [ruang, setRuang] = useState(ubah?.ruang ?? '');
   const [pilih, setPilih] = useState<number[]>(ubah?.kelasIds ?? []);
+  const teksPaket = labelPaket(paket);
   const [galat, setGalat] = useState<string | null>(null);
   const [berhasil, setBerhasil] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
@@ -140,7 +142,7 @@ export function FormSesi({
           >
             {paket.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.judul} — {x.status === 'FINAL' ? 'Final' : 'Draf'} · {x.soal} soal · {x.guru}
+                {teksPaket.get(x.id)}
               </option>
             ))}
           </select>

@@ -12,6 +12,7 @@ import { srcGambar } from '@/components/ujian/TampilanSoal';
 import { LABEL_TIPE_SOAL } from '@/lib/format';
 import { FormSoal, SoalEdit } from './FormSoal';
 import { ImporSoal } from './ImporSoal';
+import { KolomRingkasan } from './KolomRingkasan';
 import { Pratinjau } from './Pratinjau';
 
 type Paket = {
@@ -197,7 +198,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
         </section>
 
         <aside>
-          <div className="kartu sticky top-4 p-4">
+          <KolomRingkasan>
             <h2 className="font-bold">Ringkasan paket</h2>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
               {Object.entries(LABEL_TIPE_SOAL).map(([k, l]) => (
@@ -281,7 +282,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
                 <CheckCircle2 className="h-4 w-4" /> Finalkan paket
               </button>
             )}
-          </div>
+          </KolomRingkasan>
         </aside>
       </div>
 

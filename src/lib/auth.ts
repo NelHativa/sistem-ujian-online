@@ -13,10 +13,10 @@ export const NAMA_COOKIE: Record<Peran, string> = {
 };
 
 /**
- * Halaman tujuan bila belum/tidak lagi login (logout, ganti password). Admin tidak punya halaman login sendiri (Saran #1):
- * form-nya tersembunyi di halaman utama, jadi alamat apa pun yang dikirim ke klien tidak boleh menunjuk ke sana.
+ * Satu halaman login untuk semua peran (Saran #13), tujuan bila belum atau tidak lagi login. Form admin tersembunyi di halaman yang sama
+ * (Saran #1), jadi klien yang belum login tidak pernah menerima alamat yang menunjuk ke admin.
  */
-export const LOGIN_PERAN: Record<Peran, string> = { SISWA: '/siswa', GURU: '/guru', ADMIN: '/' };
+export const HALAMAN_LOGIN = '/';
 export const BERANDA_PERAN: Record<Peran, string> = { SISWA: '/ujian', GURU: '/guru/beranda', ADMIN: '/admin/beranda' };
 /** Halaman wajib ganti password. Akun dengan `harusGantiPassword` hanya diarahkan ke sini. */
 export const GANTI_PASSWORD_PERAN: Record<Peran, string> = {
@@ -112,14 +112,14 @@ export async function akunLoginPeran(peran: Peran) {
 
 export async function wajibSiswa() {
   const a = await siswaLogin();
-  if (!a) redirect(LOGIN_PERAN.SISWA);
+  if (!a) redirect(HALAMAN_LOGIN);
   if (a.siswa.harusGantiPassword) redirect(GANTI_PASSWORD_PERAN.SISWA);
   return a;
 }
 
 export async function wajibGuru() {
   const a = await guruLogin();
-  if (!a) redirect(LOGIN_PERAN.GURU);
+  if (!a) redirect(HALAMAN_LOGIN);
   if (a.guru.harusGantiPassword) redirect(GANTI_PASSWORD_PERAN.GURU);
   return a;
 }

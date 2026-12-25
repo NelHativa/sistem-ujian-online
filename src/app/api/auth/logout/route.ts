@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { LOGIN_PERAN, NAMA_COOKIE, Peran } from '@/lib/auth';
+import { HALAMAN_LOGIN, NAMA_COOKIE, Peran } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { catatLog, konteksDari } from '@/lib/log';
 
@@ -18,5 +18,5 @@ export async function POST(req: Request) {
   }
   // Path harus sama dengan saat cookie dibuat (`/`). Tanpa path, browser menghapus cookie di path lain dan cookie ini tetap ada.
   jar.delete({ name: NAMA_COOKIE[peran], path: '/' });
-  return NextResponse.json({ ok: true, tujuan: LOGIN_PERAN[peran] });
+  return NextResponse.json({ ok: true, tujuan: HALAMAN_LOGIN });
 }

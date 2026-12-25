@@ -51,7 +51,7 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
   return (
     <>
       <JudulHalaman
-        judul="Leger nilai"
+        judul="Daftar nilai"
         aksi={
           L && L.kolom.length > 0 ? (
             <a href={unduh} className="btn-emas">

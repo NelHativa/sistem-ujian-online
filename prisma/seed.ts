@@ -252,7 +252,7 @@ async function main() {
   });
 
   // Admin
-  await prisma.admin.create({ data: { username: 'admin.utama', nama: 'Operator Sekolah (Admin Utama)', peran: 'UTAMA', passwordHash: hash(PASSWORD_ADMIN_CONTOH) } });
+  await prisma.admin.create({ data: { username: 'admin.utama', nama: 'Admin Utama', peran: 'UTAMA', passwordHash: hash(PASSWORD_ADMIN_CONTOH) } });
   await prisma.admin.create({
     data: { username: 'admin.x', nama: 'Admin Angkatan X', peran: 'GRUP', passwordHash: hash(PASSWORD_ADMIN_CONTOH), grup: { create: { grupId: gX.id } } },
   });

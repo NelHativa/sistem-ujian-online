@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { kirimJson } from '@/components/kirimData';
 import { BATAS_RUANG } from '@/lib/beritaAcara';
+import { labelPaket } from '@/lib/labelPaket';
 import { GuruPilihan } from './PilihPengawas';
 import { PeringatanBentrok } from './PeringatanBentrok';
 
@@ -56,6 +57,7 @@ export function JadwalMassal({ kelas, paket, guru, tanggalAwal, batasDefault }: 
   const [selesai, setSelesai] = useState<string | null>(null);
   const [setuju, setSetuju] = useState(false);
 
+  const teksPaket = labelPaket(paket);
   const sibuk = proses !== null;
   const terkunci = sibuk || selesai !== null;
   const adaGalat = !!hasil?.some((h) => h.galat);
@@ -162,13 +164,14 @@ export function JadwalMassal({ kelas, paket, guru, tanggalAwal, batasDefault }: 
                       className="input min-w-48"
                       aria-label={`Paket soal baris ${i + 1}`}
                       aria-describedby={h ? idPesan : undefined}
+                      title={teksPaket.get(b.paketId)}
                       value={b.paketId}
                       disabled={terkunci}
                       onChange={(e) => ubahBaris(i, { paketId: Number(e.target.value), kelasIds: [] })}
                     >
                       {paket.map((x) => (
                         <option key={x.id} value={x.id}>
-                          {x.judul} — {x.status === 'FINAL' ? 'Final' : 'Draf'}
+                          {teksPaket.get(x.id)}
                         </option>
                       ))}
                     </select>

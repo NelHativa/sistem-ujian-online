@@ -8,16 +8,11 @@ import { Captcha, CaptchaHandle } from './Captcha';
 
 const PESAN_JARINGAN = 'Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi.';
 
-type Props = {
-  peran: 'SISWA' | 'GURU' | 'ADMIN';
-  labelId: string;
-  placeholderId: string;
-  labelPassword: string;
-  placeholderPassword: string;
-  bantuan?: string;
-};
-
-export function LoginForm(p: Props) {
+/**
+ * Form login. Siswa dan guru memakai form yang sama, dan server mengenali akunnya dari ID dan password (Saran #13).
+ * `admin`: form admin, satu-satunya yang mengirim `peran`.
+ */
+export function LoginForm({ admin = false }: { admin?: boolean }) {
   const router = useRouter();
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
@@ -34,7 +29,7 @@ export function LoginForm(p: Props) {
     setGalat(null);
     try {
       // P3-18: `hilang` (jaringan putus atau balasan sukses bukan JSON) tetap memakai pesan lama dan memuat ulang captcha.
-      const r = await kirimJson<{ tujuan: string }>('/api/auth/login', 'POST', { peran: p.peran, id, password: pw, captcha, captchaId });
+      const r = await kirimJson<{ tujuan: string }>('/api/auth/login', 'POST', { ...(admin && { peran: 'ADMIN' }), id, password: pw, captcha, captchaId });
       if (!r.ok) {
         setGalat(r.hilang ? PESAN_JARINGAN : r.pesan);
         capRef.current?.muatUlang();
@@ -51,33 +46,31 @@ export function LoginForm(p: Props) {
     <form onSubmit={kirim} className="space-y-4" noValidate>
       <div>
         <label className="label" htmlFor="id">
-          {p.labelId}
+          ID
         </label>
         <input
           id="id"
           className="input font-mono"
           value={id}
           onChange={(e) => setId(e.target.value.trim())}
-          placeholder={p.placeholderId}
           autoComplete="username"
-          inputMode={p.peran === 'ADMIN' ? 'text' : 'numeric'}
+          inputMode={admin ? 'text' : 'numeric'}
           required
         />
       </div>
       <div>
         <label className="label" htmlFor="pw">
-          {p.labelPassword}
+          Password
         </label>
         <div className="relative">
+          {/* Tanpa keypad angka: password yang sudah diganti bisa berisi huruf. */}
           <input
             id="pw"
             className="input pr-12 font-mono"
             type={lihat ? 'text' : 'password'}
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder={p.placeholderPassword}
             autoComplete="current-password"
-            inputMode={p.peran === 'ADMIN' ? 'text' : 'numeric'}
             required
           />
           <button
@@ -89,7 +82,6 @@ export function LoginForm(p: Props) {
             {lihat ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        {p.bantuan && <p className="mt-1.5 text-xs text-slate-500">{p.bantuan}</p>}
       </div>
       <Captcha ref={capRef} nilai={captcha} onUbah={setCaptcha} onId={setCaptchaId} />
       {galat && (

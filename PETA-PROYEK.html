@@ -357,8 +357,7 @@
           <tr><td><span class="jalur">layout.tsx</span></td><td>Bingkai HTML untuk seluruh situs (font, judul tab).</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">icon.png</span></td><td>Ikon tab browser (favicon): logo sekolah, dipasang otomatis oleh Next.js.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">globals.css</span></td><td>CSS global dan kelas bersama: <code>kartu</code>, <code>btn</code>, <code>btn-primer</code>, <code>input</code>, <code>tabel</code>, <code>lencana</code>, <code>mode-ujian</code>, ukuran teks soal.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
-          <tr><td><span class="jalur">page.tsx</span></td><td><b>URL <code>/</code></b>: halaman pilih peran (Murid atau Guru). Login admin tersembunyi di sini: ketuk logo 5 kali dalam 3 detik (Saran #1).</td><td><span class="pemilik jo">Jo</span></td></tr>
-          <tr><td><span class="jalur">siswa/page.tsx</span></td><td><b>URL <code>/siswa</code></b>: login siswa.</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">page.tsx</span></td><td><b>URL <code>/</code></b>: satu halaman login untuk siswa dan guru (Saran #13). Login admin tersembunyi di sini: ketuk logo 5 kali dalam 3 detik (Saran #1).</td><td><span class="pemilik jo">Jo</span></td></tr>
           <tr><td><span class="jalur">ganti-password/[peran]/page.tsx</span></td><td><b>URL <code>/ganti-password/guru</code></b> dst.: wajib ganti password setelah akun dibuat atau direset.</td><td><span class="pemilik raka">Raka</span></td></tr>
         </tbody>
       </table>
@@ -382,7 +381,6 @@
           <table class="berkas">
             <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
             <tbody>
-              <tr><td><span class="jalur">guru/page.tsx</span></td><td><b>URL <code>/guru</code></b>: login guru.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">guru/(app)/layout.tsx</span></td><td>Bingkai menu guru; menolak yang belum login (<code>wajibGuru()</code>).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">(app)/beranda/page.tsx</span></td><td>Beranda guru: daftar paket soal miliknya.</td><td><span class="pemilik gusti">Gusti</span></td></tr>
               <tr><td><span class="jalur">(app)/paket/[id]/page.tsx</span></td><td>Editor paket soal (tambah/ubah soal, sakelar acak, finalisasi).</td><td><span class="pemilik gusti">Gusti</span></td></tr>
@@ -416,7 +414,7 @@
               <tr><td><span class="jalur">(app)/data/page.tsx</span></td><td>Data master: siswa, kelas, grup, guru, mapel, penugasan.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">(app)/data/impor/page.tsx</span></td><td>Impor siswa/guru dari Excel (pratinjau dulu).</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">(app)/data/kartu/page.tsx</span></td><td>Cetak kartu peserta per kelas.</td><td><span class="pemilik raka">Raka</span></td></tr>
-              <tr><td><span class="jalur">(app)/leger/page.tsx</span></td><td>Leger nilai per kelas (dibuat Gusti, ditinjau Raka).</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">(app)/leger/page.tsx</span></td><td>Daftar nilai semua mapel per kelas (dibuat Gusti, ditinjau Raka).</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">(app)/log/[pesertaId]/page.tsx</span></td><td>Lini masa aktivitas satu siswa dan foto lembar hitungannya.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">(app)/pengaturan/page.tsx</span></td><td>Pengaturan global (Admin Utama): toleransi waktu, sirine, durasi unggah foto, dll.</td><td><span class="pemilik raka">Raka</span></td></tr>
             </tbody>
@@ -484,7 +482,7 @@
               <tr><td><span class="jalur">impor/, impor/templat/</span></td><td>Impor siswa/guru dari Excel dan unduh templatnya.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">pengaturan/</span></td><td>Simpan Pengaturan global.</td><td><span class="pemilik raka">Raka</span></td></tr>
               <tr><td><span class="jalur">reset-password/</span></td><td>Reset password siswa/guru dan akhiri sesi loginnya.</td><td><span class="pemilik raka">Raka</span></td></tr>
-              <tr><td><span class="jalur">leger/</span></td><td>Ekspor leger nilai ke Excel.</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
+              <tr><td><span class="jalur">leger/</span></td><td>Ekspor daftar nilai ke Excel.</td><td><span class="pemilik gusti">Gusti</span> <span class="pemilik raka">Raka</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -518,7 +516,7 @@
         <thead><tr><th>File</th><th>Fungsi</th><th>Pemilik</th></tr></thead>
         <tbody>
           <tr><td><span class="jalur">LoginForm.tsx, LoginShell.tsx, Captcha.tsx</span></td><td>Form login dan bingkainya, beserta captcha.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
-          <tr><td><span class="jalur">PilihPeran.tsx</span></td><td>Halaman utama: tombol Murid dan Guru, serta form login admin yang muncul setelah logo diketuk 5 kali.</td><td><span class="pemilik jo">Jo</span></td></tr>
+          <tr><td><span class="jalur">HalamanLogin.tsx</span></td><td>Halaman utama: form login siswa dan guru, serta form login admin yang muncul setelah logo diketuk 5 kali.</td><td><span class="pemilik jo">Jo</span></td></tr>
           <tr><td><span class="jalur">StafShell.tsx</span></td><td>Bingkai halaman guru/admin: menu, judul halaman, lencana status paket.</td><td><span class="pemilik bersama">Bersama</span></td></tr>
           <tr><td><span class="jalur">GantiPassword.tsx, FormWajibGantiPassword.tsx</span></td><td>Form ganti password (biasa dan wajib).</td><td><span class="pemilik raka">Raka</span></td></tr>
           <tr><td><span class="jalur">TeksKaya.tsx</span></td><td>Menampilkan teks soal dengan tebal, miring, tabel, dan rumus KaTeX.</td><td><span class="pemilik gusti">Gusti</span></td></tr>

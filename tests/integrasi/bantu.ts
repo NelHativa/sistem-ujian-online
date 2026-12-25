@@ -356,7 +356,16 @@ export class DataUji {
       },
     });
     await prisma.percobaanLogin.deleteMany({
-      where: { kunci: { in: [...siswaIds.map((id) => `akun:SISWA:#${id}`), ...idMasuk.map((id) => `akun:SISWA:${id.toLowerCase()}`)] } },
+      where: {
+        kunci: {
+          in: [
+            ...siswaIds.map((id) => `akun:SISWA:#${id}`),
+            ...this.guruIds.map((id) => `akun:GURU:#${id}`),
+            // ID tak dikenal di form bersama (Saran #13) dihitung dengan kunci SISWA.
+            ...idMasuk.map((id) => `akun:SISWA:${id.toLowerCase()}`),
+          ],
+        },
+      },
     });
     await prisma.captcha.deleteMany({ where: { id: { in: this.captchaIds } } });
     await prisma.sesiLogin.deleteMany({
