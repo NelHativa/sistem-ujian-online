@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowLeft, Check } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RincianDihapus } from '@/components/guru/RincianDihapus';
+import { DaftarCatatan, PengaturUnsur, SakelarUnsur, Unsur } from '@/components/guru/UnsurAnalisis';
 import { JudulHalaman } from '@/components/StafShell';
 import { TeksKaya } from '@/components/TeksKaya';
 import { analisisButir } from '@/lib/analisisButir';
@@ -68,7 +69,7 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
       {hasil.n === 0 ? (
         <div className="kartu p-10 text-center text-slate-500">Belum ada siswa di kelas ini yang mengikuti ujian.</div>
       ) : (
-        <>
+        <PengaturUnsur>
           {(hasil.n < 20 || hasil.esaiBelumLengkap) && (
             <div className="mb-4 space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
               {hasil.n < 20 && (
@@ -87,7 +88,7 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
             </div>
           )}
 
-          <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <div className="mb-4 grid gap-3 sm:grid-cols-2">
             <div className="kartu p-4">
               <div className="text-xs text-slate-500">Siswa dianalisis</div>
               <div className="angka font-heading text-2xl font-bold">{hasil.n}</div>
@@ -95,26 +96,31 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
                 {hasil.bisaDayaBeda ? `Kelompok atas & bawah: masing-masing ${hasil.kelompok} siswa (${hasil.metode})` : 'Kelompok atas & bawah belum bisa dibentuk'}
               </div>
             </div>
-            <div className="kartu p-4">
-              <div className="text-xs text-slate-500">Tingkat kesukaran</div>
-              <div className="mt-1 flex flex-wrap gap-1.5 text-sm">
-                {(['Mudah', 'Sedang', 'Sukar'] as const).map((k) => (
-                  <span key={k} className={`lencana ${WARNA_KATEGORI[k]}`}>
-                    {k} {jumlah((b) => b.kategoriKesukaran === k)}
-                  </span>
-                ))}
+            <SakelarUnsur />
+            <Unsur nama="kesukaran">
+              <div className="kartu p-4">
+                <div className="text-xs text-slate-500">Tingkat kesukaran</div>
+                <div className="mt-1 flex flex-wrap gap-1.5 text-sm">
+                  {(['Mudah', 'Sedang', 'Sukar'] as const).map((k) => (
+                    <span key={k} className={`lencana ${WARNA_KATEGORI[k]}`}>
+                      {k} {jumlah((b) => b.kategoriKesukaran === k)}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="kartu p-4">
-              <div className="text-xs text-slate-500">Daya beda</div>
-              <div className="mt-1 flex flex-wrap gap-1.5 text-sm">
-                {(['Baik sekali', 'Baik', 'Cukup', 'Jelek', 'Negatif'] as const).map((k) => (
-                  <span key={k} className={`lencana ${WARNA_KATEGORI[k]}`}>
-                    {k} {jumlah((b) => b.kategoriDayaBeda === k)}
-                  </span>
-                ))}
+            </Unsur>
+            <Unsur nama="dayaBeda">
+              <div className="kartu p-4">
+                <div className="text-xs text-slate-500">Daya beda</div>
+                <div className="mt-1 flex flex-wrap gap-1.5 text-sm">
+                  {(['Baik sekali', 'Baik', 'Cukup', 'Jelek', 'Negatif'] as const).map((k) => (
+                    <span key={k} className={`lencana ${WARNA_KATEGORI[k]}`}>
+                      {k} {jumlah((b) => b.kategoriDayaBeda === k)}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            </Unsur>
           </div>
 
           <section className="space-y-3">
@@ -125,48 +131,48 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
                   <span className="lencana bg-slate-100 text-slate-700">{LABEL_TIPE_SOAL[b.tipe] ?? b.tipe}</span>
                   <span className="lencana bg-slate-100 text-slate-700">Bobot {b.bobot}</span>
                   <span className="flex flex-wrap gap-x-4 gap-y-1 sm:ml-auto">
-                    <Metrik label="Kesukaran" nilai={b.kesukaran} kategori={b.kategoriKesukaran} />
-                    <Metrik label="Daya beda" nilai={b.dayaBeda} kategori={b.kategoriDayaBeda} />
+                    <Unsur nama="kesukaran">
+                      <Metrik label="Kesukaran" nilai={b.kesukaran} kategori={b.kategoriKesukaran} />
+                    </Unsur>
+                    <Unsur nama="dayaBeda">
+                      <Metrik label="Daya beda" nilai={b.dayaBeda} kategori={b.kategoriDayaBeda} />
+                    </Unsur>
                   </span>
                 </div>
                 <TeksKaya teks={b.teks} ringkas className="mt-2 line-clamp-2 text-sm text-slate-600" />
                 {b.tipe === 'ESAI' ? (
-                  <p className="mt-3 text-sm text-slate-700">
-                    {b.kesukaran == null ? 'Belum ada jawaban yang dinilai.' : `Rata-rata poin ${angkaDesimal(b.kesukaran * b.bobot)} dari ${b.bobot}.`} {b.dihitung} dari {hasil.n} jawaban
-                    sudah dinilai.
-                  </p>
+                  <Unsur nama="kesukaran">
+                    <p className="mt-3 text-sm text-slate-700">
+                      {b.kesukaran == null ? 'Belum ada jawaban yang dinilai.' : `Rata-rata poin ${angkaDesimal(b.kesukaran * b.bobot)} dari ${b.bobot}.`} {b.dihitung} dari {hasil.n} jawaban
+                      sudah dinilai.
+                    </p>
+                  </Unsur>
                 ) : (
-                  <ul className="mt-3 space-y-1.5">
-                    {b.opsi.map((o) => (
-                      <li key={o.id} className="grid grid-cols-[minmax(0,40%)_1fr_auto] items-center gap-3 text-sm">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <strong className={o.benar ? 'text-emerald-700' : 'text-slate-700'}>{o.label}</strong>
-                          {b.tipe !== 'BS' && <TeksKaya teks={o.teks} inline className="truncate text-slate-500" />}
-                          {o.benar && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-label="Kunci" />}
-                        </span>
-                        <span className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                          <span
-                            className={`block h-full rounded-full ${o.benar ? 'bg-emerald-500' : o.berfungsi ? 'bg-slate-400' : 'bg-amber-400'}`}
-                            style={{ width: `${Math.round(o.persen * 100)}%` }}
-                          />
-                        </span>
-                        <span className="angka text-xs text-slate-600">
-                          {o.dipilih} siswa ({Math.round(o.persen * 100)}%)
-                        </span>
-                      </li>
-                    ))}
-                    {b.kosong > 0 && <li className="text-xs text-slate-500">Tidak menjawab: {b.kosong} siswa</li>}
-                  </ul>
+                  <Unsur nama="pengecoh">
+                    <ul className="mt-3 space-y-1.5">
+                      {b.opsi.map((o) => (
+                        <li key={o.id} className="grid grid-cols-[minmax(0,40%)_1fr_auto] items-center gap-3 text-sm">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <strong className={o.benar ? 'text-emerald-700' : 'text-slate-700'}>{o.label}</strong>
+                            {b.tipe !== 'BS' && <TeksKaya teks={o.teks} inline className="truncate text-slate-500" />}
+                            {o.benar && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-label="Kunci" />}
+                          </span>
+                          <span className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                            <span
+                              className={`block h-full rounded-full ${o.benar ? 'bg-emerald-500' : o.berfungsi ? 'bg-slate-400' : 'bg-amber-400'}`}
+                              style={{ width: `${Math.round(o.persen * 100)}%` }}
+                            />
+                          </span>
+                          <span className="angka text-xs text-slate-600">
+                            {o.dipilih} siswa ({Math.round(o.persen * 100)}%)
+                          </span>
+                        </li>
+                      ))}
+                      {b.kosong > 0 && <li className="text-xs text-slate-500">Tidak menjawab: {b.kosong} siswa</li>}
+                    </ul>
+                  </Unsur>
                 )}
-                {b.catatan.length > 0 && (
-                  <ul className="mt-3 space-y-1 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
-                    {b.catatan.map((c) => (
-                      <li key={c} className="flex gap-1.5">
-                        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {c}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <DaftarCatatan catatan={b.catatan} />
               </article>
             ))}
           </section>
@@ -185,7 +191,7 @@ export default async function AnalisisButir({ params, searchParams }: { params: 
               bukan urutan acak yang dilihat siswa.
             </p>
           </div>
-        </>
+        </PengaturUnsur>
       )}
     </>
   );

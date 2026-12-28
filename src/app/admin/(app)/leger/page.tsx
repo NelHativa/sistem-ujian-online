@@ -171,12 +171,6 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
                 {arti}
               </li>
             ))}
-            <li className="flex items-center gap-2">
-              <ContohSel>
-                <span className="font-semibold text-slate-900">Rata-rata</span>
-              </ContohSel>
-              Dihitung dari nilai yang ada
-            </li>
           </ul>
         </>
       )}

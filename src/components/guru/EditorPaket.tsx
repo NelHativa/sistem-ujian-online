@@ -220,7 +220,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
               <Sakelar
                 ikon={<Shuffle className="h-4 w-4" />}
                 judul="Acak urutan soal"
-                keterangan="Tiap siswa mendapat urutan berbeda. Soal hanya bertukar tempat dengan soal sejenis, jadi susunan jenis soal tetap seperti di paket."
+                keterangan="Soal untuk setiap murid akan diacak sesuai bagiannya saat ujian."
                 aktif={atur.acakSoal}
                 bisaDiubah={!final}
                 sibuk={simpanAtur}
@@ -229,7 +229,7 @@ export function EditorPaket({ paket, soal, validasi }: { paket: Paket; soal: Soa
               <Sakelar
                 ikon={<Scale className="h-4 w-4" />}
                 judul="Skor sebagian PG kompleks"
-                keterangan="Poin = bobot × (benar dipilih − salah dipilih) ÷ jumlah kunci, minimal 0. Bila mati, PG kompleks hanya dapat poin jika semua pilihan tepat."
+                keterangan="Jika dinyalakan, jawaban yang benar sebagian tetap mendapat nilai. Nilai penuh hanya jika semua pilihan benar."
                 aktif={atur.pgkParsial}
                 bisaDiubah={!final}
                 sibuk={simpanAtur}

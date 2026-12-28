@@ -71,7 +71,8 @@ export function ImporSoal({ paketId }: { paketId: number }) {
               <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-600">
                 <li>Unduh templat, lalu isi satu soal per baris di lembar &quot;Soal&quot;. Petunjuk dan contoh ada di lembar lain.</li>
                 <li>Unggah berkasnya. Setiap baris diperiksa dulu sebelum ada yang disimpan.</li>
-                <li>Soal yang lolos ditambahkan di akhir paket. Gambar ditambahkan setelahnya lewat tombol ubah soal.</li>
+                <li>Soal yang sukses di-import akan ditambahkan di akhir paket.</li>
+                <li>Gambar hanya bisa ditambahkan lewat fitur Ubah Soal di web ujian.</li>
               </ol>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <a href="/api/guru/templat-soal" className="btn-garis btn-kecil">

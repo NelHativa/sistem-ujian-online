@@ -6,6 +6,11 @@ const HURUF = ['A', 'B', 'C', 'D', 'E', 'F'];
 export type SoalAnalisis = { id: number; nomor: number; tipe: string; teks: string; bobot: number; opsi: { id: number; teks: string; benar: boolean }[] };
 export type PesertaAnalisis = { id: number; jawaban: Map<number, unknown>; poinEsai: Record<string, number> };
 
+/** Unsur analisis yang bisa disembunyikan guru di halaman analisis. */
+export type UnsurAnalisis = 'kesukaran' | 'dayaBeda' | 'pengecoh';
+/** `unsur` null = catatan yang selalu tampil. */
+export type CatatanButir = { unsur: UnsurAnalisis | null; teks: string };
+
 /** Pengecoh dianggap berfungsi bila dipilih minimal 5% siswa. */
 export const BATAS_PENGECOH = 0.05;
 
@@ -89,17 +94,18 @@ export function analisisButir(soal: SoalAnalisis[], peserta: PesertaAnalisis[], 
           });
     const kosong = s.tipe === 'ESAI' ? 0 : pilih.filter((x) => !x.opsi.length).length;
 
-    const catatan: string[] = [];
-    if (dayaBeda != null && dayaBeda < 0) catatan.push('Daya beda negatif: siswa kelompok bawah lebih sering benar daripada kelompok atas. Periksa kunci dan rumusan soal.');
-    else if (dayaBeda != null && dayaBeda < 0.2) catatan.push('Daya beda jelek: soal kurang membedakan siswa yang sudah dan belum menguasai materi.');
+    const catatan: CatatanButir[] = [];
+    const catat = (unsur: CatatanButir['unsur'], teks: string) => catatan.push({ unsur, teks });
+    if (dayaBeda != null && dayaBeda < 0) catat('dayaBeda', 'Daya beda negatif: siswa kelompok bawah lebih sering benar daripada kelompok atas. Periksa kunci dan rumusan soal.');
+    else if (dayaBeda != null && dayaBeda < 0.2) catat('dayaBeda', 'Daya beda jelek: soal kurang membedakan siswa yang sudah dan belum menguasai materi.');
     const mati = opsi.filter((o) => o.berfungsi === false).map((o) => o.label);
-    if (mati.length) catatan.push(`Pengecoh tidak berfungsi (dipilih kurang dari 5% siswa): ${mati.join(', ')}.`);
+    if (mati.length) catat('pengecoh', `Pengecoh tidak berfungsi (dipilih kurang dari 5% siswa): ${mati.join(', ')}.`);
     if (s.tipe === 'PG' || s.tipe === 'BS') {
       const kunci = opsi.find((o) => o.benar);
       const lebih = opsi.filter((o) => !o.benar && kunci && o.dipilih > kunci.dipilih).map((o) => o.label);
-      if (lebih.length) catatan.push(`Pengecoh ${lebih.join(', ')} dipilih lebih banyak daripada kunci. Periksa kunci jawaban.`);
+      if (lebih.length) catat('pengecoh', `Pengecoh ${lebih.join(', ')} dipilih lebih banyak daripada kunci. Periksa kunci jawaban.`);
     }
-    if (s.tipe === 'ESAI' && dihitung.length < n) catatan.push(`Baru ${dihitung.length} dari ${n} jawaban yang dinilai.`);
+    if (s.tipe === 'ESAI' && dihitung.length < n) catat(null, `Baru ${dihitung.length} dari ${n} jawaban yang dinilai.`);
 
     return {
       soalId: s.id,

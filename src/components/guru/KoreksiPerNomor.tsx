@@ -52,7 +52,8 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
   const [tersimpan, setTersimpan] = useState<Record<number, number | null>>(() => Object.fromEntries(baris.map((b) => [b.pesertaId, b.poin])));
   const [menyimpan, setMenyimpan] = useState<Record<number, boolean>>({});
   const [galat, setGalat] = useState<Record<number, string | null>>({});
-  const [samarkan, setSamarkan] = useState(false);
+  // Nama disembunyikan sejak awal supaya penilaian tidak terpengaruh siapa siswanya.
+  const [tampilNama, setTampilNama] = useState(false);
   const bisaDinilai = baris.filter((b) => !b.terkunci);
   const sudah = bisaDinilai.filter((b) => tersimpan[b.pesertaId] != null).length;
 
@@ -106,15 +107,15 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
             <Lock className="mt-0.5 h-4 w-4 shrink-0" /> Nilai kelas ini dikunci sejak {tanggalJam(kunci.sejak)} oleh {kunci.oleh}. Buka kunci di daftar koreksi kelas untuk mengubah poin.
           </p>
         )}
-        <div className="mt-4 rounded-xl bg-navy-light p-3">
-          <div className="text-xs text-navy">Sudah dinilai</div>
-          <div className="angka font-heading text-2xl font-bold text-navy">
+        <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-white shadow-lg lg:static lg:mt-4 lg:block lg:rounded-xl lg:bg-navy-light lg:p-3 lg:text-navy lg:shadow-none">
+          <div className="text-xs">Sudah dinilai</div>
+          <div className="angka font-heading text-lg font-bold lg:text-2xl">
             {sudah}/{bisaDinilai.length}
           </div>
         </div>
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-navy" checked={samarkan} onChange={(e) => setSamarkan(e.target.checked)} />
-          Sembunyikan nama siswa saat menilai
+          <input type="checkbox" className="h-4 w-4 accent-navy" checked={tampilNama} onChange={(e) => setTampilNama(e.target.checked)} />
+          Tampilkan nama siswa saat menilai
         </label>
         <p className="mt-3 text-xs text-slate-500">
           Poin tersimpan otomatis saat kolom ditinggalkan atau Enter ditekan (Enter juga pindah ke siswa berikutnya). Kosongkan kolom untuk menandai belum dinilai. Nilai Akhir tetap
@@ -122,7 +123,7 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
         </p>
       </aside>
 
-      <section className="space-y-3">
+      <section className="space-y-3 pb-16 lg:pb-0">
         {baris.map((b, i) => {
           const v = bacaPoin(isian[b.pesertaId] ?? '', soal.bobot);
           const belumDisimpan = !v.ok || v.poin !== tersimpan[b.pesertaId];
@@ -130,10 +131,10 @@ export function KoreksiPerNomor({ soal, baris, kunci }: Props) {
             <article key={b.pesertaId} className="kartu p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="angka flex h-8 min-w-[32px] items-center justify-center rounded-lg bg-slate-100 px-2 font-heading text-sm font-bold text-slate-600">
-                  {samarkan ? i + 1 : b.noUrut}
+                  {tampilNama ? b.noUrut : i + 1}
                 </span>
-                <span className="font-semibold">{samarkan ? `Siswa ${i + 1}` : b.nama}</span>
-                {b.susulan && !samarkan && <span className="lencana bg-violet-100 text-violet-700">Susulan</span>}
+                <span className="font-semibold">{tampilNama ? b.nama : `Siswa ${i + 1}`}</span>
+                {b.susulan && tampilNama && <span className="lencana bg-violet-100 text-violet-700">Susulan</span>}
                 <span className="ml-auto text-xs">
                   {menyimpan[b.pesertaId] ? (
                     <span className="inline-flex items-center gap-1 text-slate-500">

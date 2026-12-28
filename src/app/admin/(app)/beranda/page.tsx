@@ -21,6 +21,9 @@ const WARNA_FASE: Record<FaseSesi, string> = {
   DITUTUP: 'bg-slate-200 text-slate-600',
 };
 
+/** Lebar tetap tiap kolom, supaya kolom di tabel semua tanggal sejajar. Mapel dan Paket soal membagi sisa lebarnya. */
+const LEBAR_KOLOM = ['w-10', 'w-[120px]', '', 'w-[190px]', '', 'w-[104px]', 'w-[152px]', 'w-[132px]', 'w-[208px]'];
+
 export default async function BerandaAdmin() {
   const { admin, grupIds } = await wajibAdmin();
   const t = await getPengaturan();
@@ -70,10 +73,15 @@ export default async function BerandaAdmin() {
               {tanggal(grup.get(tgl)![0].mulai)} {tgl === hariIni && <span className="lencana bg-emas text-slate-900">Hari ini</span>}
             </h2>
             <div className="kartu overflow-x-auto">
-              <table className="tabel">
+              <table className="tabel min-w-[1180px] table-fixed">
+                <colgroup>
+                  {LEBAR_KOLOM.map((lebar, i) => (
+                    <col key={i} className={lebar} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr>
-                    <th className="w-8">
+                    <th>
                       <CentangKelompok ids={grup.get(tgl)!.map((s) => s.id)} label={`Pilih semua sesi ${tanggal(grup.get(tgl)![0].mulai)}`} />
                     </th>
                     <th>Waktu</th>
@@ -124,7 +132,9 @@ export default async function BerandaAdmin() {
                           <span className={`lencana ${WARNA_FASE[fase]}`}>{LABEL_FASE[fase]}</span>
                         </td>
                         <td className="angka whitespace-nowrap text-sm">
-                          {masuk}/{s.peserta.length} masuk · {kumpul} kumpul
+                          {masuk}/{s.peserta.length} masuk
+                          <br />
+                          {kumpul} kumpul
                           {merah > 0 && (
                             <span role="img" aria-label={ketMerah} title={ketMerah} className="ml-2 inline-flex items-center gap-1 align-bottom font-semibold text-rose-600">
                               <AlertTriangle className="h-4 w-4" /> {merah}

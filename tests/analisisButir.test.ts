@@ -45,18 +45,18 @@ describe('analisis butir soal', () => {
       ['C', 0, 0, 0],
       ['D', 0, 0, 0],
     ]);
-    expect(b.catatan).toEqual(['Pengecoh tidak berfungsi (dipilih kurang dari 5% siswa): C, D.']);
+    expect(b.catatan).toEqual([{ unsur: 'pengecoh', teks: 'Pengecoh tidak berfungsi (dipilih kurang dari 5% siswa): C, D.' }]);
   });
 
   it('daya beda negatif ditandai agar kunci dan soal diperiksa', () => {
     expect(butir(2)).toMatchObject({ kesukaran: 0.5, dayaBeda: -1, kategoriDayaBeda: 'Negatif' });
-    expect(butir(2).catatan[0]).toMatch(/^Daya beda negatif/);
+    expect(butir(2).catatan[0]).toEqual({ unsur: 'dayaBeda', teks: expect.stringMatching(/^Daya beda negatif/) });
   });
 
   it('esai: rata-rata poin ÷ bobot dari jawaban yang sudah dinilai saja', () => {
     // (4 + 4 + 3 + 1 + 0) ÷ 5 ÷ 4 = 0,6; atas (1 + 1 + 0,75) ÷ 3 − bawah (0,25 + 0) ÷ 2 = 0,79
     expect(butir(3)).toMatchObject({ dihitung: 5, kesukaran: 0.6, dayaBeda: 0.79, kategoriDayaBeda: 'Baik sekali', opsi: [] });
-    expect(butir(3).catatan).toEqual(['Baru 5 dari 6 jawaban yang dinilai.']);
+    expect(butir(3).catatan).toEqual([{ unsur: null, teks: 'Baru 5 dari 6 jawaban yang dinilai.' }]);
   });
 
   it('Benar/Salah: label opsi berupa teksnya, dan pengecoh yang mengalahkan kunci ditandai', () => {
@@ -66,7 +66,7 @@ describe('analisis butir soal', () => {
       ['Benar', 2],
       ['Salah', 4],
     ]);
-    expect(b.catatan).toContain('Pengecoh Salah dipilih lebih banyak daripada kunci. Periksa kunci jawaban.');
+    expect(b.catatan).toContainEqual({ unsur: 'pengecoh', teks: 'Pengecoh Salah dipilih lebih banyak daripada kunci. Periksa kunci jawaban.' });
   });
 
   it('daya beda tidak dihitung bila siswa kurang dari 4', () => {
