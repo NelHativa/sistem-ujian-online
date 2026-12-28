@@ -1,6 +1,6 @@
 // Leger nilai (admin): Nilai Akhir semua mapel satu kelas pada satu periode dan jenis ujian, beserta ekspor Excel.
 // Di layar dan di Excel istilahnya "Daftar nilai" (Saran #10); nama di kode dan alamat /admin/leger tetap.
-import { susunLeger, type SelLeger } from './aturanNilai';
+import { gabungLeger, susunLeger, type SelLeger } from './aturanNilai';
 import { LABEL_SEMESTER, labelPeriode, periodeSesi, samaPeriode, urutPeriode, type Periode } from './aturanPeriode';
 import { prisma } from './db';
 import { jam, LABEL_JENIS_UJIAN, tanggal } from './format';
@@ -21,10 +21,13 @@ export type KolomLeger = {
   nilai: Map<number, SelLeger>;
 };
 
-/** Periode yang punya sesi Reguler untuk kelas ini, terbaru dulu. */
-export async function daftarPeriodeKelas(kelasId: number) {
+/** Isi parameter `kelas` untuk pilihan "Tanpa Filter": semua kelas di grup admin. */
+export const SEMUA_KELAS = 'semua';
+
+/** Periode yang punya sesi Reguler untuk salah satu kelas ini, terbaru dulu. */
+export async function daftarPeriodeKelas(...kelasIds: number[]) {
   const [sesi, daftar] = await Promise.all([
-    prisma.sesiUjian.findMany({ where: { tipe: 'REGULER', kelas: { some: { kelasId } } }, select: { mulai: true } }),
+    prisma.sesiUjian.findMany({ where: { tipe: 'REGULER', kelas: { some: { kelasId: { in: kelasIds } } } }, select: { mulai: true } }),
     daftarPeriode(),
   ]);
   const unik: Periode[] = [];
@@ -80,28 +83,42 @@ export async function legerKelas(kelasId: number, periode: Periode, jenis: strin
   return { kelas, siswa, kolom, baris: susunLeger(siswa, kolom) };
 }
 
-export const statusKolom = (k: { ditutup: boolean; dikunci: boolean }) => (!k.ditutup ? 'Sesi belum ditutup' : k.dikunci ? 'Dikunci' : 'Belum dikunci');
+/** Leger beberapa kelas dalam satu tabel, urut menurut `kelasIds`. Dimuat bergiliran supaya banyak kelas tidak menghabiskan koneksi DB. */
+export async function legerGabungan(kelasIds: number[], periode: Periode, jenis: string) {
+  const daftar: Awaited<ReturnType<typeof legerKelas>>[] = [];
+  for (const id of kelasIds) daftar.push(await legerKelas(id, periode, jenis));
+  return gabungLeger(daftar);
+}
+
+const statusKolom = (k: { ditutup: boolean; dikunci: boolean }) => (!k.ditutup ? 'Sesi belum ditutup' : k.dikunci ? 'Dikunci' : 'Belum dikunci');
+
+/** Status kunci satu mapel. Kunci berlaku per kelas, jadi mapel di beberapa kelas ditulis "2/3 kelas dikunci". */
+export const statusMapel = (k: { jumlahKelas: number; terkunci: number; ditutup: boolean }) =>
+  k.jumlahKelas === 1 || k.terkunci === k.jumlahKelas ? statusKolom({ ditutup: k.ditutup, dikunci: k.terkunci > 0 }) : `${k.terkunci}/${k.jumlahKelas} kelas dikunci`;
 
 const isiSel = (c: SelLeger) => (c.keadaan === 'NILAI' ? c.nilai : c.keadaan === 'BELUM_DINILAI' ? 'belum' : c.keadaan === 'TIDAK_HADIR' ? 'TH' : '');
 
-export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: string, pengekspor: string) {
-  const L = await legerKelas(kelasId, periode, jenis);
+/** `pilihan` = id satu kelas, atau daftar id kelas ("Tanpa Filter", dengan kolom Kelas). */
+export async function buatExcelLeger(pilihan: number | number[], periode: Periode, jenis: string, pengekspor: string) {
+  const semua = Array.isArray(pilihan);
+  const L = await legerGabungan(semua ? pilihan : [pilihan], periode, jenis);
+  const namaKelas = semua ? 'Semua Kelas' : (await prisma.kelas.findUniqueOrThrow({ where: { id: pilihan } })).nama;
   const t = await getPengaturan();
   const jenisLabel = LABEL_JENIS_UJIAN[jenis] ?? jenis;
   const wb = bukuKerja(t.namaSekolah);
   const ws = wb.addWorksheet('Daftar Nilai');
-  const kol = ['No.', 'No. Urut', 'NIS', 'Nama Siswa', ...L.kolom.map((k) => k.mapel), 'Rata-rata'];
+  const kol = ['No.', ...(semua ? ['Kelas'] : []), 'No. Urut', 'NIS', 'Nama Siswa', ...L.kolom.map((k) => k.mapel), 'Rata-rata'];
   const lebar = Math.max(kol.length, 6);
 
   ws.mergeCells(1, 1, 1, lebar);
   const judul = ws.getCell(1, 1);
-  judul.value = `Daftar Nilai ${jenisLabel} ${L.kelas.nama}`;
+  judul.value = `Daftar Nilai ${jenisLabel} ${namaKelas}`;
   judul.font = FONT_JUDUL;
   const info: [string, string][] = [
     ['Sekolah', t.namaSekolah],
     ['Tahun ajaran / semester', labelPeriode(periode)],
     ['Jenis ujian', jenisLabel],
-    ['Kelas', L.kelas.nama],
+    ['Kelas', namaKelas],
     ['Diekspor', `${tanggal(new Date())} ${jam(new Date())} oleh ${pengekspor}`],
   ];
   info.forEach(([k, v], i) => {
@@ -117,18 +134,18 @@ export async function buatExcelLeger(kelasId: number, periode: Periode, jenis: s
   kepala.values = kol;
   gayaKepala(kepala, { tinggi: 32 });
   const status = ws.getRow(r0 + 1);
-  status.values = ['', '', '', 'Status nilai', ...L.kolom.map(statusKolom), ''];
+  status.values = ['', ...(semua ? [''] : []), '', '', 'Status nilai', ...L.kolom.map(statusMapel), ''];
   status.font = { italic: true, size: 9 };
   L.baris.forEach((b, i) => {
-    ws.getRow(r0 + 2 + i).values = [i + 1, b.siswa.noUrut, b.siswa.nis, b.siswa.nama, ...b.sel.map(isiSel), b.rataRata ?? ''];
+    ws.getRow(r0 + 2 + i).values = [i + 1, ...(semua ? [b.kelas.nama] : []), b.siswa.noUrut, b.siswa.nis, b.siswa.nama, ...b.sel.map(isiSel), b.rataRata ?? ''];
   });
   ws.getCell(r0 + 3 + L.baris.length, 1).value =
     'Keterangan: TH = tidak hadir; "belum" = mengikuti ujian tetapi Nilai Akhir belum diisi; kosong = bukan peserta sesi mapel itu. Rata-rata dihitung dari nilai yang ada.';
 
-  [6, 9, 14, 30, ...L.kolom.map(() => 12), 11].forEach((w, i) => (ws.getColumn(i + 1).width = w));
-  ws.views = [{ state: 'frozen', xSplit: 4, ySplit: r0 + 1 }];
+  [6, ...(semua ? [12] : []), 9, 14, 30, ...L.kolom.map(() => (semua ? 18 : 12)), 11].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  ws.views = [{ state: 'frozen', xSplit: semua ? 5 : 4, ySplit: r0 + 1 }];
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: `${r0}:${r0 + 1}` };
 
-  const nama = `Daftar-Nilai_${jenis}_${L.kelas.nama.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${LABEL_SEMESTER[periode.semester]}.xlsx`;
+  const nama = `Daftar-Nilai_${jenis}_${namaKelas.replace(/\s+/g, '-')}_${periode.tahunAjaran.replace('/', '-')}_${LABEL_SEMESTER[periode.semester]}.xlsx`;
   return { nama, buffer: await wb.xlsx.writeBuffer() };
 }

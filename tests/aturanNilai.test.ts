@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alasanTolakKunci,
+  gabungLeger,
   pilihPesertaPerSiswa,
   susunLeger,
   validasiAlasanBuka,
@@ -40,6 +41,30 @@ describe('leger', () => {
     expect(b.sel.map((x) => x.keadaan)).toEqual(['TIDAK_HADIR', 'BELUM_DINILAI', 'TIDAK_TERDAFTAR']);
     expect(b.rataRata).toBeNull();
     expect(c.sel.every((x) => x.keadaan === 'TIDAK_TERDAFTAR')).toBe(true);
+  });
+});
+
+describe('gabungLeger (Tanpa Filter)', () => {
+  const kolom = (mapelId: number, mapel: string, dikunci: boolean, ditutup = true) => ({ mapelId, mapel, dikunci, ditutup, jumlahSesi: 1 });
+  const nilai = (n: number): SelLeger => ({ keadaan: 'NILAI', nilai: n });
+
+  it('nilai tetap di mapelnya walau urutan mapel tiap kelas berbeda; kunci dihitung per kelas', () => {
+    const g = gabungLeger([
+      { kelas: { id: 1, nama: 'XI IPA 1' }, kolom: [kolom(7, 'Matematika', true), kolom(5, 'Biologi', false)], baris: [{ siswa: { id: 10 }, sel: [nilai(80), nilai(60)], rataRata: 70 }] },
+      { kelas: { id: 2, nama: 'XI IPS 1' }, kolom: [kolom(7, 'Matematika', false, false)], baris: [{ siswa: { id: 20 }, sel: [nilai(90)], rataRata: 90 }] },
+    ]);
+    expect(g.kolom.map((k) => [k.mapel, k.terkunci, k.jumlahKelas, k.ditutup])).toEqual([
+      ['Biologi', 0, 1, true],
+      ['Matematika', 1, 2, false],
+    ]);
+    expect(g.baris.map((b) => [b.kelas.nama, b.sel, b.dikunci, b.rataRata])).toEqual([
+      ['XI IPA 1', [nilai(60), nilai(80)], [false, true], 70],
+      ['XI IPS 1', [{ keadaan: 'TIDAK_TERDAFTAR' }, nilai(90)], [false, false], 90],
+    ]);
+  });
+
+  it('tanpa kelas = tabel kosong', () => {
+    expect(gabungLeger([])).toEqual({ kolom: [], baris: [] });
   });
 });
 

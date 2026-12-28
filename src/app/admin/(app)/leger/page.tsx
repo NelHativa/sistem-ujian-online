@@ -5,7 +5,7 @@ import { bacaPeriode, labelPeriode, nilaiPeriode, samaPeriode } from '@/lib/atur
 import { wajibAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { angkaDesimal, LABEL_JENIS_UJIAN } from '@/lib/format';
-import { daftarPeriodeKelas, legerKelas, statusKolom } from '@/lib/leger';
+import { daftarPeriodeKelas, legerGabungan, SEMUA_KELAS, statusMapel } from '@/lib/leger';
 import { periodeSekarang } from '@/lib/periode';
 
 export const dynamic = 'force-dynamic';
@@ -34,19 +34,22 @@ const LEGENDA: { keadaan: Exclude<SelLeger['keadaan'], 'NILAI'>; arti: string }[
   { keadaan: 'TIDAK_TERDAFTAR', arti: 'Bukan peserta sesi mapel itu' },
 ];
 
-/** Leger nilai per kelas: Nilai Akhir semua mapel pada satu periode dan jenis ujian (admin, sesuai grupnya). */
+/** Leger nilai satu kelas, atau semua kelas di grup admin ("Tanpa Filter"): Nilai Akhir semua mapel pada satu periode dan jenis ujian (admin, sesuai grupnya). */
 export default async function LegerNilai({ searchParams }: { searchParams: Promise<{ kelas?: string; periode?: string; jenis?: string }> }) {
   const { grupIds } = await wajibAdmin();
   const sp = await searchParams;
   const daftarKelas = await prisma.kelas.findMany({ where: { grupId: { in: grupIds } }, orderBy: [{ tingkat: 'asc' }, { nama: 'asc' }] });
+  const semua = sp.kelas === SEMUA_KELAS;
   const kelas = daftarKelas.find((k) => k.id === Number(sp.kelas)) ?? daftarKelas[0];
+  const kelasIds = semua ? daftarKelas.map((k) => k.id) : kelas ? [kelas.id] : [];
   const periode = bacaPeriode(sp.periode) ?? (await periodeSekarang());
   const jenis = sp.jenis && LABEL_JENIS_UJIAN[sp.jenis] ? sp.jenis : 'PAS';
-  const pilihanPeriode = kelas ? await daftarPeriodeKelas(kelas.id) : [];
+  const pilihanPeriode = await daftarPeriodeKelas(...kelasIds);
   if (!pilihanPeriode.some((p) => samaPeriode(p, periode))) pilihanPeriode.unshift(periode);
-  const L = kelas ? await legerKelas(kelas.id, periode, jenis) : null;
-  const unduh = kelas ? `/api/admin/leger?${new URLSearchParams({ kelas: String(kelas.id), periode: nilaiPeriode(periode), jenis })}` : '';
-  const belumDikunci = L ? L.kolom.filter((k) => !k.dikunci).length : 0;
+  const L = kelas ? await legerGabungan(kelasIds, periode, jenis) : null;
+  const unduh = kelas ? `/api/admin/leger?${new URLSearchParams({ kelas: semua ? SEMUA_KELAS : String(kelas.id), periode: nilaiPeriode(periode), jenis })}` : '';
+  const jumlahNilaiMapel = L ? L.kolom.reduce((n, k) => n + k.jumlahKelas, 0) : 0;
+  const belumDikunci = L ? jumlahNilaiMapel - L.kolom.reduce((n, k) => n + k.terkunci, 0) : 0;
 
   return (
     <>
@@ -65,7 +68,8 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
           <label className="label" htmlFor="kelas">
             Kelas
           </label>
-          <select id="kelas" name="kelas" className="input" defaultValue={kelas?.id}>
+          <select id="kelas" name="kelas" className="input" defaultValue={semua ? SEMUA_KELAS : kelas?.id}>
+            {kelas && <option value={SEMUA_KELAS}>Tanpa Filter</option>}
             {daftarKelas.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.nama}
@@ -104,13 +108,13 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
         <div className="kartu p-10 text-center text-slate-500">Belum ada kelas di grup Anda.</div>
       ) : !L || !L.kolom.length ? (
         <div className="kartu p-10 text-center text-slate-500">
-          Belum ada sesi {LABEL_JENIS_UJIAN[jenis]} untuk {kelas.nama} pada {labelPeriode(periode)}.
+          Belum ada sesi {LABEL_JENIS_UJIAN[jenis]} untuk {semua ? 'semua kelas' : kelas.nama} pada {labelPeriode(periode)}.
         </div>
       ) : (
         <>
           {belumDikunci > 0 && (
             <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-              {belumDikunci} dari {L.kolom.length} mapel belum dikunci guru, jadi nilainya masih bisa berubah.
+              {belumDikunci} dari {jumlahNilaiMapel} {semua ? 'daftar nilai mapel per kelas' : 'mapel'} belum dikunci guru, jadi nilainya masih bisa berubah.
             </p>
           )}
           <div className="kartu overflow-x-auto">
@@ -119,35 +123,37 @@ export default async function LegerNilai({ searchParams }: { searchParams: Promi
                 <tr>
                   <th>No</th>
                   <th>Nama</th>
+                  {semua && <th>Kelas</th>}
                   {L.kolom.map((k) => (
                     <th key={k.mapelId} className="text-center">
                       <div>{k.mapel}</div>
                       <div className="mt-1 font-normal">
-                        {k.dikunci ? (
+                        {k.terkunci === k.jumlahKelas ? (
                           <span className="lencana bg-emerald-100 text-emerald-700">
                             <Lock className="h-3 w-3" /> Dikunci
                           </span>
                         ) : (
-                          <span className={`lencana ${k.ditutup ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{statusKolom(k)}</span>
+                          <span className={`lencana ${k.ditutup ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{statusMapel(k)}</span>
                         )}
                       </div>
-                      {k.jumlahSesi > 1 && <div className="mt-1 text-[11px] font-normal text-slate-500">{k.jumlahSesi} sesi; dipakai yang terakhir</div>}
+                      {!semua && k.jumlahSesi > 1 && <div className="mt-1 text-[11px] font-normal text-slate-500">{k.jumlahSesi} sesi; dipakai yang terakhir</div>}
                     </th>
                   ))}
                   <th className="text-center">Rata-rata</th>
                 </tr>
               </thead>
               <tbody>
-                {L.baris.map((b) => (
-                  <tr key={b.siswa.id} className="hover:bg-slate-50">
-                    <td className="angka text-slate-500">{b.siswa.noUrut}</td>
+                {L.baris.map((b, i) => (
+                  <tr key={`${b.kelas.id}-${b.siswa.id}`} className="hover:bg-slate-50">
+                    <td className="angka text-slate-500">{semua ? i + 1 : b.siswa.noUrut}</td>
                     <td>
                       <div className="font-semibold">{b.siswa.nama}</div>
                       <div className="font-mono text-xs text-slate-500">{b.siswa.nis}</div>
                     </td>
+                    {semua && <td className="whitespace-nowrap">{b.kelas.nama}</td>}
                     {b.sel.map((c, i) => (
                       <td key={L.kolom[i].mapelId} className="angka text-center">
-                        <Sel c={c} dikunci={L.kolom[i].dikunci} />
+                        <Sel c={c} dikunci={b.dikunci[i]} />
                       </td>
                     ))}
                     <td className="angka text-center font-semibold">{b.rataRata != null ? angkaDesimal(b.rataRata) : '—'}</td>

@@ -31,6 +31,41 @@ export function susunLeger<S extends { id: number }>(siswa: S[], kolom: { nilai:
   });
 }
 
+type LegerSatuKelas<S> = {
+  kelas: { id: number; nama: string };
+  kolom: { mapelId: number; mapel: string; ditutup: boolean; dikunci: boolean; jumlahSesi: number }[];
+  baris: { siswa: S; sel: SelLeger[]; rataRata: number | null }[];
+};
+
+/**
+ * Gabungkan leger beberapa kelas menjadi satu tabel (pilihan "Tanpa Filter"). Kolomnya semua mapel yang ada, diurutkan menurut nama;
+ * mapel yang tidak diujikan di kelas siswa = TIDAK_TERDAFTAR. Kunci nilai berlaku per kelas, jadi `dikunci` disimpan per baris.
+ */
+export function gabungLeger<S>(daftar: LegerSatuKelas<S>[]) {
+  const perMapel = new Map<number, { mapelId: number; mapel: string; jumlahKelas: number; terkunci: number; ditutup: boolean; jumlahSesi: number }>();
+  for (const k of daftar.flatMap((L) => L.kolom)) {
+    const g = perMapel.get(k.mapelId) ?? { mapelId: k.mapelId, mapel: k.mapel, jumlahKelas: 0, terkunci: 0, ditutup: true, jumlahSesi: 0 };
+    g.jumlahKelas += 1;
+    if (k.dikunci) g.terkunci += 1;
+    g.ditutup = g.ditutup && k.ditutup;
+    g.jumlahSesi = Math.max(g.jumlahSesi, k.jumlahSesi);
+    perMapel.set(k.mapelId, g);
+  }
+  const kolom = [...perMapel.values()].sort((a, b) => a.mapel.localeCompare(b.mapel, 'id'));
+  const baris = daftar.flatMap((L) => {
+    const letak = kolom.map((k) => L.kolom.findIndex((x) => x.mapelId === k.mapelId));
+    const dikunci = letak.map((i) => i >= 0 && L.kolom[i].dikunci);
+    return L.baris.map((b) => ({
+      kelas: L.kelas,
+      siswa: b.siswa,
+      sel: letak.map((i): SelLeger => (i >= 0 ? b.sel[i] : { keadaan: 'TIDAK_TERDAFTAR' })),
+      dikunci,
+      rataRata: b.rataRata,
+    }));
+  });
+  return { kolom, baris };
+}
+
 /**
  * Baris peserta yang dipakai rekap untuk tiap siswa (SUS-04, P3-47). Di antara baris susulan, yang diikuti siswa (punya jamMasuk)
  * diutamakan; bila tidak ada, susulan terakhir (T-1: siswa yang tidak hadir di reguler dan susulan-1 lalu ikut susulan-2 memakai

@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 // Raka #20: hak akses admin. Admin Grup A tidak menyentuh data grup B, route khusus Admin Utama menolak Admin Grup, tanpa login 401,
@@ -39,6 +40,8 @@ import { POST as buatSesi } from '@/app/api/admin/sesi/route';
 import { DELETE as hapusSiswa, PATCH as ubahSiswa } from '@/app/api/admin/siswa/[id]/route';
 import { POST as tambahSiswa } from '@/app/api/admin/siswa/route';
 import { GET as rekap } from '@/app/api/rekap/route';
+import { nilaiPeriode } from '@/lib/aturanPeriode';
+import { daftarPeriode, periodeSesi } from '@/lib/periode';
 import { getPengaturan } from '@/lib/settings';
 import { isoTanggalWIB } from '@/lib/format';
 import { DataUji, Perangkat, SOAL_CAMPURAN, bacaJson, menitDariSekarang, params, permintaanJson, prisma, tahunDasarUji } from './bantu';
@@ -208,6 +211,23 @@ describe('Admin Grup A tidak menyentuh data grup B', () => {
     expect(await status(adminA, () => rekap(new Request(`http://uji/api/rekap?sesiId=${sesiB.id}&kelasId=${kelasB.id}`)))).toBe(403);
     expect(await status(adminA, () => leger(q('abc')))).toBe(404);
     expect(await status(adminA, () => rekap(new Request('http://uji/api/rekap?sesiId=abc&kelasId=1')))).toBe(404);
+  });
+
+  it('leger semua kelas (Tanpa Filter) hanya memuat kelas di grup admin', async () => {
+    const periode = nilaiPeriode(periodeSesi(await prisma.sesiUjian.findUniqueOrThrow({ where: { id: sesiA.id } }), await daftarPeriode()));
+    const kelasDiExcel = async (hp: Perangkat) => {
+      const r = await hp.panggil(() => leger(new Request(`http://uji/api/admin/leger?${new URLSearchParams({ kelas: 'semua', periode, jenis: 'PTS' })}`)));
+      expect(r.status).toBe(200);
+      const buku = new ExcelJS.Workbook();
+      await buku.xlsx.load(await r.arrayBuffer());
+      const teks: string[] = [];
+      buku.worksheets[0].getColumn(2).eachCell((c) => teks.push(String(c.value)));
+      return teks;
+    };
+    const [namaA, namaB] = [(await prisma.kelas.findUniqueOrThrow({ where: { id: kelasA.id } })).nama, (await prisma.kelas.findUniqueOrThrow({ where: { id: kelasB.id } })).nama];
+    const [isiA, isiB] = [await kelasDiExcel(adminA), await kelasDiExcel(adminB)];
+    expect([isiA.includes(namaA), isiA.includes(namaB)]).toEqual([true, false]);
+    expect([isiB.includes(namaA), isiB.includes(namaB)]).toEqual([false, true]);
   });
 
   it('reset password siswa grup B ditolak 403 dan password tidak berubah', async () => {
